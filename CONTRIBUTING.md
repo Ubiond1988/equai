@@ -1,0 +1,12 @@
+# Contributing to EquaAI
+
+Contributions are welcome from every country and language community.
+
+1. Open an issue before large changes.
+2. Keep changes focused and document how to test them.
+3. Add or update translations when changing visible interface text.
+4. Never commit API keys, credentials, private conversations or personal data.
+5. Respect the individual licences and terms of every model/provider.
+6. Use pull requests for review; be respectful and constructive.
+
+This is an early prototype. Please identify platform limitations and security concerns rather than describing unfinished features as production-ready.

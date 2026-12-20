@@ -10,3 +10,9 @@ Contributions are welcome from every country and language community.
 6. Use pull requests for review; be respectful and constructive.
 
 This is an early prototype. Please identify platform limitations and security concerns rather than describing unfinished features as production-ready.
+
+## Open participation and community protection
+
+You may participate using a public pseudonym. Do not include personal data unless necessary and explicitly intended. Voluntary financial support is never a condition for contributing and does not confer ownership or privileged control.
+
+Before submitting code or other creative work, make sure you have the right to contribute it. The project is formalizing its contribution and licensing policy; until that policy is published, do not assume that submitting a contribution transfers your copyright or grants rights beyond the permissions clearly stated at submission. See [CHARTER.md](CHARTER.md).

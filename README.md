@@ -64,3 +64,15 @@ EquaAI's foundational community rules are published in the [EquaAI Charter](CHAR
 3. Explicit, revocable consent for any resource sharing.
 4. Accessibility work led and tested by the people who use it.
 5. No claims of unlimited free compute, guaranteed income or automatic equal wealth distribution.
+
+
+## Licence and governance
+
+- Software: [GNU AGPL-3.0-only](LICENSE). Network operators who modify covered software must provide users the corresponding source as required by the licence.
+- Community decision-making: [Governance Policy](GOVERNANCE.md).
+- Contributions and copyright: [Contributor Policy](CONTRIBUTOR_POLICY.md).
+- Name and logo: [Brand policy](TRADEMARK_POLICY.md).
+
+**Important limitation:** AGPL protects users' freedoms and keeps covered derivatives under copyleft; it does not prohibit selling copies, paid hosting, support or other services. It prevents recipients from taking away the licence rights or withholding corresponding source when the licence requires it. No open-source licence can guarantee that nobody will charge for a service. EquaAI's commitment is that the community source remains available under the same licence and that no one can make the community edition exclusive.
+
+The repository is currently hosted under an individual GitHub account. The governance policy is interim until an independent legal steward can hold the official repository, domain and brand with multi-person controls. The documents are not a substitute for legal review.

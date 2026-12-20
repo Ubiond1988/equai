@@ -17,6 +17,7 @@ class Message(BaseModel):
 class ChatRequest(BaseModel):
     messages: list[Message] = Field(min_length=1, max_length=100)
     provider: str = Field(default="auto", pattern="^(auto|local|remote)$")
+    allow_remote: bool = False
 
 
 @app.get("/health")
@@ -44,7 +45,7 @@ async def models():
 async def chat_completions(request: ChatRequest):
     messages = [message.model_dump() for message in request.messages]
     try:
-        result = await router.route(messages, request.provider)
+        result = await router.route(messages, request.provider, request.allow_remote)
     except (ProviderError, ValueError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return {

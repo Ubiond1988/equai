@@ -29,7 +29,12 @@ class FreeFirstRouter:
         self.local = local or OllamaProvider(self.settings)
         self.remote = remote or OpenAICompatibleProvider(self.settings)
 
-    async def route(self, messages: list[dict[str, str]], requested_provider: str = "auto") -> RouteResult:
+    async def route(
+        self,
+        messages: list[dict[str, str]],
+        requested_provider: str = "auto",
+        allow_remote_for_request: bool = False,
+    ) -> RouteResult:
         if requested_provider not in {"auto", "local", "remote"}:
             raise ValueError("provider must be auto, local, or remote")
         if requested_provider in {"auto", "local"}:
@@ -39,9 +44,9 @@ class FreeFirstRouter:
                 return RouteResult(answer, "ollama-local", model, "local")
             if requested_provider == "local":
                 raise ProviderError("Local model is unavailable. Start Ollama and download a model.")
-        if requested_provider == "remote" and not self.settings.remote_is_eligible:
-            raise ProviderError("Remote access is disabled or not verified as free. No paid request was sent.")
-        if requested_provider == "auto" and not self.settings.remote_is_eligible:
-            raise ProviderError("No local model is available. Remote providers are disabled by the local-first privacy policy.")
+        if requested_provider == "auto" and not allow_remote_for_request:
+            raise ProviderError("Local model unavailable. Enable remote processing for this request to use a remote provider.")
+        if not self.settings.remote_is_eligible:
+            raise ProviderError("Remote access is disabled or not configured as free. No paid request was sent.")
         answer = await self.remote.chat(messages)
         return RouteResult(answer, "configured-free-remote", self.settings.remote_model, "remote")

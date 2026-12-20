@@ -1,0 +1,58 @@
+{
+  "models": [
+    {
+      "name": "GLM 4.6",
+      "id": "glm-4.6",
+      "focus": "Reasoning and coding",
+      "note": "Provider/model availability and licence must be checked."
+    },
+    {
+      "name": "gpt-oss-120B",
+      "id": "openai/gpt-oss-120b",
+      "focus": "Open-weight reasoning",
+      "note": "Requires substantial hardware or a compatible hosted provider."
+    },
+    {
+      "name": "Qwen3-235B-Instruct-2507",
+      "id": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "focus": "Multilingual instruction following",
+      "note": "Check exact provider ID and model licence."
+    },
+    {
+      "name": "DeepSeek-V3.2-Exp",
+      "id": "deepseek-v3.2-exp",
+      "focus": "Efficient reasoning",
+      "note": "Experimental model; availability may change."
+    },
+    {
+      "name": "DeepSeek-R1-0528",
+      "id": "deepseek-r1-0528",
+      "focus": "Math, logic and coding",
+      "note": "Check provider-specific model ID."
+    },
+    {
+      "name": "Apriel-1.5-15B-Thinker",
+      "id": "ServiceNow-AI/Apriel-1.5-15B-Thinker",
+      "focus": "Multimodal reasoning",
+      "note": "Requires a compatible multimodal runtime."
+    },
+    {
+      "name": "Kimi-K2-Instruct-0905",
+      "id": "moonshotai/Kimi-K2-Instruct-0905",
+      "focus": "Agentic workflows and coding",
+      "note": "Very large model; typically requires hosted or multi-GPU inference."
+    },
+    {
+      "name": "Llama-3.3-Nemotron-Super-49B-v1.5",
+      "id": "nvidia/Llama-3.3-Nemotron-Super-49B-v1.5",
+      "focus": "RAG and tool use",
+      "note": "Review NVIDIA and upstream licence terms."
+    },
+    {
+      "name": "Mistral-Small-3.2-24B-Instruct-2506",
+      "id": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+      "focus": "General assistant",
+      "note": "Check local runtime quantization and hardware requirements."
+    }
+  ]
+}

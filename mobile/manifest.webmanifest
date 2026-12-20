@@ -8,5 +8,6 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#0d130f",
-  "theme_color": "#101611"
+  "theme_color": "#101611",
+  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }

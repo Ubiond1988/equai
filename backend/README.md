@@ -2,8 +2,8 @@
 
 A small provider-neutral API foundation for the agreed EquaAI policy:
 
-- **Free-first:** the router uses the local model first. An optional remote endpoint is eligible only when explicitly enabled and labelled `free` in local configuration.
-- **Local-first privacy:** remote requests are disabled by default. No prompt is sent to a remote service unless the operator opts in.
+- **Free-first:** the router uses the local model first. An optional remote endpoint is eligible only when explicitly enabled and labelled `free` in private server configuration.
+- **Local-first privacy:** remote requests are disabled by default. In automatic mode, a remote fallback also requires `allow_remote: true` on that individual request. Choosing `provider: remote` is itself an explicit provider selection.
 - **Hybrid infrastructure:** local Ollama now; an OpenAI-compatible remote adapter can be configured later. Distributed volunteer nodes are not implemented yet.
 - **All platforms:** HTTP API is platform-neutral; the existing desktop client and PWA are not yet connected to this gateway.
 
@@ -17,7 +17,6 @@ python -m venv .venv
 # Windows PowerShell: .venv\\Scripts\\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
 uvicorn equai_gateway.app:app --host 127.0.0.1 --port 8787
 ```
 
@@ -27,13 +26,15 @@ Check `http://127.0.0.1:8787/health` and `http://127.0.0.1:8787/docs`.
 
 ## API example
 
+Local-first request:
+
 ```bash
 curl http://127.0.0.1:8787/v1/chat/completions \\
   -H "Content-Type: application/json" \\
-  -d '{"messages":[{"role":"user","content":"Ciao, cos\u00e8 EquaAI?"}],"provider":"auto"}'
+  -d '{"messages":[{"role":"user","content":"Ciao, cos\\u00e8 EquaAI?"}],"provider":"auto"}'
 ```
 
-Provider values: `auto`, `local`, `remote`. `auto` prefers Ollama and uses remote only if remote access has been explicitly enabled and configured as free. `remote` is rejected unless all opt-in checks pass. The gateway never chooses a paid endpoint automatically.
+If the local model is unavailable and the user explicitly agrees to remote processing for this request, send `"allow_remote": true`. The remote endpoint must also be enabled and configured as free by the operator. Provider values: `auto`, `local`, `remote`. The gateway never chooses a paid endpoint automatically.
 
 ## Optional remote provider
 

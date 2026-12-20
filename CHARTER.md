@@ -46,3 +46,14 @@ Prima di dichiarare una protezione legale definitiva, la comunità dovrà scegli
 ---
 
 **Impegno fondativo:** EquaAI si costruisce insieme. Le idee e le capacità di ciascuno devono poter contribuire al bene comune; il progetto può crescere e diventare più potente, ma non deve essere sottratto alla comunità che lo rende possibile.
+
+
+## Legal and governance implementation
+
+The repository now includes a software licence and interim policies:
+- [LICENSE](LICENSE) — GNU AGPL-3.0-only for software.
+- [GOVERNANCE.md](GOVERNANCE.md) — interim community decision rules and plan for independent stewardship.
+- [CONTRIBUTOR_POLICY.md](CONTRIBUTOR_POLICY.md) — contributors retain copyright and license accepted code under the same public licence.
+- [TRADEMARK_POLICY.md](TRADEMARK_POLICY.md) — prevents misleading claims of official identity as a community rule.
+
+The AGPL does not ban selling copies or optional services. It preserves recipients' rights and requires source availability in the cases defined by the licence. A legal entity, trademark registration and enforceable organizational asset lock still require separate legal steps.

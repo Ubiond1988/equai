@@ -1,0 +1,12 @@
+{
+  "id": "./",
+  "name": "EquaAI Mobile",
+  "short_name": "EquaAI",
+  "description": "AI accessibile, multilingue e inclusiva",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d130f",
+  "theme_color": "#101611"
+}

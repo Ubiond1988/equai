@@ -53,6 +53,10 @@ This is an early prototype, not a production-ready accessibility communicator or
 - [Community accessibility principles](COMMUNITY_ACCESSIBILITY.md)
 - [Contributing](CONTRIBUTING.md)
 
+## Founding charter
+
+EquaAI's foundational community rules are published in the [EquaAI Charter](CHARTER.md): everyone may contribute creatively, technically or voluntarily with funds; pseudonymous participation is welcome; and the community version and its improvements must not be appropriated or made exclusive. The charter also explains the legal and licensing steps still required to make these commitments enforceable.
+
 ## Principles
 
 1. Open participation and transparent development.

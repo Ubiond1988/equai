@@ -1,60 +1,62 @@
 # EquaAI
 
-**Open AI for everyone — a free, multilingual and community-driven AI desktop project.**
+**Open AI for everyone — a free, multilingual and community-driven AI project.**
 
-EquaAI is an early open-source Windows desktop client designed to connect to AI models through:
-- **Ollama** for models running on the user's own computer.
-- **OpenAI-compatible APIs** for providers the user is authorized to access.
+EquaAI aims to make AI tools accessible across languages, devices and abilities. The project is being developed in public, with privacy, user control and community participation as core principles.
 
-The goal is to make AI tools easier to access across languages and devices, while building a transparent, community-governed project.
+## Platforms
 
-## Current status
+- **Windows desktop:** Python/Tkinter starter client in the repository root.
+- **Mobile:** responsive Progressive Web App (PWA) prototype in `mobile/`. It can be tested in a modern mobile browser and, where supported, installed on the home screen. It is not yet a native App Store / Play Store application.
+- **Future:** native Android and iOS clients, assistive-device integrations and opt-in distributed computing, subject to security and community review.
 
-This repository is the initial public source bootstrap (**0.2.0-alpha**). It is not yet a global AI hosting service, a distributed-computing network, or a wealth redistribution system. Those ideas require separate engineering, security, legal, funding and governance work.
+## Accessibility by design
 
-## Features in this initial source
+The mobile prototype starts work on:
+- Basic Latin-to-Unicode-Braille preview (educational prototype, not a certified Italian Braille translator).
+- User-triggered haptic feedback where the browser and device support it.
+- Information architecture for LIS (Italian Sign Language), LIST (tactile LIS), Malossi and Lorm.
+- Large text, high contrast, keyboard support, semantic controls and reduced-motion preferences.
 
-- Windows desktop interface built with Python and Tkinter.
-- Italian and English interface strings, with a structure ready for additional translations.
-- Ollama local chat endpoint.
-- OpenAI-compatible chat-completions endpoint.
-- Model catalogue with the nine models proposed for future integrations.
-- API keys are held in memory only and are not written to the settings file.
+**Important:** LIS is a full natural language, not a word-for-word gesture encoding. EquaAI will not claim automatic LIS interpretation or generate authoritative sign translations without Deaf-community leadership and qualified review. LIST, Malossi and Lorm are distinct communication approaches; tactile mappings must be co-designed and validated with deafblind people and their organizations. Haptic patterns are optional cues, not substitutes for established communication methods.
 
-## Requirements
+## Run the mobile prototype
 
-- Windows 10/11
-- Python 3.10+
-- Ollama installed for local inference, or an API provider account for remote inference.
+Serve the repository over HTTPS (or localhost for development), then open `mobile/` in a browser. For example, from the repository root:
 
-## Run
+```bash
+python -m http.server 8000
+```
+
+Open `http://localhost:8000/mobile/` on the same computer. For installation on a phone, deploy the folder to an HTTPS host and use the browser's install/add-to-home-screen command. Service-worker and install support vary by browser.
+
+## Windows desktop
+
+Requirements: Windows 10/11 and Python 3.10+. Start the desktop app with:
 
 ```powershell
 py main.py
 ```
 
-For local use, start Ollama and select a model that is actually installed on your PC. Large models in the catalogue may require multi-GPU servers and will not run on ordinary computers. Remote providers may charge fees and apply their own limits.
+For local inference, install Ollama and download a model compatible with your hardware. Large models in the catalogue may need hosted inference or powerful multi-GPU systems. Remote providers may charge fees and apply their own terms.
 
-## Model and licence note
+## Models and licences
 
-The app's source licence does not grant rights to model weights or hosted services. Check each model's current licence and usage terms before downloading, redistributing or using it commercially. The catalogue is informational; availability and model IDs vary by provider.
+The desktop model catalogue is informational. Open weights do not automatically mean open-source software, and model licences are separate from EquaAI's source licence. Check each model's current terms, provider ID and hardware requirements before use.
 
-## Roadmap
+## Development status
 
-1. Complete multilingual UI and accessibility validation.
-2. Add model comparison, streaming, cancellation and robust error handling.
-3. Publish reproducible Windows builds and signed releases.
-4. Design an opt-in volunteer compute network with sandboxing, quotas and revocable consent.
-5. Establish transparent, accountable community governance before handling shared funds or economic benefits.
+This is an early prototype, not a production-ready accessibility communicator or universal AI service. See:
+- [Roadmap](ROADMAP.md)
+- [Accessibility architecture](ACCESSIBILITY_ARCHITECTURE.md)
+- [Accessibility test plan](ACCESSIBILITY_TEST_PLAN.md)
+- [Community accessibility principles](COMMUNITY_ACCESSIBILITY.md)
+- [Contributing](CONTRIBUTING.md)
 
-## Contributing
+## Principles
 
-Issues and pull requests are welcome. Never commit API keys, personal data, private conversations or credentials. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
-
-## Project principles
-
-- Open participation and transparent development.
-- Privacy and user control.
-- Explicit, revocable consent for any resource sharing.
-- No claims of unlimited free cloud compute.
-- No promise of guaranteed income or equal wealth distribution.
+1. Open participation and transparent development.
+2. Privacy, security and user control.
+3. Explicit, revocable consent for any resource sharing.
+4. Accessibility work led and tested by the people who use it.
+5. No claims of unlimited free compute, guaranteed income or automatic equal wealth distribution.

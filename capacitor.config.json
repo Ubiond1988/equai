@@ -1,0 +1,8 @@
+{
+  "appId": "org.equai.mobile",
+  "appName": "EquaAI",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

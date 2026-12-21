@@ -2,15 +2,29 @@ name: Build EquaAI Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/android-pwa-and-apk
+    paths:
+      - "mobile/**"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
 
+concurrency:
+  group: equaai-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-debug-apk:
+    name: Build debug APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - name: Checkout
+      - name: Checkout Android integration branch
         uses: actions/checkout@v4
         with:
           ref: feature/android-pwa-and-apk
@@ -19,15 +33,24 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
+          cache: gradle
+
+      - name: Verify Android wrapper inputs
+        run: |
+          test -f package.json
+          test -f capacitor.config.json
+          test -f mobile/index.html
+          test -f mobile/app.js
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Prepare web app
         run: npm run build:web
@@ -42,7 +65,10 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK exists
+        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

@@ -17,9 +17,25 @@
   </header>
   <main id="main">
     <section class="intro">
-      <p class="eyebrow">MOBILE · ACCESSIBILITÀ</p>
-      <h1>La tecnologia deve parlare tutte le lingue.</h1>
-      <p>Un progetto aperto per rendere l'intelligenza artificiale più accessibile, su ogni dispositivo e con diversi canali di comunicazione.</p>
+      <p class="eyebrow">EQUAAI · CHAT INTELLIGENTE</p>
+      <h1>Un accesso, tante IA.</h1>
+      <p>La modalità locale mantiene i messaggi sul dispositivo/rete locale. Il Gateway seleziona automaticamente un provider configurato come gratuito.</p>
+    </section>
+    <section class="panel" id="chat">
+      <div class="section-head"><div><p class="eyebrow">UNIVERSAL AI GATEWAY</p><h2>Chat EquaAI</h2></div><span class="tag">Free-first</span></div>
+      <label for="gatewayUrl">Indirizzo Gateway</label>
+      <input id="gatewayUrl" type="url" value="http://127.0.0.1:8787" autocomplete="url" spellcheck="false">
+      <label for="gatewayToken">Token di accesso</label>
+      <input id="gatewayToken" type="password" autocomplete="off" placeholder="Token fornito dall'amministratore">
+      <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento a inviare il testo al servizio cloud. Il provider esterno potrebbe trattarlo secondo la propria informativa.</label>
+      <div id="chatMessages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions">
+        <p class="chat-system">EquaAI pronta. Inserisci l'indirizzo e il token del Gateway. Nessuna chiave dei provider va inserita qui.</p>
+      </div>
+      <label for="chatInput">Il tuo messaggio</label>
+      <textarea id="chatInput" rows="3" maxlength="12000" placeholder="Scrivi un messaggio..."></textarea>
+      <button id="sendChat" class="primary" type="button">Invia al Gateway</button>
+      <p id="chatStatus" class="status" role="status">Gateway non ancora verificato.</p>
+      <p class="note">Il Gateway incluso nel repository è solo un prototipo locale. Per usarlo da un telefono serve un server raggiungibile via HTTPS e configurato per consentire l'origine dell'app. Non esporre direttamente il prototipo su Internet.</p>
     </section>
     <nav class="tabs" aria-label="Sezioni accessibilità">
       <a href="#braille">Braille</a><a href="#tattile">Tattile</a><a href="#lis">LIS / LIST</a>

@@ -1,8 +1,8 @@
 """EquaAI Universal AI Gateway: local development prototype.
 
-Standard-library-only OpenAI-compatible proxy. Loopback-only by design.
-Not production-ready: deploy only after adding user identity, persistent quotas,
-distributed rate limits, secret management, TLS and a security review.
+Loopback-only by design. Not production-ready: deploy only after adding user
+identity, persistent quotas, distributed rate limits, secret management, TLS
+and a security review. Browser origins must be explicitly allowlisted.
 """
 from __future__ import annotations
 
@@ -22,6 +22,12 @@ REQUEST_TIMEOUT = min(max(int(os.environ.get("EQUAAI_PROVIDER_TIMEOUT", "45")), 
 MAX_BODY = 1_000_000
 WINDOW_SECONDS = 60
 MAX_REQUESTS_PER_WINDOW = 20
+ALLOWED_ORIGINS = {
+    item.strip() for item in os.environ.get(
+        "EQUAAI_ALLOWED_ORIGINS",
+        "http://localhost:8000,http://127.0.0.1:8000,https://localhost,capacitor://localhost"
+    ).split(",") if item.strip()
+}
 _recent: dict[str, list[float]] = {}
 
 
@@ -58,10 +64,9 @@ def load_providers() -> list[dict[str, Any]]:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "EquaAI-Gateway-Dev/0.1"
+    server_version = "EquaAI-Gateway-Dev/0.2"
 
     def log_message(self, fmt: str, *args: Any) -> None:
-        # Never log request bodies, authorization headers or provider secrets.
         print("EquaAI gateway:", fmt % args)
 
     def send_json(self, status: int, payload: dict[str, Any]) -> None:
@@ -71,16 +76,33 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(encoded)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        origin = self.headers.get("Origin", "")
+        if origin in ALLOWED_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.end_headers()
         self.wfile.write(encoded)
 
+    def do_OPTIONS(self) -> None:
+        origin = self.headers.get("Origin", "")
+        if origin not in ALLOWED_ORIGINS:
+            self.send_json(403, {"error": {"message": "Origin not allowed"}})
+            return
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.end_headers()
+
     def authorized(self) -> bool:
         supplied = self.headers.get("Authorization", "")
-        expected = "Bearer " + TOKEN
-        return bool(TOKEN) and secrets.compare_digest(supplied, expected)
+        return bool(TOKEN) and secrets.compare_digest(supplied, "Bearer " + TOKEN)
 
     def rate_limited(self) -> bool:
-        # Development-only IP limiter; production needs a distributed per-user limiter.
         now = time.time()
         key = self.client_address[0]
         events = [t for t in _recent.get(key, []) if now - t < WINDOW_SECONDS]
@@ -134,41 +156,29 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(400, {"error": {"message": str(exc)}})
             return
 
-        # Automatic free-only failover. Never switch to a paid model.
         errors = []
         for candidate in candidates:
-            payload = {
-                "model": candidate["model"],
-                "messages": messages,
-                "stream": False,
-            }
+            payload = {"model": candidate["model"], "messages": messages, "stream": False}
             body = json.dumps(payload).encode("utf-8")
             req = urllib.request.Request(
                 candidate["base_url"] + "/chat/completions",
                 data=body,
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + candidate["api_key"],
-                },
+                headers={"Content-Type": "application/json",
+                         "Authorization": "Bearer " + candidate["api_key"]},
                 method="POST",
             )
             try:
                 with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as response:
                     data = json.loads(response.read().decode("utf-8"))
-                # Normalize response with transparent routing metadata.
                 data["equai_routing"] = {
-                    "selection": "automatic",
-                    "provider": candidate["provider"],
-                    "model": candidate["model"],
-                    "pricing_class": "free-configured",
+                    "selection": "automatic", "provider": candidate["provider"],
+                    "model": candidate["model"], "pricing_class": "free-configured",
                 }
                 self.send_json(200, data)
                 return
             except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError,
-                    ValueError, KeyError) as exc:
-                # Do not expose provider response bodies or secrets to clients/logs.
-                errors.append(type(exc).__name__)
-
+                    ValueError, KeyError):
+                errors.append("provider_unavailable")
         self.send_json(503, {
             "error": {"message": "No configured free provider is currently available"},
             "attempted_providers": len(errors),

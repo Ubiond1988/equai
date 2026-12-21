@@ -1,13 +1,8 @@
 # EquaAI Gateway — prototipo locale
 
-Questo è un gateway di sviluppo, non un servizio pubblico pronto per la produzione. Accetta richieste Chat Completions e le inoltra a un provider OpenAI-compatible configurato dall'amministratore.
+Questo è un gateway di sviluppo, non un servizio pubblico pronto per la produzione. Accetta richieste Chat Completions e le inoltra a provider OpenAI-compatible configurati dall'amministratore.
 
-## Requisiti
-
-- Python 3.10+
-- Nessuna dipendenza esterna
-
-## Avvio PowerShell
+## Avvio Windows / PowerShell
 
 Dalla cartella principale del repository:
 
@@ -20,26 +15,29 @@ py gateway/server.py
 
 Sostituisci MODEL_ID_VERIFICATO con un ID attualmente disponibile nel tuo account e verifica prima le condizioni del piano gratuito. Non inserire mai chiavi vere nei file del repository o negli screenshot. Il gateway rifiuta configurazioni senza token e senza provider.
 
-Il server ascolta solo su `127.0.0.1:8787`. Non esporlo direttamente su Internet o sulla rete Wi-Fi. Per un servizio comunitario pubblico occorrono HTTPS, autenticazione utenti, quote persistenti, secret manager, rate limit distribuiti, monitoraggio e revisione sicurezza.
+Il server ascolta solo su `127.0.0.1:8787`. Non esporlo direttamente su Internet o sulla rete Wi-Fi. Il prototipo non è un endpoint pubblico.
 
-## Chiamata di prova
+## Collegamento alla chat desktop
+
+Nella chat EquaAI seleziona **gateway**, imposta URL `http://127.0.0.1:8787`, inserisci il token di sviluppo e abilita il consenso all'invio remoto. Il modello viene selezionato automaticamente; non viene effettuato fallback a modelli a pagamento.
+
+## Collegamento alla PWA Android
+
+Nella sezione Chat EquaAI inserisci l'URL HTTPS del gateway distribuito, il token utente e abilita il consenso cloud. La PWA usa un token inserito dall'utente, non contiene le chiavi dei provider.
+
+Per sviluppo browser, le origini abilitate sono controllate da `EQUAAI_ALLOWED_ORIGINS`, lista separata da virgole. Esempio:
 
 ```powershell
-$headers = @{ Authorization = "Bearer $env:EQUAAI_GATEWAY_TOKEN" }
-$body = @{
-  model = "auto"
-  messages = @(@{ role = "user"; content = "Ciao EquaAI" })
-  stream = $false
-} | ConvertTo-Json -Depth 8
-Invoke-RestMethod -Uri "http://127.0.0.1:8787/v1/chat/completions" -Method Post -Headers $headers -ContentType "application/json" -Body $body
+$env:EQUAAI_ALLOWED_ORIGINS = "http://localhost:8000,http://127.0.0.1:8000,https://app.example.org"
 ```
 
-Il campo `model` è ignorato per la selezione automatica: il server sceglie soltanto modelli esplicitamente marcati `free: true`. La marcatura è una dichiarazione amministrativa, non una verifica automatica del provider. Il gateway non effettua fallback verso modelli a pagamento.
+Il server continua ad ascoltare soltanto su loopback: quindi un telefono fisico non può raggiungere il gateway sul PC attraverso `127.0.0.1`. Per usarlo da Android serve un deployment HTTPS protetto e revisionato; non aprire la porta del prototipo su Internet.
 
-## Limiti attuali
+## Limiti
 
-- Solo provider con endpoint compatibile OpenAI Chat Completions.
-- Nessuna registrazione prompt; il prototipo non offre ancora account, quote per utente o dashboard.
-- `free: true` deve essere verificato e aggiornato manualmente dall'amministratore.
-- Il prototipo usa un semplice ciclo di candidati e timeout; non misura ancora latenza storica o quote provider.
-- Non supporta streaming, tool calling o upload multimodali.
+- Solo provider con endpoint OpenAI Chat Completions compatibile.
+- `free: true` è una dichiarazione amministrativa, non una verifica automatica di prezzo o quota.
+- Nessuna identità utenti, quote persistenti, dashboard o secret manager.
+- Rate limit IP in memoria, solo per sviluppo.
+- Nessuno streaming, tool calling o upload multimodali.
+- Le chiavi provider restano lato server e non devono mai essere incluse nell'app, nel repository o nel client.

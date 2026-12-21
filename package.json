@@ -1,0 +1,16 @@
+{
+  "name": "equai-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EquaAI Android wrapper around the mobile PWA",
+  "scripts": {
+    "build:web": "mkdir -p www && cp -R mobile/. www/"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}

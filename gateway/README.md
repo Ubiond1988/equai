@@ -41,3 +41,17 @@ Il server continua ad ascoltare soltanto su loopback: quindi un telefono fisico 
 - Rate limit IP in memoria, solo per sviluppo.
 - Nessuno streaming, tool calling o upload multimodali.
 - Le chiavi provider restano lato server e non devono mai essere incluse nell'app, nel repository o nel client.
+
+## Avvio rapido Groq su Windows
+
+È disponibile uno script che prepara una configurazione locale di prova senza salvare la chiave API:
+
+```powershell
+py gateway/start_groq_windows.py
+```
+
+Lo script chiede la chiave con input nascosto, crea un token temporaneo per il Gateway e avvia il server su `127.0.0.1:8787`. Copia il token mostrato nel client desktop EquaAI quando selezioni il backend `gateway`. La chiave Groq resta nell'ambiente del processo e non viene scritta nel repository o su disco. Chiudendo il server, la configurazione temporanea termina.
+
+La configurazione iniziale usa `openai/gpt-oss-20b`. Groq pubblica limiti specifici anche per il piano Free (attualmente indicati nella propria documentazione); disponibilità, quote e condizioni possono cambiare e vanno verificate nel proprio account. Il flag `free: true` abilita solo il routing verso il modello dichiarato gratuito dall'amministratore: non verifica automaticamente fatturazione o consumo. Non attivare un piano a pagamento per questo test.
+
+**Nota:** questo avvio serve per il test dal client desktop sullo stesso PC. Non rende il Gateway raggiungibile dal telefono: il server è volutamente limitato a loopback. Per Android servirà un servizio HTTPS distribuito e messo in sicurezza.

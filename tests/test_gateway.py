@@ -52,12 +52,12 @@ class GatewayConfigTests(unittest.TestCase):
     def test_rate_limit_blocks_requests_after_configured_threshold(self):
         handler = object.__new__(server.Handler)
         handler.client_address = ("192.0.2.10", 12345)
-        with patch.object(server, "_recent", {}), \\
-             patch.object(server, "MAX_REQUESTS_PER_WINDOW", 2), \\
-             patch.object(server.time, "time", return_value=1000.0):
-            self.assertFalse(handler.rate_limited())
-            self.assertFalse(handler.rate_limited())
-            self.assertTrue(handler.rate_limited())
+        with patch.object(server, "_recent", {}):
+            with patch.object(server, "MAX_REQUESTS_PER_WINDOW", 2):
+                with patch.object(server.time, "time", return_value=1000.0):
+                    self.assertFalse(handler.rate_limited())
+                    self.assertFalse(handler.rate_limited())
+                    self.assertTrue(handler.rate_limited())
 
 
 if __name__ == "__main__":

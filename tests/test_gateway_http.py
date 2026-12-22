@@ -58,5 +58,70 @@ class GatewayHTTPTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, 401)
 
 
+    def test_chat_request_routes_to_mock_provider_and_returns_answer(self):
+        """Exercise the full HTTP-to-provider adapter path without a live API."""
+        upstream_payload = {
+            "id": "chatcmpl-test",
+            "choices": [{
+                "index": 0,
+                "message": {"role": "assistant", "content": "Ciao da EquaAI"},
+                "finish_reason": "stop",
+            }],
+        }
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                return False
+
+            def read(self):
+                return json.dumps(upstream_payload).encode("utf-8")
+
+        fake_provider = [{
+            "provider": "mock-community",
+            "base_url": "https://mock-provider.example/v1",
+            "api_key": "test-secret",
+            "model": "mock-free-model",
+            "verified_on": "test",
+        }]
+        request_body = json.dumps({
+            "messages": [{"role": "user", "content": "Ciao"}],
+            "model": "automatic",
+        }).encode("utf-8")
+        request = Request(
+            self.base + "/v1/chat/completions",
+            data=request_body,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer test-token",
+            },
+            method="POST",
+        )
+
+        with patch.object(server, "TOKEN", "test-token"), \
+             patch.object(server, "load_providers", return_value=fake_provider), \
+             patch.object(server.urllib.request, "urlopen", return_value=FakeResponse()) as upstream:
+            with urlopen(request, timeout=2) as response:
+                status = response.status
+                payload = json.loads(response.read().decode("utf-8"))
+
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["choices"][0]["message"]["content"], "Ciao da EquaAI")
+        self.assertEqual(payload["equai_routing"]["selection"], "automatic")
+        self.assertEqual(payload["equai_routing"]["provider"], "mock-community")
+        self.assertEqual(payload["equai_routing"]["model"], "mock-free-model")
+        self.assertEqual(upstream.call_count, 1)
+
+        forwarded = upstream.call_args.args[0]
+        self.assertEqual(forwarded.full_url, "https://mock-provider.example/v1/chat/completions")
+        self.assertEqual(forwarded.get_header("Authorization"), "Bearer test-secret")
+        forwarded_body = json.loads(forwarded.data.decode("utf-8"))
+        self.assertEqual(forwarded_body["model"], "mock-free-model")
+        self.assertEqual(forwarded_body["messages"][0]["content"], "Ciao")
+        self.assertFalse(forwarded_body["stream"])
+
+
 if __name__ == "__main__":
     unittest.main()

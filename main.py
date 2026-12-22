@@ -47,9 +47,11 @@ class App:
         panel.pack(fill="x")
         self.backend = tk.StringVar(value="local")
         ttk.Label(panel, text="Modalità").grid(row=0, column=0, sticky="w")
-        ttk.Combobox(panel, textvariable=self.backend,
-                     values=["local", "gateway", "remote"], state="readonly",
-                     width=12).grid(row=0, column=1, padx=6)
+        backend_box = ttk.Combobox(panel, textvariable=self.backend,
+                                   values=["local", "gateway", "remote"], state="readonly",
+                                   width=12)
+        backend_box.grid(row=0, column=1, padx=6)
+        backend_box.bind("<<ComboboxSelected>>", self._backend_changed)
         self.url = tk.StringVar(value="http://localhost:11434")
         ttk.Label(panel, text="URL servizio").grid(row=0, column=2, padx=(12, 4))
         ttk.Entry(panel, textvariable=self.url, width=34).grid(row=0, column=3, sticky="ew")
@@ -79,6 +81,18 @@ class App:
         self.prompt.pack(side="left", fill="x", expand=True)
         ttk.Button(bottom, text=self.t("send"), command=self.send).pack(side="left", padx=(8, 0))
         self._append("EquaAI pronta. La modalità locale non invia messaggi al cloud.")
+
+    def _backend_changed(self, _event=None):
+        # Switch only between EquaAI's known local/gateway defaults.
+        # Preserve a custom URL entered by the user.
+        current = self.url.get().strip().rstrip("/")
+        defaults = {"http://localhost:11434", "http://127.0.0.1:8787"}
+        if current in defaults:
+            self.url.set(
+                "http://127.0.0.1:8787"
+                if self.backend.get() == "gateway"
+                else "http://localhost:11434"
+            )
 
     def _language(self, _event=None):
         label = self.lang_var.get()

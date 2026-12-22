@@ -6,6 +6,8 @@ Benvenuto nel gruppo di prova di EquaAI. Questa cartella raccoglie istruzioni, c
 
 Apri [Portale EquaAI Tester](portal.html) per eseguire controlli automatici nel browser, vedere i risultati e generare un report Markdown. Il portale:
 - esegue controlli locali su rete, HTTPS e API browser disponibili;
+- include una checklist manuale per avvio, chat autorizzata, avatar e funzioni inclusive;
+- distingue le prove effettivamente eseguite da quelle non provate nel report;
 - non invia telemetria in background e non legge file o dati personali;
 - mostra un consenso esplicito prima di includere informazioni tecniche;
 - permette di scaricare il report oppure aprire GitHub con il testo precompilato;

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101611">
+  <meta name="theme-color" content="#07100b">
   <meta name="description" content="EquaAI: intelligenza artificiale accessibile, multilingue e inclusiva.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
@@ -19,7 +19,41 @@
     <section class="intro">
       <p class="eyebrow">EQUAAI · CHAT INTELLIGENTE</p>
       <h1>Un accesso, tante IA.</h1>
-      <p>La modalità locale mantiene i messaggi sul dispositivo/rete locale. Il Gateway seleziona automaticamente un provider configurato come gratuito.</p>
+      <p>Un'assistente digitale, tante modalità di comunicazione. Scegli quella più comoda per te.</p>
+    </section>
+    <section class="panel avatar-panel" aria-labelledby="avatarTitle">
+      <div class="section-head"><div><p class="eyebrow">PRESENZA DIGITALE</p><h2 id="avatarTitle">La tua assistente EquaAI</h2></div><span class="tag">Anteprima</span></div>
+      <div class="avatar-stage" id="avatarStage">
+        <div class="matrix-rain" aria-hidden="true">0101  AI  1010  0011  1100  EQUA  0101  1001</div>
+        <svg class="digital-face" viewBox="0 0 240 270" role="img" aria-labelledby="faceTitle faceDesc">
+          <title id="faceTitle">Volto digitale femminile EquaAI</title>
+          <desc id="faceDesc">Illustrazione stilizzata di un volto umanoide femminile, formato da linee e particelle verdi su fondo scuro. È un elemento decorativo, non una persona reale.</desc>
+          <defs>
+            <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#d7f6df" stop-opacity=".95"/><stop offset=".48" stop-color="#8bd9a0" stop-opacity=".76"/><stop offset="1" stop-color="#2c9b60" stop-opacity=".32"/></linearGradient>
+            <linearGradient id="hair" x1="0" x2="1"><stop stop-color="#8df3a5"/><stop offset="1" stop-color="#176a43"/></linearGradient>
+            <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <path d="M47 125 C35 38 76 9 124 12 C190 14 210 63 196 145 L184 220 L55 220Z" fill="none" stroke="url(#hair)" stroke-width="8" opacity=".8"/>
+          <path d="M67 93 C68 49 91 33 122 34 C157 34 177 59 174 103 L166 169 C161 205 143 226 119 229 C93 226 76 203 72 169Z" fill="url(#skin)" fill-opacity=".12" stroke="url(#skin)" stroke-width="2.2"/>
+          <path d="M76 111 Q94 98 111 111 M132 111 Q151 98 167 111" fill="none" stroke="#b7ffd0" stroke-width="3" stroke-linecap="round"/>
+          <path d="M83 125 Q96 135 109 125 M135 125 Q150 135 162 125" fill="none" stroke="#a8ffbf" stroke-width="2.8" stroke-linecap="round" filter="url(#glow)"/>
+          <path d="M122 126 L116 158 Q122 165 130 158" fill="none" stroke="#a3eeb7" stroke-width="2" stroke-linecap="round"/>
+          <path d="M104 181 Q121 190 139 180" fill="none" stroke="#d4ffe0" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M71 72 Q93 44 120 48 Q151 43 174 75" fill="none" stroke="url(#hair)" stroke-width="7" stroke-linecap="round"/>
+          <path d="M74 151 L53 183 M168 151 L190 183 M86 203 L72 237 M155 204 L170 237" stroke="#62d98a" stroke-width="1.5" opacity=".7"/>
+          <g fill="#a5ffba" filter="url(#glow)"><circle cx="54" cy="93" r="2.5"/><circle cx="187" cy="93" r="2.5"/><circle cx="63" cy="191" r="2"/><circle cx="178" cy="191" r="2"/><circle cx="120" cy="25" r="2.5"/></g>
+          <path d="M34 245 Q120 218 206 245" fill="none" stroke="#48bf77" stroke-width="1.5" opacity=".7"/>
+        </svg>
+        <p class="avatar-caption">EquaAI · volto digitale in evoluzione</p>
+      </div>
+      <p id="avatarState" class="status" role="status" aria-live="polite">Assistente pronta. Puoi usare testo, voce o le tecnologie assistive del tuo dispositivo.</p>
+      <div class="actions avatar-actions">
+        <button id="avatarMode" class="secondary" type="button" aria-pressed="true">Nascondi volto</button>
+        <button id="readReply" class="secondary" type="button">Leggi ultima risposta</button>
+        <button id="stopSpeech" class="quiet" type="button">Ferma voce</button>
+        <button id="dictate" class="secondary" type="button">Detta messaggio</button>
+      </div>
+      <p class="note">La voce e il microfono si attivano solo quando li scegli. La dettatura dipende dal supporto del browser e può richiedere una connessione al servizio vocale del dispositivo. Puoi sempre usare la chat senza audio.</p>
     </section>
     <section class="panel" id="chat">
       <div class="section-head"><div><p class="eyebrow">UNIVERSAL AI GATEWAY</p><h2>Chat EquaAI</h2></div><span class="tag">Free-first</span></div>
@@ -69,5 +103,6 @@
   </main>
   <footer><p>EquaAI · Prototipo aperto · Non sostituisce strumenti o professionisti della comunicazione.</p></footer>
   <script src="app.js" defer></script>
+  <script src="avatar.js" defer></script>
 </body>
 </html>

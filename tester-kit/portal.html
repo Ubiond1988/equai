@@ -25,7 +25,18 @@ small{color:#c0cec2}.actions{display:flex;flex-wrap:wrap;gap:.4rem}
 <p class="muted">Non inserire password, token, chiavi API, dati sanitari o informazioni di altre persone. Il report pubblicato su GitHub sarà pubblico.</p></section>
 <section class="card"><h2>2. Esegui i controlli automatici</h2><p>Le prove verificano solo capacità del browser e collegamenti di base; non certificano la qualità dell'IA né l'accessibilità per ogni persona.</p>
 <div class="actions"><button id="run">Avvia controlli</button><button id="clear" class="secondary">Azzera</button></div><div id="results" aria-live="polite"><p class="muted">Non ancora eseguiti.</p></div></section>
-<section class="card"><h2>3. Aggiungi il tuo riscontro</h2>
+<section class="card" id="manualChecks"><h2>3. Completa i test guidati</h2>
+<p>Seleziona solo le prove che hai realmente eseguito. Puoi lasciare non selezionate quelle non disponibili sul tuo dispositivo.</p>
+<label><input type="checkbox" data-label="Avvio app o pagina"> L'app o la pagina EquaAI si apre correttamente.</label>
+<label><input type="checkbox" data-label="Layout e ingrandimento"> Testo, pulsanti e schermata restano leggibili dopo ingrandimento o rotazione.</label>
+<label><input type="checkbox" data-label="Chat di prova"> Ho provato la chat con un ambiente autorizzato e dati non sensibili.</label>
+<label><input type="checkbox" data-label="Avatar"> Ho mostrato e nascosto il volto digitale; la modalità testo resta utilizzabile.</label>
+<label><input type="checkbox" data-label="Braille dimostrativo"> Ho provato l'anteprima Braille e controllato i caratteri visualizzati.</label>
+<label><input type="checkbox" data-label="Feedback aptico"> Ho provato i segnali aptici, se supportati dal dispositivo.</label>
+<label><input type="checkbox" data-label="Lettura vocale"> Ho avviato e, se necessario, interrotto la lettura vocale su richiesta.</label>
+<label><input type="checkbox" data-label="Dettatura"> Ho provato la dettatura solo se disponibile e ho verificato il testo prima dell'invio.</label>
+<p class="muted">Non attivare servizi o microfono se non vuoi farlo. Non inserire dati personali e non inviare messaggi a provider non autorizzati.</p></section>
+<section class="card"><h2>4. Aggiungi il tuo riscontro</h2>
 <label for="platform">Piattaforma / dispositivo (facoltativo)</label><input id="platform" style="width:100%;padding:.7rem;background:#0a100c;color:inherit;border:1px solid var(--line);border-radius:.5rem" placeholder="Es. Android, Windows, iPhone">
 <label for="notes">Problemi o osservazioni (non inserire dati personali)</label><textarea id="notes" rows="4" style="width:100%;padding:.7rem;background:#0a100c;color:inherit;border:1px solid var(--line);border-radius:.5rem" placeholder="Cosa ha funzionato? Cosa non ha funzionato?"></textarea>
 <div class="actions"><button id="preview" class="secondary">Genera anteprima</button><button id="download" class="secondary">Scarica report .md</button><button id="submit">Apri invio GitHub</button></div>
@@ -53,6 +64,7 @@ $('run').addEventListener('click',()=>{
 $('clear').addEventListener('click',()=>{checks=[];render();$('report').textContent='L’anteprima apparirà qui.';$('status').textContent='Risultati azzerati.';});
 function makeReport(){if(!$('consent').checked)throw Error('Conferma prima il consenso alla creazione del report.');
 const ua=$('includeUA').checked?navigator.userAgent:'Non incluso';
+const manual=[...document.querySelectorAll('#manualChecks input[type="checkbox"]')].map(el=>'- '+(el.checked?'PROVATO':'NON PROVATO')+' — '+el.dataset.label);
 const lines=['# Report test EquaAI','', '- Data UTC: '+new Date().toISOString(),'- Piattaforma dichiarata: '+($('platform').value.trim()||'Non indicata'),'- Browser/OS rilevati: '+ua,'','## Controlli automatici',...(checks.length?checks.map(x=>'- '+(x.pass?'PASS':'ATTENZIONE')+' — '+x.name+': '+x.detail):['- Non eseguiti']),'','## Osservazioni', $('notes').value.trim()||'Nessuna osservazione.','','## Privacy','Report creato localmente su richiesta. Verificato che non contiene intenzionalmente password, token o chiavi API.'];return lines.join('\n');}
 function preview(){const s=makeReport();$('report').textContent=s;return s;}
 $('preview').addEventListener('click',()=>{try{preview();$('status').textContent='Anteprima generata. Controllala prima di pubblicare.'}catch(e){$('status').textContent=e.message}});

@@ -37,6 +37,84 @@
     event.currentTarget.setAttribute("aria-label", next >= 22 ? "Ripristina dimensione del testo" : "Aumenta dimensione del testo");
   });
 
+  const chatInput = document.getElementById("chatInput");
+  const chatMessages = document.getElementById("chatMessages");
+  const chatStatus = document.getElementById("chatStatus");
+  const sendButton = document.getElementById("sendChat");
+  const conversation = [];
+
+  function addMessage(role, text, meta = "") {
+    const item = document.createElement("article");
+    item.className = "chat-message " + role;
+    const heading = document.createElement("strong");
+    heading.textContent = role === "user" ? "Tu" : "EquaAI";
+    const body = document.createElement("p");
+    body.textContent = text;
+    item.append(heading, body);
+    if (meta) {
+      const detail = document.createElement("small");
+      detail.textContent = meta;
+      item.append(detail);
+    }
+    chatMessages.append(item);
+    item.scrollIntoView({ block: "nearest" });
+  }
+
+  sendButton.addEventListener("click", async () => {
+    const text = chatInput.value.trim();
+    const base = document.getElementById("gatewayUrl").value.trim().replace(/\/+$/, "");
+    const token = document.getElementById("gatewayToken").value.trim();
+    const consent = document.getElementById("cloudConsent").checked;
+    if (!text || sendButton.disabled) return;
+    if (!base || !token) {
+      chatStatus.textContent = "Inserisci l'indirizzo Gateway e il token di accesso.";
+      return;
+    }
+    if (!consent) {
+      chatStatus.textContent = "Per inviare al cloud devi prima prestare il consenso esplicito.";
+      return;
+    }
+    conversation.push({ role: "user", content: text });
+    addMessage("user", text);
+    chatInput.value = "";
+    sendButton.disabled = true;
+    chatStatus.textContent = "Connessione al Gateway e selezione automatica del provider...";
+    try {
+      const response = await fetch(base + "/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({ model: "auto", messages: conversation, stream: false })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error?.message || ("Errore HTTP " + response.status));
+      const answer = data?.choices?.[0]?.message?.content;
+      if (typeof answer !== "string" || !answer) throw new Error("Il Gateway ha restituito una risposta vuota.");
+      conversation.push({ role: "assistant", content: answer });
+      const route = data.equai_routing || {};
+      const meta = route.provider
+        ? "Instradata automaticamente: " + route.provider + " · " + (route.model || "modello") + " · " + (route.pricing_class || "classe non indicata")
+        : "Risposta ricevuta dal Gateway.";
+      addMessage("assistant", answer, meta);
+      chatStatus.textContent = "Risposta ricevuta.";
+    } catch (error) {
+      conversation.pop();
+      chatStatus.textContent = "Errore Gateway: " + (error?.message || "connessione non riuscita");
+    } finally {
+      sendButton.disabled = false;
+      chatInput.focus();
+    }
+  });
+
+  chatInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendButton.click();
+    }
+  });
+
   function vibrate(pattern) {
     if (!("vibrate" in navigator)) {
       status.textContent = "Questo browser o dispositivo non espone la funzione di vibrazione. Nessun segnale è stato inviato.";

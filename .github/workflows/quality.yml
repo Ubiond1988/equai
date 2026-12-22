@@ -1,0 +1,56 @@
+name: EquaAI quality checks
+
+on:
+  pull_request:
+    branches:
+      - main
+      - feature/android-pwa-and-apk
+  push:
+    branches:
+      - feature/android-pwa-and-apk
+    paths:
+      - "main.py"
+      - "i18n.py"
+      - "gateway/**"
+      - "mobile/**"
+      - "tests/**"
+      - "tools/**"
+      - "package.json"
+      - "QA_TEST_PLAN.md"
+      - ".github/workflows/quality.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: equaai-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-and-web:
+    name: Python and mobile smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Compile Python modules
+        run: python -m compileall -q main.py i18n.py gateway tests
+      - name: Run offline unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Check mobile JavaScript syntax
+        run: node --check mobile/app.js
+      - name: Build mobile web bundle
+        run: |
+          npm install --no-audit --no-fund
+          npm run build:web
+      - name: Verify generated web entry point
+        run: test -s www/index.html

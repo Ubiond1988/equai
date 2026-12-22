@@ -40,6 +40,15 @@ py main.py
 
 For local inference, install Ollama and download a model compatible with your hardware. Large models in the catalogue may need hosted inference or powerful multi-GPU systems. Remote providers may charge fees and apply their own terms.
 
+## Universal AI Gateway (cloud, free-first)
+
+The project now includes the architecture and a **local development prototype** for an automatic, community-key gateway:
+- [Gateway architecture and privacy/security rules](UNIVERSAL_AI_GATEWAY_ARCHITECTURE.md)
+- [Local gateway setup](gateway/README.md)
+- [Gateway server prototype](gateway/server.py)
+
+Community provider keys must remain on a controlled server and must never be embedded in the Windows app, PWA, APK or public repository. The current prototype binds only to loopback, supports OpenAI-compatible endpoints and routes only to administrator-configured models marked free. It is not yet a public multi-user service: authentication identities, persistent per-user quotas, distributed abuse protection, secret management and production deployment still need implementation and security review. Free-tier conditions and limits can change; unlimited availability is not guaranteed.
+
 ## Models and licences
 
 The desktop model catalogue is informational. Open weights do not automatically mean open-source software, and model licences are separate from EquaAI's source licence. Check each model's current terms, provider ID and hardware requirements before use.

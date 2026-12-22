@@ -7,7 +7,7 @@ This document defines the minimum repeatable checks for changes to EquaAI. A gre
 | Risk | Required control |
 |---|---|
 | Regressions in desktop, PWA or Gateway | Automated checks on pull requests and relevant branch pushes |
-| Gateway health/readiness and HTTP contract regressions | HTTP-level tests for health, readiness and authentication |
+| Gateway health/readiness, authentication and chat-routing regressions | HTTP-level tests for health, readiness, authentication and a mocked chat request flow |
 | Gateway credential leaks or routing defects | Unit tests for provider filtering, authentication and rate limiting; never commit secrets |
 | Mobile browser differences | Manual Android/iOS browser and device checks |
 | Android build breaks | Reproducible debug APK workflow and install smoke test |
@@ -18,7 +18,7 @@ This document defines the minimum repeatable checks for changes to EquaAI. A gre
 
 ## 2. Automated CI checks
 
-The quality workflow runs on pull requests and pushes to the Android integration branch. It compiles Python modules, runs offline standard-library unit tests, checks mobile JavaScript syntax, builds the web bundle, and does not require provider API keys, paid accounts or live AI services.
+The quality workflow runs on pull requests and pushes to the Android integration branch. It compiles Python modules, runs offline standard-library unit tests, checks mobile JavaScript syntax, builds the web bundle, and does not require provider API keys, paid accounts or live AI services. The Gateway HTTP integration test submits a chat request through the real local HTTP handler and mocks only the upstream provider response; it verifies request forwarding, automatic provider selection metadata and the returned assistant message. This is not a live-provider or production end-to-end test.
 
 ## 3. Local commands
 
@@ -52,6 +52,7 @@ Use the detailed [Accessibility Test Plan](ACCESSIBILITY_TEST_PLAN.md). Before r
 
 - Never commit provider keys, Gateway tokens, user data or test credentials.
 - Gateway tests use fake credentials and local/mock behaviour only.
+- The chat request-flow integration test mocks the upstream provider; live-provider behaviour, provider quotas and model quality still require separate controlled tests.
 - Cloud transmission requires explicit informed consent.
 - The development Gateway remains loopback-only; do not expose it publicly.
 - Test malformed, oversized and unauthenticated requests and provider outages.

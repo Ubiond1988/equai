@@ -7,6 +7,7 @@ This document defines the minimum repeatable checks for changes to EquaAI. A gre
 | Risk | Required control |
 |---|---|
 | Regressions in desktop, PWA or Gateway | Automated checks on pull requests and relevant branch pushes |
+| Gateway health/readiness and HTTP contract regressions | HTTP-level tests for health, readiness and authentication |
 | Gateway credential leaks or routing defects | Unit tests for provider filtering, authentication and rate limiting; never commit secrets |
 | Mobile browser differences | Manual Android/iOS browser and device checks |
 | Android build breaks | Reproducible debug APK workflow and install smoke test |
@@ -26,11 +27,12 @@ Run from the repository root:
 ```bash
 python -m compileall -q main.py i18n.py gateway tests
 python -m unittest discover -s tests -v
+python tools/gateway_monitor.py http://127.0.0.1:8787
 node --check mobile/app.js
 npm run build:web
 ```
 
-These are regression/smoke checks, not end-to-end tests against a real AI provider.
+The Gateway monitor checks process health and provider readiness without sending chat content. These are regression/smoke checks, not tests against a live AI provider.
 
 ## 4. Manual release matrix
 

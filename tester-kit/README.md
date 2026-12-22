@@ -2,6 +2,17 @@
 
 Benvenuto nel gruppo di prova di EquaAI. Questa cartella raccoglie istruzioni, checklist e modalità per inviare i risultati.
 
+## Portale guidato (nuovo)
+
+Apri [Portale EquaAI Tester](portal.html) per eseguire controlli automatici nel browser, vedere i risultati e generare un report Markdown. Il portale:
+- esegue controlli locali su rete, HTTPS e API browser disponibili;
+- non invia telemetria in background e non legge file o dati personali;
+- mostra un consenso esplicito prima di includere informazioni tecniche;
+- permette di scaricare il report oppure aprire GitHub con il testo precompilato;
+- richiede sempre una revisione e un invio manuale su GitHub: non usa token o credenziali.
+
+Il portale è una prima versione statica e non richiede un server di raccolta. I controlli non certificano la qualità del modello, non misurano le prestazioni reali e non sostituiscono test con persone e dispositivi reali.
+
 ## Prima di iniziare
 
 - Il progetto è un prototipo in sviluppo, non un servizio pronto per la produzione.
@@ -50,12 +61,12 @@ Segui la checklist in [TEST_CHECKLIST.md](TEST_CHECKLIST.md). Puoi fare anche so
 
 ## Come inviare il risultato
 
-1. Apri https://github.com/Ubiond1988/equai/issues/new/choose
-2. Seleziona **EquaAI tester report**.
-3. Compila il modulo: dispositivo, versione, prova, risultato e gravità.
-4. Invia il report. Il risultato apparirà subito nella bacheca Issues del repository e sarà visibile al gruppo.
+1. Apri il [Portale EquaAI Tester](portal.html), genera e controlla il report, quindi scegli “Apri invio GitHub”; oppure
+2. Apri https://github.com/Ubiond1988/equai/issues/new/choose e seleziona **EquaAI tester report**.
+3. Controlla che il report non contenga dati personali, credenziali o informazioni riservate, poi invia.
+4. Il risultato pubblicato apparirà nella bacheca Issues del repository.
 
-Se non hai un account GitHub, chiedi al coordinatore del test di raccogliere il tuo report. Non condividere credenziali con nessuno.
+Se non hai un account GitHub, scarica il report Markdown e chiedi al coordinatore del test di raccoglierlo. Non condividere credenziali con nessuno.
 
 ## Sviluppo e proposte
 

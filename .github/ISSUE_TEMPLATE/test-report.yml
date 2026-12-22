@@ -1,0 +1,102 @@
+name: EquaAI tester report
+description: Invia in modo strutturato il risultato di una prova su EquaAI
+title: "[TEST] "
+labels: ["tester-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Grazie per aver testato EquaAI. Non inserire password, chiavi API, token, dati personali o informazioni sensibili. Usa dati fittizi.
+  - type: input
+    id: device
+    attributes:
+      label: Dispositivo e modello (facoltativo)
+      placeholder: Es. PC portatile, POCO, iPhone
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Sistema operativo e versione
+      placeholder: Es. Windows 11, Android 15, iOS 18
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser e versione (se pertinente)
+      placeholder: Es. Chrome, Safari, Firefox
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area testata
+      options:
+        - Avvio e interfaccia
+        - Chat AI e connessione
+        - Accessibilità e navigazione
+        - Braille dimostrativo
+        - Feedback aptico
+        - Voce e dettatura
+        - Prestazioni e stabilità
+        - Documentazione e installazione
+        - Altro
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Esito
+      options:
+        - Superato
+        - Superato con problemi
+        - Non superato
+        - Non applicabile / funzione non disponibile
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Gravità (se c'è un problema)
+      options:
+        - Non applicabile
+        - Bassa
+        - Media
+        - Alta
+        - Bloccante
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passaggi eseguiti
+      description: Scrivi cosa hai fatto, in ordine.
+      placeholder: "1. Ho aperto... 2. Ho premuto..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Risultato atteso
+    validations:
+      required: false
+  - type: textarea
+    id: actual
+    attributes:
+      label: Risultato ottenuto ed eventuale messaggio di errore
+    validations:
+      required: true
+  - type: textarea
+    id: suggestions
+    attributes:
+      label: Idee e miglioramenti proposti
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Controllo privacy
+      options:
+        - label: Confermo di non aver inserito password, token, chiavi API o dati personali nel report o negli allegati.
+          required: true

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101611"><title>EquaAI Tester — Portale prove</title>
+<style>
+:root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;background:#0d130f;color:#f0f5f0;--panel:#17221a;--line:#405445;--accent:#8be49b}
+*{box-sizing:border-box}body{margin:0}main{max-width:850px;margin:auto;padding:1rem}
+header{padding:1.2rem 0}h1{font-size:clamp(2rem,7vw,3rem);line-height:1.1;margin:.2rem 0}h2{font-size:1.25rem}
+p,.muted{color:#c0cec2}.card{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1rem;margin:1rem 0}
+button,a.button{display:inline-block;background:var(--accent);color:#102015;border:0;border-radius:.7rem;padding:.8rem 1rem;font:inherit;font-weight:750;text-decoration:none;cursor:pointer;margin:.25rem .25rem .25rem 0}
+button.secondary,a.secondary{background:#26372b;color:#f0f5f0;border:1px solid var(--line)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
+label{display:flex;gap:.7rem;align-items:flex-start;margin:.8rem 0}input{width:1.2rem;height:1.2rem;accent-color:var(--accent);flex:none;margin-top:.2rem}
+.result{padding:.65rem;border-bottom:1px solid var(--line)}.ok{color:#9beaab}.warn{color:#ffdc83}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0a100c;padding:1rem;border-radius:.7rem}
+small{color:#c0cec2}.actions{display:flex;flex-wrap:wrap;gap:.4rem}
+</style></head>
+<body><main>
+<header><p class="muted">EQUAAI · COMUNITÀ</p><h1>Portale EquaAI Tester</h1><p>Una procedura guidata per eseguire controlli locali, raccogliere i risultati scelti da te e inviarli alla bacheca pubblica del progetto.</p></header>
+<section class="card"><h2>1. Prima la privacy</h2>
+<p>I controlli vengono eseguiti nel browser. Nessun dato viene inviato automaticamente e non vengono letti file, contatti, posizione, cronologia o contenuti personali.</p>
+<label><input id="consent" type="checkbox"> Ho letto l'informativa e autorizzo a includere nel report le sole informazioni tecniche mostrate in anteprima.</label>
+<label><input id="includeUA" type="checkbox"> Includi sistema operativo/browser rilevati automaticamente (user-agent; può contenere dettagli sul dispositivo).</label>
+<p class="muted">Non inserire password, token, chiavi API, dati sanitari o informazioni di altre persone. Il report pubblicato su GitHub sarà pubblico.</p></section>
+<section class="card"><h2>2. Esegui i controlli automatici</h2><p>Le prove verificano solo capacità del browser e collegamenti di base; non certificano la qualità dell'IA né l'accessibilità per ogni persona.</p>
+<div class="actions"><button id="run">Avvia controlli</button><button id="clear" class="secondary">Azzera</button></div><div id="results" aria-live="polite"><p class="muted">Non ancora eseguiti.</p></div></section>
+<section class="card"><h2>3. Aggiungi il tuo riscontro</h2>
+<label for="platform">Piattaforma / dispositivo (facoltativo)</label><input id="platform" style="width:100%;padding:.7rem;background:#0a100c;color:inherit;border:1px solid var(--line);border-radius:.5rem" placeholder="Es. Android, Windows, iPhone">
+<label for="notes">Problemi o osservazioni (non inserire dati personali)</label><textarea id="notes" rows="4" style="width:100%;padding:.7rem;background:#0a100c;color:inherit;border:1px solid var(--line);border-radius:.5rem" placeholder="Cosa ha funzionato? Cosa non ha funzionato?"></textarea>
+<div class="actions"><button id="preview" class="secondary">Genera anteprima</button><button id="download" class="secondary">Scarica report .md</button><button id="submit">Apri invio GitHub</button></div>
+<p class="muted" id="status" role="status">Il report viene inviato solo dopo averlo controllato e premuto il pulsante GitHub. GitHub richiede un account per pubblicare.</p><pre id="report" aria-label="Anteprima del report">L'anteprima apparirà qui.</pre></section>
+<footer class="muted"><p><a href="https://github.com/Ubiond1988/equai/issues" style="color:var(--accent)">Bacheca report</a> · <a href="https://github.com/Ubiond1988/equai" style="color:var(--accent)">Repository EquaAI</a></p><small>Prototipo comunitario. Non effettua scansioni in background né invia telemetria.</small></footer>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);let checks=[];
+function add(name,pass,detail){checks.push({name,pass,detail});}
+function render(){ $('results').innerHTML=checks.length?checks.map(x=>'<div class="result"><strong class="'+(x.pass?'ok':'warn')+'">'+(x.pass?'PASS':'ATTENZIONE')+'</strong> · '+escapeHtml(x.name)+'<br><small>'+escapeHtml(x.detail)+'</small></div>').join(''):'<p class="muted">Nessun controllo eseguito.</p>'; }
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('run').addEventListener('click',()=>{
+ checks=[];add('JavaScript',true,'Il codice di controllo è in esecuzione.');
+ add('Connessione di rete',navigator.onLine,'Il browser segnala '+(navigator.onLine?'connessione disponibile':'offline')+'; non è un test di velocità.');
+ add('HTTPS',location.protocol==='https:','Protocollo pagina: '+location.protocol);
+ add('Service Worker', 'serviceWorker' in navigator,'Supporto API: '+('serviceWorker' in navigator?'disponibile':'non disponibile'));
+ add('Vibrazione', 'vibrate' in navigator,'Supporto API: '+('vibrate' in navigator?'disponibile':'non disponibile; comune su iOS/browser desktop'));
+ add('Sintesi vocale',!!(window.speechSynthesis&&window.SpeechSynthesisUtterance),'Supporto API: '+(window.speechSynthesis?'disponibile':'non disponibile'));
+ add('Riconoscimento vocale',!!(window.SpeechRecognition||window.webkitSpeechRecognition),'Supporto API: '+((window.SpeechRecognition||window.webkitSpeechRecognition)?'disponibile':'non disponibile'));
+ add('Dimensioni schermo',true,'Viewport: '+innerWidth+' × '+innerHeight+' px; non identifica la persona.');
+ add('Memoria locale',(()=>{try{let k='equai-tester-probe';localStorage.setItem(k,'1');localStorage.removeItem(k);return true}catch(e){return false}})(),'Test temporaneo di scrittura/rimozione nel browser.');
+ render();$('status').textContent='Controlli completati localmente. Nessun risultato è stato trasmesso.';
+});
+$('clear').addEventListener('click',()=>{checks=[];render();$('report').textContent='L’anteprima apparirà qui.';$('status').textContent='Risultati azzerati.';});
+function makeReport(){if(!$('consent').checked)throw Error('Conferma prima il consenso alla creazione del report.');
+const ua=$('includeUA').checked?navigator.userAgent:'Non incluso';
+const lines=['# Report test EquaAI','', '- Data UTC: '+new Date().toISOString(),'- Piattaforma dichiarata: '+($('platform').value.trim()||'Non indicata'),'- Browser/OS rilevati: '+ua,'','## Controlli automatici',...(checks.length?checks.map(x=>'- '+(x.pass?'PASS':'ATTENZIONE')+' — '+x.name+': '+x.detail):['- Non eseguiti']),'','## Osservazioni', $('notes').value.trim()||'Nessuna osservazione.','','## Privacy','Report creato localmente su richiesta. Verificato che non contiene intenzionalmente password, token o chiavi API.'];return lines.join('\n');}
+function preview(){const s=makeReport();$('report').textContent=s;return s;}
+$('preview').addEventListener('click',()=>{try{preview();$('status').textContent='Anteprima generata. Controllala prima di pubblicare.'}catch(e){$('status').textContent=e.message}});
+$('download').addEventListener('click',()=>{try{const blob=new Blob([preview()],{type:'text/markdown;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='equai-tester-report.md';a.click();URL.revokeObjectURL(url);$('status').textContent='Report scaricato sul dispositivo.'}catch(e){$('status').textContent=e.message}});
+$('submit').addEventListener('click',()=>{try{const body=preview();const url='https://github.com/Ubiond1988/equai/issues/new?title='+encodeURIComponent('[TEST] Report tester comunità')+'&body='+encodeURIComponent(body);if(url.length>7000){$('status').textContent='Report troppo lungo per il collegamento GitHub: scarica il file .md e allegalo manualmente.';return;}window.open(url,'_blank','noopener');$('status').textContent='Si è aperta GitHub con il report precompilato. Controlla il contenuto e premi Submit new issue per pubblicarlo.';}catch(e){$('status').textContent=e.message}});
+})();
+</script></body></html>

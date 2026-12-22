@@ -147,7 +147,7 @@ class App:
 
     def _append(self, text):
         self.chat.configure(state="normal")
-        self.chat.insert("end", text + "\\n\\n")
+        self.chat.insert("end", text + "\n\n")
         self.chat.see("end")
         self.chat.configure(state="disabled")
 
@@ -192,7 +192,7 @@ class App:
             routing = data.get("equai_routing", {})
             label = ""
             if routing:
-                label = f"\\n[Instradata automaticamente: {routing.get('provider', 'provider')} / {routing.get('model', 'modello')} · {routing.get('pricing_class', 'n/d')}]"
+                label = f"\n[Instradata automaticamente: {routing.get('provider', 'provider')} / {routing.get('model', 'modello')} · {routing.get('pricing_class', 'n/d')}]"
             self.history.append({"role": "assistant", "content": answer})
             self.root.after(0, lambda: self._append("EquaAI: " + answer + label))
         except (HTTPError, URLError, TimeoutError, ValueError, RuntimeError, KeyError, IndexError) as exc:

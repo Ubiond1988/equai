@@ -41,71 +41,124 @@ class App:
     def _ui(self):
         style = ttk.Style()
         style.theme_use("clam")
-        style.configure("TFrame", background="#101611")
-        style.configure("TLabel", background="#101611", foreground="#e7f0e9")
-        style.configure("TButton", padding=(7, 4))
-        style.configure("TCombobox", padding=3)
-        style.configure("TCheckbutton", background="#101611", foreground="#e7f0e9")
+        bg = "#0b1220"
+        card = "#111c2e"
+        text = "#e8eef8"
+        muted = "#9aabc2"
+        accent = "#35d07f"
+        style.configure("TFrame", background=bg)
+        style.configure("Card.TFrame", background=card)
+        style.configure("TLabel", background=bg, foreground=text, font=("Segoe UI", 9))
+        style.configure("Title.TLabel", background=bg, foreground="#f4f8ff",
+                        font=("Segoe UI", 20, "bold"))
+        style.configure("Sub.TLabel", background=bg, foreground=muted,
+                        font=("Segoe UI", 9))
+        style.configure("Card.TLabel", background=card, foreground=text,
+                        font=("Segoe UI", 9))
+        style.configure("Section.TLabel", background=card, foreground="#7ee5aa",
+                        font=("Segoe UI", 10, "bold"))
+        style.configure("TButton", font=("Segoe UI", 9, "bold"), padding=(10, 7),
+                        background="#26364d", foreground=text, borderwidth=0)
+        style.map("TButton", background=[("active", "#344963")])
+        style.configure("Accent.TButton", font=("Segoe UI", 9, "bold"),
+                        padding=(13, 8), background=accent, foreground="#062014")
+        style.map("Accent.TButton", background=[("active", "#62e99f")])
+        style.configure("TCombobox", padding=5, fieldbackground="#f2f6fc",
+                        background="#dce6f2", foreground="#172337")
+        style.configure("TEntry", padding=6, fieldbackground="#f2f6fc",
+                        foreground="#172337")
+        style.configure("TCheckbutton", background=card, foreground=text,
+                        font=("Segoe UI", 9))
+        style.map("TCheckbutton", foreground=[("disabled", muted)])
 
-        top = ttk.Frame(self.root, padding=(10, 7, 10, 4))
-        top.pack(fill="x")
-        ttk.Label(top, text="EquaAI", font=("Segoe UI", 19, "bold"),
-                  foreground="#80e090").pack(side="left")
-        self.save_status = tk.StringVar(value="")
-        ttk.Label(top, textvariable=self.save_status, foreground="#80e090").pack(side="right", padx=8)
+        shell = ttk.Frame(self.root, padding=(12, 9, 12, 10))
+        shell.pack(fill="both", expand=True)
+
+        top = ttk.Frame(shell)
+        top.pack(fill="x", pady=(0, 8))
+        brand = ttk.Frame(top)
+        brand.pack(side="left", fill="x", expand=True)
+        ttk.Label(brand, text="EquaAI", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(brand, text="Intelligenza artificiale accessibile a tutti",
+                  style="Sub.TLabel").pack(anchor="w", pady=(0, 2))
+        right = ttk.Frame(top)
+        right.pack(side="right", anchor="ne")
+        self.save_status = tk.StringVar(value="Pronta")
+        ttk.Label(right, textvariable=self.save_status, style="Sub.TLabel").pack(
+            side="left", padx=(0, 8))
         self.lang_var = tk.StringVar(value=LANGUAGES[self.lang])
-        langbox = ttk.Combobox(top, textvariable=self.lang_var,
-                               values=list(LANGUAGES.values()), state="readonly", width=12)
-        langbox.pack(side="right", padx=(4, 6))
+        langbox = ttk.Combobox(right, textvariable=self.lang_var,
+                               values=list(LANGUAGES.values()), state="readonly", width=11)
+        langbox.pack(side="right")
         langbox.bind("<<ComboboxSelected>>", self._language)
 
-        panel = ttk.Frame(self.root, padding=(10, 2, 10, 5))
-        panel.pack(fill="x")
+        panel = ttk.Frame(shell, style="Card.TFrame", padding=(11, 8, 11, 8))
+        panel.pack(fill="x", pady=(0, 8))
+        ttk.Label(panel, text="CONNESSIONE E MODELLO", style="Section.TLabel").grid(
+            row=0, column=0, columnspan=4, sticky="w", pady=(0, 5))
         panel.columnconfigure(1, weight=1)
         panel.columnconfigure(3, weight=2)
 
         self.backend = tk.StringVar(value="local")
-        ttk.Label(panel, text="Modalità").grid(row=0, column=0, sticky="w", padx=(0, 5), pady=3)
+        ttk.Label(panel, text="Modalità", style="Card.TLabel").grid(
+            row=1, column=0, sticky="w", padx=(0, 6), pady=4)
         backend_box = ttk.Combobox(panel, textvariable=self.backend,
                                    values=["local", "gateway", "remote"], state="readonly", width=11)
-        backend_box.grid(row=0, column=1, sticky="ew", padx=(0, 10), pady=3)
+        backend_box.grid(row=1, column=1, sticky="ew", padx=(0, 10), pady=4)
         backend_box.bind("<<ComboboxSelected>>", self._backend_changed)
 
         self.url = tk.StringVar(value="http://localhost:11434")
-        ttk.Label(panel, text="URL servizio").grid(row=0, column=2, sticky="w", padx=(0, 5), pady=3)
-        ttk.Entry(panel, textvariable=self.url).grid(row=0, column=3, sticky="ew", pady=3)
+        ttk.Label(panel, text="Indirizzo server", style="Card.TLabel").grid(
+            row=1, column=2, sticky="w", padx=(0, 6), pady=4)
+        ttk.Entry(panel, textvariable=self.url).grid(row=1, column=3, sticky="ew", pady=4)
 
         self.model = tk.StringVar(value=MODELS[-1]["id"])
-        ttk.Label(panel, text="Modello").grid(row=1, column=0, sticky="w", padx=(0, 5), pady=3)
+        ttk.Label(panel, text="Modello", style="Card.TLabel").grid(
+            row=2, column=0, sticky="w", padx=(0, 6), pady=4)
         ttk.Combobox(panel, textvariable=self.model, values=[m["id"] for m in MODELS]).grid(
-            row=1, column=1, sticky="ew", padx=(0, 10), pady=3)
+            row=2, column=1, sticky="ew", padx=(0, 10), pady=4)
 
         self.key = tk.StringVar()
-        ttk.Label(panel, text="Token Gateway / API").grid(row=1, column=2, sticky="w", padx=(0, 5), pady=3)
-        ttk.Entry(panel, textvariable=self.key, show="•").grid(row=1, column=3, sticky="ew", pady=3)
+        ttk.Label(panel, text="Token Gateway / API", style="Card.TLabel").grid(
+            row=2, column=2, sticky="w", padx=(0, 6), pady=4)
+        ttk.Entry(panel, textvariable=self.key, show="•").grid(
+            row=2, column=3, sticky="ew", pady=4)
 
         self.cloud_consent = tk.BooleanVar(value=False)
         ttk.Checkbutton(panel, text="Autorizzo l'invio dei messaggi al servizio remoto",
-                        variable=self.cloud_consent).grid(row=2, column=0, columnspan=3,
-                                                          sticky="w", pady=(3, 2))
-        actions = ttk.Frame(panel)
-        actions.grid(row=2, column=3, sticky="e", pady=(3, 2))
-        ttk.Button(actions, text="Salva impostazioni", command=self.save_settings).pack(side="right")
-        ttk.Label(actions, text="Gateway: 127.0.0.1:8787").pack(side="right", padx=(0, 10))
+                        variable=self.cloud_consent).grid(row=3, column=0, columnspan=3,
+                                                          sticky="w", pady=(5, 1))
+        actions = ttk.Frame(panel, style="Card.TFrame")
+        actions.grid(row=3, column=3, sticky="e", pady=(4, 1))
+        ttk.Label(actions, text="Gateway locale: 127.0.0.1:8787",
+                  style="Card.TLabel").pack(side="left", padx=(0, 9))
+        ttk.Button(actions, text="Salva", command=self.save_settings,
+                   style="Accent.TButton").pack(side="right")
 
-        self.chat = tk.Text(self.root, wrap="word", bg="#17221a", fg="#e7f0e9",
+        chat_card = ttk.Frame(shell, style="Card.TFrame", padding=8)
+        chat_card.pack(fill="both", expand=True, pady=(0, 8))
+        ttk.Label(chat_card, text="CONVERSAZIONE", style="Section.TLabel").pack(
+            anchor="w", padx=3, pady=(0, 5))
+        self.chat = tk.Text(chat_card, wrap="word", bg="#0d1728", fg="#e8eef8",
                             insertbackground="white", font=("Segoe UI", 10),
-                            state="disabled", padx=10, pady=9, relief="flat")
-        self.chat.pack(fill="both", expand=True, padx=10, pady=(2, 5))
+                            state="disabled", padx=11, pady=10, relief="flat",
+                            highlightthickness=1, highlightbackground="#26364d")
+        self.chat.pack(fill="both", expand=True)
 
-        bottom = ttk.Frame(self.root, padding=(10, 4, 10, 8))
-        bottom.pack(fill="x")
-        self.prompt = tk.Text(bottom, height=3, wrap="word", font=("Segoe UI", 10),
-                              bg="#f4f7f4", fg="#17221a", relief="solid", bd=1)
+        composer = ttk.Frame(shell, style="Card.TFrame", padding=8)
+        composer.pack(fill="x")
+        ttk.Label(composer, text="IL TUO MESSAGGIO", style="Section.TLabel").pack(
+            anchor="w", padx=3, pady=(0, 5))
+        send_row = ttk.Frame(composer, style="Card.TFrame")
+        send_row.pack(fill="x")
+        self.prompt = tk.Text(send_row, height=2, wrap="word", font=("Segoe UI", 10),
+                              bg="#f2f6fc", fg="#172337", insertbackground="#172337",
+                              relief="flat", padx=9, pady=7,
+                              highlightthickness=1, highlightbackground="#cbd7e6")
         self.prompt.pack(side="left", fill="x", expand=True)
-        ttk.Button(bottom, text=self.t("send"), command=self.send).pack(side="left", padx=(8, 0), ipadx=8, ipady=5)
-        self._append("EquaAI pronta. La modalità locale non invia messaggi al cloud.")
-
+        ttk.Button(send_row, text="Invia  ➤", command=self.send,
+                   style="Accent.TButton").pack(side="left", padx=(8, 0), fill="y")
+        self._append("Benvenuto in EquaAI. Scegli una modalità e scrivi il tuo messaggio.")
     def _load_settings(self):
         try:
             settings = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))

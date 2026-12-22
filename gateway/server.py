@@ -10,6 +10,7 @@ import json
 import os
 import secrets
 import time
+from datetime import datetime, timezone
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -29,6 +30,7 @@ ALLOWED_ORIGINS = {
     ).split(",") if item.strip()
 }
 _recent: dict[str, list[float]] = {}
+_STARTED_AT = time.time()
 
 
 def load_providers() -> list[dict[str, Any]]:
@@ -115,7 +117,24 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/health":
-            self.send_json(200, {"ok": True, "service": "EquaAI Gateway", "mode": "development"})
+            self.send_json(200, {
+                "ok": True, "service": "EquaAI Gateway", "mode": "development",
+                "uptime_seconds": max(0, int(time.time() - _STARTED_AT)),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            })
+        elif self.path == "/readyz":
+            try:
+                count = len(load_providers())
+                ready = count > 0
+                self.send_json(200 if ready else 503, {
+                    "ok": ready, "service": "EquaAI Gateway",
+                    "configured_free_models": count,
+                    "message": "At least one provider is configured." if ready
+                               else "No configured free provider is available.",
+                })
+            except RuntimeError:
+                self.send_json(503, {"ok": False, "service": "EquaAI Gateway",
+                                     "message": "Provider configuration is invalid."})
         elif self.path == "/v1/providers":
             try:
                 providers = load_providers()

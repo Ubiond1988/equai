@@ -2,7 +2,7 @@ name: Deploy EquaAI tester portal
 
 on:
   push:
-    branches: [main]
+    branches: [main, preview/minimal-ui]
     paths:
       - "tester-kit/**"
       - "mobile/**"
@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Checkout minimal UI preview
         uses: actions/checkout@v4
         with:

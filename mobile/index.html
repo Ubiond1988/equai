@@ -49,17 +49,17 @@
         <textarea id="chatInput" rows="1" maxlength="12000" placeholder="Scrivi o chiedimi qualcosa…"></textarea>
         <button id="sendChat" class="send-button" type="button" aria-label="Invia messaggio">➤</button>
       </div>
-      <p id="chatStatus" class="chat-status" role="status">Chat pronta · configura il collegamento dalle impostazioni.</p>
+      <p id="chatStatus" class="chat-status" role="status">Chat pronta · configura un Gateway raggiungibile da questo telefono.</p>
     </section>
   </main>
 
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
   <aside class="drawer" id="settingsDrawer" aria-label="Configurazioni" aria-hidden="true">
     <div class="drawer-head"><div><p class="eyebrow">PERSONALIZZA</p><h2>Configurazioni</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
-    <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="http://127.0.0.1:8787" autocomplete="url" spellcheck="false">
+    <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="" placeholder="https://indirizzo-del-tuo-gateway" autocomplete="url" spellcheck="false">
     <label for="gatewayToken">Token di accesso</label><input id="gatewayToken" type="password" autocomplete="off" placeholder="Token Gateway">
     <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud.</label>
-    <p class="note">Non inserire qui le chiavi API dei provider. Il Gateway incluso è un prototipo locale e non va esposto direttamente su Internet.</p>
+    <p class="note">Su Android, 127.0.0.1 indica il telefono, non il PC. Inserisci solo l’indirizzo HTTPS di un Gateway raggiungibile e protetto. Non esporre il prototipo locale su Internet.</p>
     <button class="primary wide" id="saveSettings" type="button">Salva configurazione</button>
     <hr>
     <h3>Voce e visualizzazione</h3>

@@ -43,7 +43,7 @@ jobs:
         with:
           node-version: 22
       - name: Compile Python modules
-        run: python -m compileall -q main.py i18n.py gateway tests
+        run: python -m compileall -q main.py doctor.py i18n.py gateway tests
       - name: Run offline unit tests
         run: python -m unittest discover -s tests -v
       - name: Check mobile JavaScript syntax

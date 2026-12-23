@@ -62,3 +62,19 @@ body{min-height:100svh;overflow-x:hidden;}
 .edge-button{width:48px;height:48px;min-width:48px;min-height:48px;touch-action:manipulation;}
 .drawer{padding-top:max(1.4rem,calc(env(safe-area-inset-top) + .8rem));padding-right:max(1.4rem,calc(env(safe-area-inset-right) + .8rem));padding-bottom:max(1.4rem,calc(env(safe-area-inset-bottom) + .8rem));}
 @media(max-width:760px){.topbar{padding-left:max(.8rem,env(safe-area-inset-left));padding-right:max(.8rem,env(safe-area-inset-right));}.edge-button{width:46px;height:46px;min-width:46px;min-height:46px;}}
+
+
+/* Keep every edge control comfortably inside the phone's safe touch area. */
+@media(max-width:760px){
+ .topbar{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right));}
+ .edge-controls{gap:10px;margin-right:6px;}
+ .edge-button{width:52px;height:52px;min-width:52px;min-height:52px;border-radius:16px;}
+ .avatar-tools{justify-content:center;gap:12px;}
+ .round-tool{width:50px;height:50px;min-width:50px;min-height:50px;border-radius:16px;}
+ .drawer{right:10px;left:10px;top:max(10px,env(safe-area-inset-top));bottom:max(10px,env(safe-area-inset-bottom));width:auto;border:1px solid var(--line);border-radius:18px;padding:20px;}
+ .close-drawer{width:52px;height:52px;min-width:52px;min-height:52px;}
+}
+.avatar-fallback-face{position:absolute;z-index:2;width:min(76%,340px);height:94%;object-fit:contain;filter:drop-shadow(0 0 24px #35f47a55);animation:float 5s ease-in-out infinite;pointer-events:auto;touch-action:pan-y;}
+.avatar-fallback-face[hidden]{display:none;}
+.avatar-stage:active .avatar-fallback-face{filter:drop-shadow(0 0 34px #70f39a99);}
+.avatar-3d-canvas{touch-action:none;}

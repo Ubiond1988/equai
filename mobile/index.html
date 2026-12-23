@@ -3,121 +3,121 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07100b">
-  <meta name="description" content="EquaAI: intelligenza artificiale accessibile, multilingue e inclusiva.">
+  <meta name="theme-color" content="#050b08">
+  <meta name="description" content="EquaAI: parla con la tua intelligenza artificiale, in modo accessibile e inclusivo.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
-  <title>EquaAI Mobile</title>
-  <style>.doctor-panel{border:2px solid var(--accent);box-shadow:0 0 0 3px #8be49b22,0 12px 32px #0008;scroll-margin-top:1rem}.doctor-panel>.section-head h2{font-size:1.65rem}.doctor-panel>.section-head .tag{background:#173d25;color:#b5ffc4;border:1px solid var(--accent);font-weight:800}.doctor-results{display:grid;gap:.55rem}.doctor-result{background:#0d130f;border:1px solid var(--line);border-radius:.7rem;padding:.75rem}.doctor-result p{margin:.35rem 0}.doctor-result small{color:var(--muted)}.doctor-ok{color:#9beaab}.doctor-warn{color:#ffdc83}.doctor-ai-result{border-color:var(--accent);white-space:pre-wrap}</style>\n</head>
+  <title>EquaAI</title>
+</head>
 <body>
-  <a class="skip" href="#main">Salta al contenuto</a>
-  <header class="top">
-    <div class="brand"><span class="mark" aria-hidden="true">E</span><div><strong>EquaAI</strong><small>AI accessibile a tutti</small></div></div>
-    <button id="textSize" class="quiet" type="button" aria-label="Aumenta dimensione del testo">A+</button>
+  <a class="skip" href="#chatInput">Vai alla conversazione</a>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="EquaAI home"><span class="brand-mark">E</span><span><strong>EquaAI</strong><small>La tua intelligenza artificiale</small></span></a>
+    <div class="edge-controls">
+      <button class="edge-button" id="openSettings" type="button" aria-label="Apri configurazioni" title="Configurazioni">⚙</button>
+      <button class="edge-button" id="openDoctor" type="button" aria-label="Apri EquaAI Doctor" title="EquaAI Doctor">✚</button>
+      <button class="edge-button" id="textSize" type="button" aria-label="Aumenta dimensione del testo">A+</button>
+    </div>
   </header>
-  <main id="main">
-    <section class="intro">
-      <p class="eyebrow">EQUAAI · CHAT INTELLIGENTE</p>
-      <h1>Un accesso, tante IA.</h1>
-      <p>Un'assistente digitale, tante modalità di comunicazione. Scegli quella più comoda per te.</p>
-    </section>
-    <section class="panel doctor-panel" id="doctor" aria-labelledby="doctorTitle">
-      <div class="section-head"><div><p class="eyebrow">CONTROLLO E SUPPORTO</p><h2 id="doctorTitle">EquaAI Doctor</h2></div><span class="tag">Modalità assistita</span></div>
-      <p>Controlla localmente le funzioni principali e ti aiuta a capire cosa non va. Non modifica codice, file o impostazioni in autonomia.</p>
-      <div class="actions">
-        <button id="runDoctor" class="primary" type="button">Esegui diagnosi</button>
-        <button id="doctorAi" class="secondary" type="button">Chiedi analisi all'IA</button>
-      </div>
-      <div id="doctorResults" class="doctor-results" aria-live="polite"></div>
-      <p id="doctorStatus" class="status" role="status">Diagnosi locale pronta. L'analisi IA richiede Gateway configurato e consenso cloud.</p>
-      <div class="subpanel"><h3>Piccole sistemazioni reversibili</h3><p>Puoi ripristinare la dimensione del testo o ricaricare la pagina. Ogni azione chiede conferma e non modifica file.</p>
-        <div class="actions"><button id="doctorResetText" class="secondary" type="button">Ripristina testo</button><button id="doctorReload" class="quiet" type="button">Ricarica pagina</button></div>
-      </div>
-      <p class="note">L'analisi IA invia solo il riepilogo dei controlli al Gateway dopo il tuo consenso. Token e chiavi non vengono inseriti nel report. Le raccomandazioni sono proposte da verificare, non riparazioni già eseguite.</p>
-    </section>
-    <section class="panel avatar-panel" aria-labelledby="avatarTitle">
-      <div class="section-head"><div><p class="eyebrow">PRESENZA DIGITALE</p><h2 id="avatarTitle">La tua assistente EquaAI</h2></div><span class="tag">Anteprima</span></div>
+
+  <main id="home" class="experience">
+    <section class="assistant-scene avatar-panel" aria-label="Assistente EquaAI">
+      <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+      <div class="scene-label"><span class="live-dot"></span><span id="avatarState" role="status" aria-live="polite">Sono qui. Parliamo?</span></div>
       <div class="avatar-stage" id="avatarStage">
-        <div class="matrix-rain" aria-hidden="true">0101  AI  1010  0011  1100  EQUA  0101  1001</div>
-        <svg class="digital-face" viewBox="0 0 240 270" role="img" aria-labelledby="faceTitle faceDesc">
-          <title id="faceTitle">Volto digitale femminile EquaAI</title>
-          <desc id="faceDesc">Illustrazione stilizzata di un volto umanoide femminile, formato da linee e particelle verdi su fondo scuro. È un elemento decorativo, non una persona reale.</desc>
+        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+        <div class="matrix-particles" aria-hidden="true">01 · 10 · AI · 11 · 00 · 01 · EQUA · 10 · 01 · 11 · AI</div>
+        <svg class="digital-face" viewBox="0 0 320 360" role="img" aria-labelledby="faceTitle faceDesc">
+          <title id="faceTitle">Avatar digitale EquaAI</title>
+          <desc id="faceDesc">Volto femminile digitale stilizzato, con lineamenti luminosi verdi e animazione delicata.</desc>
           <defs>
-            <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#d7f6df" stop-opacity=".95"/><stop offset=".48" stop-color="#8bd9a0" stop-opacity=".76"/><stop offset="1" stop-color="#2c9b60" stop-opacity=".32"/></linearGradient>
-            <linearGradient id="hair" x1="0" x2="1"><stop stop-color="#8df3a5"/><stop offset="1" stop-color="#176a43"/></linearGradient>
-            <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <linearGradient id="faceGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e0ffe8"/><stop offset=".48" stop-color="#78e99c"/><stop offset="1" stop-color="#168a50"/></linearGradient>
+            <linearGradient id="hairGlow" x1="0" x2="1"><stop stop-color="#a7ffc0"/><stop offset="1" stop-color="#147344"/></linearGradient>
+            <filter id="neon"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
           </defs>
-          <path d="M47 125 C35 38 76 9 124 12 C190 14 210 63 196 145 L184 220 L55 220Z" fill="none" stroke="url(#hair)" stroke-width="8" opacity=".8"/>
-          <path d="M67 93 C68 49 91 33 122 34 C157 34 177 59 174 103 L166 169 C161 205 143 226 119 229 C93 226 76 203 72 169Z" fill="url(#skin)" fill-opacity=".12" stroke="url(#skin)" stroke-width="2.2"/>
-          <path d="M76 111 Q94 98 111 111 M132 111 Q151 98 167 111" fill="none" stroke="#b7ffd0" stroke-width="3" stroke-linecap="round"/>
-          <path d="M83 125 Q96 135 109 125 M135 125 Q150 135 162 125" fill="none" stroke="#a8ffbf" stroke-width="2.8" stroke-linecap="round" filter="url(#glow)"/>
-          <path d="M122 126 L116 158 Q122 165 130 158" fill="none" stroke="#a3eeb7" stroke-width="2" stroke-linecap="round"/>
-          <path d="M104 181 Q121 190 139 180" fill="none" stroke="#d4ffe0" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M71 72 Q93 44 120 48 Q151 43 174 75" fill="none" stroke="url(#hair)" stroke-width="7" stroke-linecap="round"/>
-          <path d="M74 151 L53 183 M168 151 L190 183 M86 203 L72 237 M155 204 L170 237" stroke="#62d98a" stroke-width="1.5" opacity=".7"/>
-          <g fill="#a5ffba" filter="url(#glow)"><circle cx="54" cy="93" r="2.5"/><circle cx="187" cy="93" r="2.5"/><circle cx="63" cy="191" r="2"/><circle cx="178" cy="191" r="2"/><circle cx="120" cy="25" r="2.5"/></g>
-          <path d="M34 245 Q120 218 206 245" fill="none" stroke="#48bf77" stroke-width="1.5" opacity=".7"/>
+          <path d="M66 166 C42 52 102 17 161 18 C245 17 281 83 255 183 L238 300 L81 300Z" fill="#07150d" stroke="url(#hairGlow)" stroke-width="8"/>
+          <path d="M93 112 C98 55 130 42 163 43 C204 43 230 75 228 128 L218 220 C211 274 184 302 159 304 C128 299 104 271 99 221Z" fill="#76df96" fill-opacity=".12" stroke="url(#faceGlow)" stroke-width="3"/>
+          <path d="M105 145 Q130 125 151 145 M171 145 Q195 125 216 145" fill="none" stroke="#baffcc" stroke-width="5" stroke-linecap="round"/>
+          <g class="eye-glow" filter="url(#neon)"><path d="M111 160 Q130 175 150 160 M173 160 Q193 175 211 160" fill="none" stroke="#c4ffd2" stroke-width="4" stroke-linecap="round"/></g>
+          <path d="M161 164 L151 211 Q160 219 171 211" fill="none" stroke="#9cf5b3" stroke-width="3" stroke-linecap="round"/>
+          <path class="mouth-line" d="M137 244 Q161 258 185 243" fill="none" stroke="#e0ffe7" stroke-width="4" stroke-linecap="round"/>
+          <path d="M86 104 Q119 50 160 60 Q211 48 235 108" fill="none" stroke="url(#hairGlow)" stroke-width="13" stroke-linecap="round"/>
+          <path d="M90 190 L52 260 M230 190 L268 260 M111 270 L91 326 M210 270 L230 326" stroke="#53d985" stroke-width="2" opacity=".65"/>
+          <g fill="#c1ffd0" filter="url(#neon)"><circle cx="70" cy="130" r="4"/><circle cx="250" cy="130" r="4"/><circle cx="82" cy="260" r="3"/><circle cx="238" cy="260" r="3"/><circle cx="160" cy="30" r="4"/></g>
         </svg>
-        <p class="avatar-caption">EquaAI · volto digitale in evoluzione</p>
+        <div class="voice-rings" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
-      <p id="avatarState" class="status" role="status" aria-live="polite">Assistente pronta. Puoi usare testo, voce o le tecnologie assistive del tuo dispositivo.</p>
-      <div class="actions avatar-actions">
-        <button id="avatarMode" class="secondary" type="button" aria-pressed="true">Nascondi volto</button>
-        <button id="readReply" class="secondary" type="button">Leggi ultima risposta</button>
-        <button id="stopSpeech" class="quiet" type="button">Ferma voce</button>
-        <button id="dictate" class="secondary" type="button">Detta messaggio</button>
+      <div class="assistant-caption"><strong>EquaAI</strong><span>Pronta ad ascoltarti</span></div>
+      <div class="avatar-tools">
+        <button id="dictate" class="round-tool" type="button" aria-label="Attiva dettatura" title="Parla">🎙</button>
+        <button id="readReply" class="round-tool" type="button" aria-label="Ascolta l'ultima risposta" title="Ascolta">◖))</button>
+        <button id="stopSpeech" class="round-tool" type="button" aria-label="Ferma la voce" title="Ferma voce">■</button>
+        <button id="avatarMode" class="round-tool" type="button" aria-pressed="false" aria-label="Nascondi o mostra avatar" title="Mostra o nascondi avatar">◉</button>
       </div>
-      <p class="note">La voce e il microfono si attivano solo quando li scegli. La dettatura dipende dal supporto del browser e può richiedere una connessione al servizio vocale del dispositivo. Puoi sempre usare la chat senza audio.</p>
     </section>
 
-    <section class="panel" id="chat">
-      <div class="section-head"><div><p class="eyebrow">UNIVERSAL AI GATEWAY</p><h2>Chat EquaAI</h2></div><span class="tag">Free-first</span></div>
-      <label for="gatewayUrl">Indirizzo Gateway</label>
-      <input id="gatewayUrl" type="url" value="http://127.0.0.1:8787" autocomplete="url" spellcheck="false">
-      <label for="gatewayToken">Token di accesso</label>
-      <input id="gatewayToken" type="password" autocomplete="off" placeholder="Token fornito dall'amministratore">
-      <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento a inviare il testo al servizio cloud. Il provider esterno potrebbe trattarlo secondo la propria informativa.</label>
+    <section class="conversation" id="chat" aria-label="Conversazione con EquaAI">
       <div id="chatMessages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions">
-        <p class="chat-system">EquaAI pronta. Inserisci l'indirizzo e il token del Gateway. Nessuna chiave dei provider va inserita qui.</p>
+        <p class="chat-system">Ciao! Sono EquaAI. Scrivimi oppure premi il microfono per parlare.</p>
       </div>
-      <label for="chatInput">Il tuo messaggio</label>
-      <textarea id="chatInput" rows="3" maxlength="12000" placeholder="Scrivi un messaggio..."></textarea>
-      <button id="sendChat" class="primary" type="button">Invia al Gateway</button>
-      <p id="chatStatus" class="status" role="status">Gateway non ancora verificato.</p>
-      <p class="note">Il Gateway incluso nel repository è solo un prototipo locale. Per usarlo da un telefono serve un server raggiungibile via HTTPS e configurato per consentire l'origine dell'app. Non esporre direttamente il prototipo su Internet.</p>
-    </section>
-    <nav class="tabs" aria-label="Sezioni accessibilità">
-      <a href="#braille">Braille</a><a href="#tattile">Tattile</a><a href="#lis">LIS / LIST</a>
-    </nav>
-    <section class="panel" id="braille">
-      <div class="section-head"><div><p class="eyebrow">SCRITTURA TATTILE</p><h2>Anteprima Braille</h2></div><span class="tag">Demo</span></div>
-      <label for="brailleInput">Testo da convertire</label>
-      <textarea id="brailleInput" rows="3" maxlength="500">Ciao EquaAI</textarea>
-      <button id="convert" class="primary" type="button">Mostra Braille</button>
-      <div class="braille-output" id="brailleOutput" aria-live="polite" aria-label="Anteprima dei caratteri Braille">⠉⠊⠁⠕ ⠑⠟⠥⠁⠠⠁⠊</div>
-      <p class="note" id="brailleNote">Anteprima dimostrativa: alfabeto latino base, non trascrizione italiana certificata. Accenti e caratteri non supportati vengono segnalati.</p>
-    </section>
-    <section class="panel" id="tattile">
-      <p class="eyebrow">FEEDBACK FACOLTATIVO</p><h2>Segnali aptici</h2>
-      <p>Prova una vibrazione breve o un ritmo di esempio. Il funzionamento dipende dal dispositivo e dal browser; l'uscita aptica non sostituisce Malossi, Lorm o LIST.</p>
-      <div class="actions"><button id="shortVibe" class="secondary" type="button">Prova breve</button><button id="rhythmVibe" class="secondary" type="button">Prova ritmo</button><button id="stopVibe" class="quiet" type="button">Ferma</button></div>
-      <p id="hapticStatus" class="status" role="status">Vibrazione non ancora verificata.</p>
-      <div class="subpanel"><h3>Malossi e Lorm</h3><p>Questi sistemi usano convenzioni tattili specifiche. Le varianti e le preferenze personali contano: EquaAI non propone ancora una mappatura automatica. La futura funzione sarà configurabile e validata con persone sordocieche e associazioni competenti.</p></div>
-    </section>
-    <section class="panel" id="lis">
-      <p class="eyebrow">LINGUE DEI SEGNI</p><h2>LIS e LIST</h2>
-      <p>La LIS è una lingua naturale con grammatica e struttura proprie. La LIST è una modalità tattile distinta, da progettare con persone sordocieche e interpreti qualificati.</p>
-      <div class="notice"><strong>Impegno EquaAI</strong><p>Nessuna traduzione automatica o avatar sarà presentato come interprete LIS/LIST senza validazione linguistica indipendente e guida delle comunità interessate.</p></div>
-      <p class="note">In futuro: video-dizionario comunitario con varianti regionali, consenso delle persone riprese, revisione e licenza dei contenuti.</p>
-    </section>
-    <section class="panel">
-      <p class="eyebrow">IL PROGETTO</p><h2>Accessibilità costruita insieme</h2>
-      <p>Vogliamo coinvolgere persone sorde, sordocieche, cieche, ipovedenti e persone con disabilità motorie nella progettazione e nei test.</p>
-      <a class="repo" href="https://github.com/Ubiond1988/equai">Contribuisci su GitHub ↗</a>
+      <div class="composer">
+        <label class="sr-only" for="chatInput">Il tuo messaggio</label>
+        <textarea id="chatInput" rows="1" maxlength="12000" placeholder="Scrivi o chiedimi qualcosa…"></textarea>
+        <button id="sendChat" class="send-button" type="button" aria-label="Invia messaggio">➤</button>
+      </div>
+      <p id="chatStatus" class="chat-status" role="status">Chat pronta · configura il collegamento dalle impostazioni.</p>
     </section>
   </main>
-  <footer><p>EquaAI · Prototipo aperto · Non sostituisce strumenti o professionisti della comunicazione.</p></footer>
-  <script src="app.js" defer></script>
-  <script src="avatar.js" defer></script>\n  <script src="doctor.js" defer></script>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="settingsDrawer" aria-label="Configurazioni" aria-hidden="true">
+    <div class="drawer-head"><div><p class="eyebrow">PERSONALIZZA</p><h2>Configurazioni</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
+    <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="http://127.0.0.1:8787" autocomplete="url" spellcheck="false">
+    <label for="gatewayToken">Token di accesso</label><input id="gatewayToken" type="password" autocomplete="off" placeholder="Token Gateway">
+    <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud.</label>
+    <p class="note">Non inserire qui le chiavi API dei provider. Il Gateway incluso è un prototipo locale e non va esposto direttamente su Internet.</p>
+    <button class="primary wide" id="saveSettings" type="button">Salva configurazione</button>
+    <hr>
+    <h3>Voce e visualizzazione</h3>
+    <p class="note">Microfono e sintesi vocale si attivano soltanto quando li scegli. Puoi usare EquaAI anche solo con testo.</p>
+    <button id="textSizeReset" class="secondary wide" type="button">Ripristina dimensione testo</button>
+  </aside>
+
+  <aside class="drawer" id="doctorDrawer" aria-label="EquaAI Doctor" aria-hidden="true">
+    <div class="drawer-head"><div><p class="eyebrow">CONTROLLO E SUPPORTO</p><h2>EquaAI Doctor</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
+    <p>Controlla le funzioni disponibili e ti spiega cosa richiede attenzione. Non modifica impostazioni o file senza conferma.</p>
+    <div class="actions"><button id="runDoctor" class="primary" type="button">Esegui diagnosi</button><button id="doctorAi" class="secondary" type="button">Chiedi analisi IA</button></div>
+    <div id="doctorResults" class="doctor-results" aria-live="polite"></div>
+    <p id="doctorStatus" class="status" role="status">Diagnosi locale pronta. L'analisi IA richiede Gateway configurato e consenso cloud.</p>
+    <p class="note">L'analisi invia solo il riepilogo tecnico dopo il tuo consenso. Nessuna riparazione automatica viene applicata.</p>
+    <button id="doctorResetText" class="secondary wide" type="button">Ripristina testo</button>
+    <button id="doctorReload" class="quiet wide" type="button">Ricarica pagina</button>
+  </aside>
+
+  <details class="more-tools">
+    <summary>Strumenti di accessibilità e test</summary>
+    <section class="tool-section" id="braille"><h2>Anteprima Braille</h2><label for="brailleInput">Testo da convertire</label><textarea id="brailleInput" rows="2">Ciao EquaAI</textarea><button id="convert" class="secondary" type="button">Mostra Braille</button><div class="braille-output" id="brailleOutput" aria-live="polite">⠉⠊⠁⠕ ⠑⠟⠥⠁⠠⠁⠊</div><p class="note" id="brailleNote">Anteprima dimostrativa, non trascrizione italiana certificata.</p></section>
+    <section class="tool-section" id="tattile"><h2>Segnali aptici</h2><p>Vibrazione facoltativa, se supportata dal dispositivo.</p><div class="actions"><button id="shortVibe" class="secondary" type="button">Prova breve</button><button id="rhythmVibe" class="secondary" type="button">Prova ritmo</button><button id="stopVibe" class="quiet" type="button">Ferma</button></div><p id="hapticStatus" class="status" role="status">Vibrazione non ancora verificata.</p><p class="note">Malossi e Lorm richiedono mappature validate con le comunità interessate.</p></section>
+    <section class="tool-section" id="lis"><h2>LIS e LIST</h2><p>La LIS è una lingua naturale; la LIST è una modalità tattile distinta. Nessuna traduzione sarà presentata come affidabile senza validazione qualificata.</p></section>
+  </details>
+  <footer>EquaAI · Prototipo in evoluzione · Privacy e controllo nelle tue mani.</footer>
+
+  <script src="app.js" defer></script><script src="avatar.js" defer></script><script src="doctor.js" defer></script>
+  <script>
+    (() => {
+      const drawers = [document.getElementById('settingsDrawer'), document.getElementById('doctorDrawer')];
+      const backdrop = document.getElementById('drawerBackdrop');
+      function closeDrawers(){drawers.forEach(d=>{d.classList.remove('open');d.setAttribute('aria-hidden','true')});backdrop.hidden=true}
+      function openDrawer(which){closeDrawers();which.classList.add('open');which.setAttribute('aria-hidden','false');backdrop.hidden=false}
+      document.getElementById('openSettings').addEventListener('click',()=>openDrawer(drawers[0]));
+      document.getElementById('openDoctor').addEventListener('click',()=>openDrawer(drawers[1]));
+      document.querySelectorAll('[data-close-drawer]').forEach(b=>b.addEventListener('click',closeDrawers));
+      backdrop.addEventListener('click',closeDrawers);
+      document.getElementById('saveSettings').addEventListener('click',()=>{try{localStorage.setItem('equai.gatewayUrl',document.getElementById('gatewayUrl').value.trim());document.getElementById('chatStatus').textContent='Configurazione salvata su questo dispositivo.';closeDrawers()}catch(_){document.getElementById('chatStatus').textContent='Impossibile salvare la configurazione nel browser.'}});
+      document.getElementById('textSizeReset').addEventListener('click',()=>{document.documentElement.style.fontSize='';});
+      document.getElementById('textSize').addEventListener('click',()=>{const current=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;document.documentElement.style.fontSize=Math.min(22,current+1)+'px'});
+      const saved=localStorage.getItem('equai.gatewayUrl');if(saved)document.getElementById('gatewayUrl').value=saved;
+    })();
+  </script>
 </body>
 </html>

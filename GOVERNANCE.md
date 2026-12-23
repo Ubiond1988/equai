@@ -29,7 +29,19 @@ Until a legally constituted, independent non-profit or equivalent steward exists
 
 These are operating rules for the current community process. Until the project has a legal entity and the relevant assets are held by it, this policy cannot by itself prevent the account holder or a platform from exercising technical control over accounts and repositories.
 
-## 4. Future independent stewardship
+## 4. Mixed governance model (selected direction)
+
+EquaAI adopts a mixed governance direction:
+
+- **Community and member assembly — strategic authority:** the community participates in public consultation; once a legal entity and fair membership/voting rules exist, its members decide reserved matters such as mission, core principles, project name/brand, community licence, transfer or sale of core assets, dissolution, major changes to the governance model and approval of the annual strategic plan. High-impact matters require a two-thirds majority of eligible votes, subject to mandatory law and the final statute.
+- **Independent technical bodies — operational authority:** a technical committee and maintainers manage ordinary engineering choices, architecture, releases, reliability and security within the approved mission, budget and policies. They publish rationale, risks and test evidence; they cannot unilaterally change reserved matters.
+- **Independent safeguards:** an ethics/accessibility review function advises on impacts to affected communities; financial oversight reviews budgets, spending and public reporting. Members of these bodies disclose conflicts and abstain where appropriate.
+- **Accountability:** appointments, terms, removal, quorum, appeals, emergency powers and voting eligibility must be defined in the final statute and public procedures. No donor receives additional votes or appointment rights in exchange for money.
+
+Until the legal entity and voting rules exist, this is the selected governance design, not a claim that legally binding community elections or committees already operate. The interim maintainer group continues to apply the public review and two-thirds high-impact decision process in section 3.
+
+## 5. Future independent stewardship
+
 
 The community should evaluate establishing an Italian third-sector entity or another suitable non-profit steward after receiving legal and tax advice. Its statutes should provide for:
 

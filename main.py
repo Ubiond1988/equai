@@ -42,125 +42,137 @@ class App:
     def _ui(self):
         style = ttk.Style()
         style.theme_use("clam")
-        bg = "#0b1220"
-        card = "#111c2e"
-        text = "#e8eef8"
-        muted = "#9aabc2"
-        accent = "#35d07f"
+        bg, card, text, muted, accent = "#050b08", "#0b1a11", "#eaffef", "#9ab9a3", "#70f39a"
         style.configure("TFrame", background=bg)
         style.configure("Card.TFrame", background=card)
-        style.configure("TLabel", background=bg, foreground=text, font=("Segoe UI", 9))
-        style.configure("Title.TLabel", background=bg, foreground="#f4f8ff",
-                        font=("Segoe UI", 20, "bold"))
-        style.configure("Sub.TLabel", background=bg, foreground=muted,
-                        font=("Segoe UI", 9))
-        style.configure("Card.TLabel", background=card, foreground=text,
-                        font=("Segoe UI", 9))
-        style.configure("Section.TLabel", background=card, foreground="#7ee5aa",
-                        font=("Segoe UI", 10, "bold"))
-        style.configure("TButton", font=("Segoe UI", 9, "bold"), padding=(10, 7),
-                        background="#26364d", foreground=text, borderwidth=0)
-        style.map("TButton", background=[("active", "#344963")])
-        style.configure("Accent.TButton", font=("Segoe UI", 9, "bold"),
-                        padding=(13, 8), background=accent, foreground="#062014")
-        style.map("Accent.TButton", background=[("active", "#62e99f")])
-        style.configure("TCombobox", padding=5, fieldbackground="#f2f6fc",
-                        background="#dce6f2", foreground="#172337")
-        style.configure("TEntry", padding=6, fieldbackground="#f2f6fc",
-                        foreground="#172337")
-        style.configure("TCheckbutton", background=card, foreground=text,
-                        font=("Segoe UI", 9))
-        style.map("TCheckbutton", foreground=[("disabled", muted)])
-
-        shell = ttk.Frame(self.root, padding=(12, 9, 12, 10))
-        shell.pack(fill="both", expand=True)
-
-        top = ttk.Frame(shell)
-        top.pack(fill="x", pady=(0, 8))
-        brand = ttk.Frame(top)
-        brand.pack(side="left", fill="x", expand=True)
-        ttk.Label(brand, text="EquaAI", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(brand, text="Intelligenza artificiale accessibile a tutti",
-                  style="Sub.TLabel").pack(anchor="w", pady=(0, 2))
-        right = ttk.Frame(top)
-        right.pack(side="right", anchor="ne")
-        self.save_status = tk.StringVar(value="Pronta")
-        ttk.Label(right, textvariable=self.save_status, style="Sub.TLabel").pack(
-            side="left", padx=(0, 8))
-        self.lang_var = tk.StringVar(value=LANGUAGES[self.lang])
-        langbox = ttk.Combobox(right, textvariable=self.lang_var,
-                               values=list(LANGUAGES.values()), state="readonly", width=11)
-        langbox.pack(side="right")
-        langbox.bind("<<ComboboxSelected>>", self._language)
-
-        panel = ttk.Frame(shell, style="Card.TFrame", padding=(11, 8, 11, 8))
-        panel.pack(fill="x", pady=(0, 8))
-        ttk.Label(panel, text="CONNESSIONE E MODELLO", style="Section.TLabel").grid(
-            row=0, column=0, columnspan=4, sticky="w", pady=(0, 5))
-        panel.columnconfigure(1, weight=1)
-        panel.columnconfigure(3, weight=2)
+        style.configure("TLabel", background=bg, foreground=text, font=("Segoe UI", 10))
+        style.configure("Title.TLabel", background=bg, foreground="#f2fff5", font=("Segoe UI", 22, "bold"))
+        style.configure("Sub.TLabel", background=bg, foreground=muted, font=("Segoe UI", 9))
+        style.configure("Card.TLabel", background=card, foreground=text, font=("Segoe UI", 10))
+        style.configure("Section.TLabel", background=card, foreground=accent, font=("Segoe UI", 10, "bold"))
+        style.configure("TButton", font=("Segoe UI", 10, "bold"), padding=(11, 8),
+                        background="#143321", foreground=text, borderwidth=0)
+        style.map("TButton", background=[("active", "#205333")])
+        style.configure("Accent.TButton", font=("Segoe UI", 10, "bold"), padding=(15, 9),
+                        background=accent, foreground="#062010")
+        style.map("Accent.TButton", background=[("active", "#a0ffb8")])
 
         self.backend = tk.StringVar(value="local")
-        ttk.Label(panel, text="Modalità", style="Card.TLabel").grid(
-            row=1, column=0, sticky="w", padx=(0, 6), pady=4)
-        backend_box = ttk.Combobox(panel, textvariable=self.backend,
-                                   values=["local", "gateway", "remote"], state="readonly", width=11)
-        backend_box.grid(row=1, column=1, sticky="ew", padx=(0, 10), pady=4)
-        backend_box.bind("<<ComboboxSelected>>", self._backend_changed)
-
         self.url = tk.StringVar(value="http://localhost:11434")
-        ttk.Label(panel, text="Indirizzo server", style="Card.TLabel").grid(
-            row=1, column=2, sticky="w", padx=(0, 6), pady=4)
-        ttk.Entry(panel, textvariable=self.url).grid(row=1, column=3, sticky="ew", pady=4)
-
         self.model = tk.StringVar(value=MODELS[-1]["id"])
-        ttk.Label(panel, text="Modello", style="Card.TLabel").grid(
-            row=2, column=0, sticky="w", padx=(0, 6), pady=4)
-        ttk.Combobox(panel, textvariable=self.model, values=[m["id"] for m in MODELS]).grid(
-            row=2, column=1, sticky="ew", padx=(0, 10), pady=4)
-
         self.key = tk.StringVar()
-        ttk.Label(panel, text="Token Gateway / API", style="Card.TLabel").grid(
-            row=2, column=2, sticky="w", padx=(0, 6), pady=4)
-        ttk.Entry(panel, textvariable=self.key, show="•").grid(
-            row=2, column=3, sticky="ew", pady=4)
-
         self.cloud_consent = tk.BooleanVar(value=False)
-        ttk.Checkbutton(panel, text="Autorizzo l'invio dei messaggi al servizio remoto",
-                        variable=self.cloud_consent).grid(row=3, column=0, columnspan=3,
-                                                          sticky="w", pady=(5, 1))
-        actions = ttk.Frame(panel, style="Card.TFrame")
-        actions.grid(row=3, column=3, sticky="e", pady=(4, 1))
-        ttk.Label(actions, text="Gateway locale: 127.0.0.1:8787",
-                  style="Card.TLabel").pack(side="left", padx=(0, 9))
-        ttk.Button(actions, text="EquaAI Doctor", command=lambda: open_doctor(self)).pack(side="left", padx=(0, 8))
-        ttk.Button(actions, text="Salva", command=self.save_settings,
-                   style="Accent.TButton").pack(side="right")
+        shell = ttk.Frame(self.root, padding=(18, 12, 18, 14))
+        shell.pack(fill="both", expand=True)
+        top = ttk.Frame(shell)
+        top.pack(fill="x")
+        ttk.Label(top, text="EquaAI", style="Title.TLabel").pack(side="left")
+        ttk.Label(top, text="La tua intelligenza artificiale", style="Sub.TLabel").pack(
+            side="left", padx=(12, 0), pady=(8, 0))
+        tools = ttk.Frame(top)
+        tools.pack(side="right")
+        self.save_status = tk.StringVar(value="Pronta")
+        ttk.Label(tools, textvariable=self.save_status, style="Sub.TLabel").pack(side="left", padx=8)
+        ttk.Button(tools, text="⚙ Configura", command=self._open_settings).pack(side="left", padx=4)
+        ttk.Button(tools, text="✚ Doctor", command=lambda: open_doctor(self)).pack(side="left", padx=4)
 
-        chat_card = ttk.Frame(shell, style="Card.TFrame", padding=8)
-        chat_card.pack(fill="both", expand=True, pady=(0, 8))
-        ttk.Label(chat_card, text="CONVERSAZIONE", style="Section.TLabel").pack(
-            anchor="w", padx=3, pady=(0, 5))
-        self.chat = tk.Text(chat_card, wrap="word", bg="#0d1728", fg="#e8eef8",
-                            insertbackground="white", font=("Segoe UI", 10),
-                            state="disabled", padx=11, pady=10, relief="flat",
-                            highlightthickness=1, highlightbackground="#26364d")
-        self.chat.pack(fill="both", expand=True)
+        stage = tk.Frame(shell, bg=bg, highlightthickness=1, highlightbackground="#1d5b35")
+        stage.pack(fill="both", expand=True, pady=(12, 10))
+        self.avatar_canvas = tk.Canvas(stage, height=260, bg=bg, highlightthickness=0)
+        self.avatar_canvas.pack(fill="both", expand=True)
+        self.avatar_canvas.bind("<Configure>", self._draw_avatar)
+        self._avatar_phase = 0
+        self._draw_avatar()
+        self._animate_avatar()
 
+        self.chat = tk.Text(shell, height=5, wrap="word", bg="#09150d", fg=text,
+                            insertbackground="white", font=("Segoe UI", 10), state="disabled",
+                            padx=12, pady=9, relief="flat", highlightthickness=1,
+                            highlightbackground="#245b39")
+        self.chat.pack(fill="both", expand=False)
         composer = ttk.Frame(shell, style="Card.TFrame", padding=8)
-        composer.pack(fill="x")
-        ttk.Label(composer, text="IL TUO MESSAGGIO", style="Section.TLabel").pack(
-            anchor="w", padx=3, pady=(0, 5))
-        send_row = ttk.Frame(composer, style="Card.TFrame")
-        send_row.pack(fill="x")
-        self.prompt = tk.Text(send_row, height=2, wrap="word", font=("Segoe UI", 10),
-                              bg="#f2f6fc", fg="#172337", insertbackground="#172337",
-                              relief="flat", padx=9, pady=7,
-                              highlightthickness=1, highlightbackground="#cbd7e6")
+        composer.pack(fill="x", pady=(9, 0))
+        self.prompt = tk.Text(composer, height=2, wrap="word", font=("Segoe UI", 11),
+                              bg="#eefaf0", fg="#102317", insertbackground="#102317",
+                              relief="flat", padx=10, pady=8)
         self.prompt.pack(side="left", fill="x", expand=True)
-        ttk.Button(send_row, text="Invia  ➤", command=self.send,
-                   style="Accent.TButton").pack(side="left", padx=(8, 0), fill="y")
-        self._append("Benvenuto in EquaAI. Scegli una modalità e scrivi il tuo messaggio.")
+        ttk.Button(composer, text="Invia  ➤", command=self.send,
+                   style="Accent.TButton").pack(side="left", padx=(9, 0), fill="y")
+        self.prompt.bind("<Control-Return>", lambda _event: (self.send(), "break"))
+        self._append("Ciao! Sono EquaAI. Scrivimi per iniziare una conversazione.")
+
+    def _draw_avatar(self, _event=None):
+        canvas = getattr(self, "avatar_canvas", None)
+        if canvas is None:
+            return
+        canvas.delete("all")
+        width = max(canvas.winfo_width(), 360)
+        height = max(canvas.winfo_height(), 220)
+        cx, cy = width / 2, height / 2 - 4
+        phase = getattr(self, "_avatar_phase", 0)
+        pulse = 5 * (1 + __import__("math").sin(phase))
+        for radius, color in ((min(height * .43, 175) + pulse, "#174c2c"),
+                              (min(height * .34, 138) + pulse / 2, "#22683b")):
+            canvas.create_oval(cx-radius, cy-radius, cx+radius, cy+radius,
+                               outline=color, width=2)
+        canvas.create_oval(cx-68, cy-88, cx+68, cy+88,
+                           fill="#0c2515", outline="#78f39a", width=3)
+        canvas.create_arc(cx-78, cy-108, cx+78, cy+42, start=0, extent=180,
+                          style="arc", outline="#8affaa", width=10)
+        eye_y = cy - 15
+        canvas.create_arc(cx-49, eye_y-12, cx-8, eye_y+12, start=190, extent=160,
+                          style="arc", outline="#baffcc", width=4)
+        canvas.create_arc(cx+8, eye_y-12, cx+49, eye_y+12, start=190, extent=160,
+                          style="arc", outline="#baffcc", width=4)
+        canvas.create_line(cx, cy-3, cx-7, cy+26, cx+6, cy+29,
+                           fill="#8affaa", width=2, smooth=True)
+        mouth = 7 + 2 * __import__("math").sin(phase * 1.7)
+        canvas.create_arc(cx-25, cy+38-mouth, cx+25, cy+57+mouth,
+                          start=205, extent=130, style="arc",
+                          outline="#d4ffe0", width=3)
+        canvas.create_text(cx, height-22, text="EQUAAI  ·  PRONTA AD ASCOLTARTI",
+                           fill="#9deeb2", font=("Segoe UI", 9, "bold"))
+
+    def _animate_avatar(self):
+        if not self.root.winfo_exists():
+            return
+        self._avatar_phase = (self._avatar_phase + .18) % 6.28
+        self._draw_avatar()
+        self.root.after(120, self._animate_avatar)
+
+    def _open_settings(self):
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Configurazioni EquaAI")
+        dialog.configure(bg="#0b1a11")
+        dialog.transient(self.root)
+        dialog.grab_set()
+        dialog.resizable(False, False)
+        panel = ttk.Frame(dialog, style="Card.TFrame", padding=18)
+        panel.pack(fill="both", expand=True, padx=12, pady=12)
+        ttk.Label(panel, text="CONFIGURAZIONI", style="Section.TLabel").pack(anchor="w", pady=(0, 10))
+        ttk.Label(panel, text="Modalità", style="Card.TLabel").pack(anchor="w")
+        backend_box = ttk.Combobox(panel, textvariable=self.backend, values=["local", "gateway", "remote"],
+                                    state="readonly", width=34)
+        backend_box.pack(fill="x", pady=(3, 8))
+        backend_box.bind("<<ComboboxSelected>>", self._backend_changed)
+        ttk.Label(panel, text="Indirizzo server", style="Card.TLabel").pack(anchor="w")
+        ttk.Entry(panel, textvariable=self.url, width=42).pack(fill="x", pady=(3, 8))
+        ttk.Label(panel, text="Modello AI", style="Card.TLabel").pack(anchor="w")
+        ttk.Combobox(panel, textvariable=self.model, values=[m["id"] for m in MODELS],
+                     width=34).pack(fill="x", pady=(3, 8))
+        ttk.Label(panel, text="Token Gateway / API (non viene salvato)", style="Card.TLabel").pack(anchor="w")
+        ttk.Entry(panel, textvariable=self.key, show="•", width=42).pack(fill="x", pady=(3, 8))
+        ttk.Checkbutton(panel, text="Autorizzo l'invio dei messaggi al servizio remoto",
+                        variable=self.cloud_consent).pack(anchor="w", pady=6)
+        buttons = ttk.Frame(panel, style="Card.TFrame")
+        buttons.pack(fill="x", pady=(10, 0))
+        ttk.Button(buttons, text="Salva", command=lambda: (self.save_settings(), dialog.destroy()),
+                   style="Accent.TButton").pack(side="right")
+        ttk.Button(buttons, text="Chiudi", command=dialog.destroy).pack(side="right", padx=8)
+        dialog.update_idletasks()
+        x = self.root.winfo_rootx() + (self.root.winfo_width()-dialog.winfo_width())//2
+        y = self.root.winfo_rooty() + (self.root.winfo_height()-dialog.winfo_height())//2
+        dialog.geometry(f"+{max(0,x)}+{max(0,y)}")
     def _load_settings(self):
         try:
             settings = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))

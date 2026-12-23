@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 560" role="img" aria-labelledby="title desc">
+<title id="title">Volto digitale EquaAI</title><desc id="desc">Ritratto digitale femminile con lineamenti umani, occhi espressivi, capelli e luce verde Matrix.</desc>
+<defs>
+ <radialGradient id="skin" cx="48%" cy="35%" r="70%"><stop stop-color="#f4d8c8"/><stop offset=".48" stop-color="#c99483"/><stop offset="1" stop-color="#704e50"/></radialGradient>
+ <linearGradient id="hair" x2="1" y2="1"><stop stop-color="#142d24"/><stop offset=".45" stop-color="#07140f"/><stop offset="1" stop-color="#1b6840"/></linearGradient>
+ <linearGradient id="glow" x2="0" y2="1"><stop stop-color="#c9ffda"/><stop offset="1" stop-color="#38dc78"/></linearGradient>
+ <radialGradient id="iris"><stop stop-color="#eaffef"/><stop offset=".28" stop-color="#6cf29a"/><stop offset=".7" stop-color="#087b43"/><stop offset="1" stop-color="#031b10"/></radialGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="9"/></filter>
+ <filter id="neon"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <clipPath id="faceClip"><path d="M111 185Q112 83 240 78Q368 83 369 185L351 329Q330 430 240 454Q150 430 129 329Z"/></clipPath>
+</defs>
+<ellipse cx="240" cy="500" rx="150" ry="34" fill="#24e875" opacity=".14" filter="url(#soft)"/>
+<path d="M72 560Q76 441 139 416L240 390L341 416Q404 441 408 560Z" fill="#071b12" stroke="#38dc78" stroke-opacity=".55" stroke-width="3"/>
+<path d="M73 560Q77 421 126 295Q84 108 174 51Q241 1 321 48Q424 104 391 294Q408 433 408 560L352 458L335 285L144 285L128 460Z" fill="url(#hair)" stroke="#4be88b" stroke-width="4"/>
+<path d="M111 185Q112 83 240 78Q368 83 369 185L351 329Q330 430 240 454Q150 430 129 329Z" fill="url(#skin)" stroke="#e6b7a4" stroke-width="2"/>
+<g clip-path="url(#faceClip)" opacity=".34"><path d="M90 160Q240 80 390 160V470H90Z" fill="#f8d7c8"/><path d="M100 300Q240 360 380 300" fill="none" stroke="#704e50" stroke-width="20" opacity=".25"/></g>
+<path d="M119 210Q157 168 203 194Q174 215 123 218M277 194Q323 168 361 210L357 218Q306 215 277 194" fill="#17251e"/>
+<path d="M132 238Q169 208 207 238Q172 263 132 238M273 238Q311 208 348 238Q308 263 273 238" fill="#f6eee7" stroke="#593f3d" stroke-width="3"/>
+<ellipse cx="170" cy="238" rx="16" ry="17" fill="url(#iris)"/><ellipse cx="310" cy="238" rx="16" ry="17" fill="url(#iris)"/>
+<g fill="#071b11"><circle cx="170" cy="238" r="7"/><circle cx="310" cy="238" r="7"/></g><g fill="#fff"><circle cx="175" cy="231" r="4"/><circle cx="315" cy="231" r="4"/></g>
+<path d="M240 238Q226 292 215 318Q239 337 264 318" fill="none" stroke="#875f59" stroke-width="5" stroke-linecap="round"/>
+<path d="M199 372Q240 389 281 372Q263 411 240 409Q216 407 199 372Z" fill="#75464a"/><path d="M207 376Q240 388 273 376" fill="none" stroke="#f4c8bd" stroke-width="4" stroke-linecap="round"/>
+<path d="M103 190Q93 63 203 34Q325 4 378 144Q329 91 274 98Q198 78 145 129Z" fill="url(#hair)" stroke="#54ed91" stroke-width="4"/>
+<path d="M117 153Q89 284 127 420M361 145Q397 286 353 421" fill="none" stroke="#39d879" stroke-width="13" stroke-linecap="round" opacity=".75"/>
+<path d="M120 210Q160 184 207 210M273 210Q320 184 360 210" fill="none" stroke="#d7a99a" stroke-width="3" opacity=".8"/>
+<g fill="none" stroke="#62f49b" filter="url(#neon)" opacity=".8"><path d="M100 180L100 340M380 180L380 340"/><path d="M150 460Q240 490 330 460"/></g>
+<g fill="#aaffc4" filter="url(#neon)"><circle cx="92" cy="180" r="4"/><circle cx="388" cy="180" r="4"/><circle cx="240" cy="30" r="4"/></g>
+</svg>

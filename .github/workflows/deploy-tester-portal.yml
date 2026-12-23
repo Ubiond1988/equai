@@ -27,13 +27,31 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Checkout minimal UI preview
+        uses: actions/checkout@v4
+        with:
+          ref: preview/minimal-ui
+          path: preview-source
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Prepare Pages site
         run: |
-          mkdir -p site/mobile
+          mkdir -p site/mobile site/preview/mobile
           cp -R tester-kit/. site/
           cp -R mobile/. site/mobile/
+          cp -R preview-source/mobile/. site/preview/mobile/
+          cat > site/preview/index.html <<'EOF'
+          <!doctype html>
+          <html lang="it">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta http-equiv="refresh" content="0;url=./mobile/index.html">
+            <title>EquaAI - Anteprima nuova interfaccia</title>
+          </head>
+          <body><p>Anteprima nuova interfaccia EquaAI. <a href="./mobile/index.html">Apri EquaAI</a>.</p></body>
+          </html>
+          EOF
       - name: Upload tester portal and mobile app
         uses: actions/upload-pages-artifact@v3
         with:

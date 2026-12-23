@@ -115,7 +115,6 @@
       backdrop.addEventListener('click',closeDrawers);
       document.getElementById('saveSettings').addEventListener('click',()=>{try{localStorage.setItem('equai.gatewayUrl',document.getElementById('gatewayUrl').value.trim());document.getElementById('chatStatus').textContent='Configurazione salvata su questo dispositivo.';closeDrawers()}catch(_){document.getElementById('chatStatus').textContent='Impossibile salvare la configurazione nel browser.'}});
       document.getElementById('textSizeReset').addEventListener('click',()=>{document.documentElement.style.fontSize='';});
-      document.getElementById('textSize').addEventListener('click',()=>{const current=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;document.documentElement.style.fontSize=Math.min(22,current+1)+'px'});
       const saved=localStorage.getItem('equai.gatewayUrl');if(saved)document.getElementById('gatewayUrl').value=saved;
     })();
   </script>

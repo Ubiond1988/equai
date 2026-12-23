@@ -132,7 +132,7 @@ class App:
         actions.grid(row=3, column=3, sticky="e", pady=(4, 1))
         ttk.Label(actions, text="Gateway locale: 127.0.0.1:8787",
                   style="Card.TLabel").pack(side="left", padx=(0, 9))
-        ttk.Button(actions, text="Salva", command=self.save_settings,
+        ttk.Button(actions, text="EquaAI Doctor", command=lambda: open_doctor(self)).pack(side="left", padx=(0, 8))\n        ttk.Button(actions, text="Salva", command=self.save_settings,
                    style="Accent.TButton").pack(side="right")
 
         chat_card = ttk.Frame(shell, style="Card.TFrame", padding=8)

@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#050b08">
   <meta name="description" content="EquaAI: parla con la tua intelligenza artificiale, in modo accessibile e inclusivo.">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=center-controls-1">
+  <link rel="stylesheet" href="styles.css?v=avatar-fix-2">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
   <title>EquaAI</title>
 </head>
 <body>
@@ -85,7 +86,7 @@
   </details>
   <footer>EquaAI · Prototipo in evoluzione · Privacy e controllo nelle tue mani.</footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script><script src="app.js" defer></script><script src="avatar.js" defer></script><script src="avatar-3d.js" defer></script><script src="doctor.js" defer></script>
+  <script type="module" src="avatar-3d.js?v=avatar-fix-2"></script><script src="app.js" defer></script><script src="avatar.js" defer></script><script src="doctor.js" defer></script>
   <script>
     (() => {
       const drawers = [document.getElementById('settingsDrawer'), document.getElementById('doctorDrawer')];

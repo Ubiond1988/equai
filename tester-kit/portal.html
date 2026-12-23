@@ -14,7 +14,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffe2
 label{display:flex;gap:.7rem;align-items:flex-start;margin:.8rem 0}input{width:1.2rem;height:1.2rem;accent-color:var(--accent);flex:none;margin-top:.2rem}
 .result{padding:.65rem;border-bottom:1px solid var(--line)}.ok{color:#9beaab}.warn{color:#ffdc83}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0a100c;padding:1rem;border-radius:.7rem}
-small{color:#c0cec2}.actions{display:flex;flex-wrap:wrap;gap:.4rem}
+small{color:#c0cec2}.actions{display:flex;flex-wrap:wrap;gap:.4rem}.app-preview{width:100%;height:min(78vh,900px);min-height:620px;border:1px solid var(--line);border-radius:.8rem;background:#0d130f}.app-links a{margin:.25rem .25rem .25rem 0}.notice{border-left:4px solid #ffdc83;padding:.7rem;background:#241f12;border-radius:.4rem}
 </style></head>
 <body><main>
 <header><p class="muted">EQUAAI · COMUNITÀ</p><h1>Portale EquaAI Tester</h1><p>Una procedura guidata per eseguire controlli locali, raccogliere i risultati scelti da te e inviarli alla bacheca pubblica del progetto.</p></header>
@@ -25,7 +25,18 @@ small{color:#c0cec2}.actions{display:flex;flex-wrap:wrap;gap:.4rem}
 <p class="muted">Non inserire password, token, chiavi API, dati sanitari o informazioni di altre persone. Il report pubblicato su GitHub sarà pubblico.</p></section>
 <section class="card"><h2>2. Esegui i controlli automatici</h2><p>Le prove verificano solo capacità del browser e collegamenti di base; non certificano la qualità dell'IA né l'accessibilità per ogni persona.</p>
 <div class="actions"><button id="run">Avvia controlli</button><button id="clear" class="secondary">Azzera</button></div><div id="results" aria-live="polite"><p class="muted">Non ancora eseguiti.</p></div></section>
-<section class="card" id="manualChecks"><h2>3. Completa i test guidati</h2>
+<section class="card" id="appPreview"><h2>3. App EquaAI: schermata completa da testare</h2>
+<p>Qui trovi l'interfaccia mobile del progetto, distinta dal portale di raccolta report. Nell'anteprima sono visibili avatar Matrix, chat, campi delle impostazioni Gateway, ingrandimento testo, Braille, vibrazione, lettura vocale e dettatura.</p>
+<div class="actions app-links">
+<a class="button" href="./mobile/index.html" target="_blank" rel="noopener">Apri app EquaAI in una nuova scheda</a>
+<a class="button secondary" href="./mobile/index.html#chat" target="_blank" rel="noopener">Apri chat e impostazioni</a>
+<a class="button secondary" href="./mobile/index.html#braille" target="_blank" rel="noopener">Apri accessibilità</a>
+</div>
+<iframe class="app-preview" src="./mobile/index.html" title="Anteprima interattiva dell'app mobile EquaAI" loading="lazy" allow="microphone"></iframe>
+<div class="notice"><strong>Attenzione: chat non ancora collegata a un servizio pubblico.</strong><p>Il campo predefinito 127.0.0.1:8787 indica il telefono stesso, non il Gateway del PC. La chat funziona soltanto quando viene configurato un Gateway raggiungibile in modo sicuro e autorizzato. Non inserire chiavi API qui e non esporre il prototipo locale su Internet.</p></div>
+<p class="muted">L'avatar è una demo visiva. Braille è un'anteprima base. LIS/LIST, Malossi e Lorm non sono ancora traduttori implementati. La presenza dei controlli non equivale a una funzione certificata.</p>
+</section>
+<section class="card" id="manualChecks"><h2>4. Completa i test guidati</h2>
 <p>Seleziona solo le prove che hai realmente eseguito. Puoi lasciare non selezionate quelle non disponibili sul tuo dispositivo.</p>
 <label><input type="checkbox" data-label="Avvio app o pagina"> L'app o la pagina EquaAI si apre correttamente.</label>
 <label><input type="checkbox" data-label="Layout e ingrandimento"> Testo, pulsanti e schermata restano leggibili dopo ingrandimento o rotazione.</label>
@@ -36,7 +47,7 @@ small{color:#c0cec2}.actions{display:flex;flex-wrap:wrap;gap:.4rem}
 <label><input type="checkbox" data-label="Lettura vocale"> Ho avviato e, se necessario, interrotto la lettura vocale su richiesta.</label>
 <label><input type="checkbox" data-label="Dettatura"> Ho provato la dettatura solo se disponibile e ho verificato il testo prima dell'invio.</label>
 <p class="muted">Non attivare servizi o microfono se non vuoi farlo. Non inserire dati personali e non inviare messaggi a provider non autorizzati.</p></section>
-<section class="card"><h2>4. Aggiungi il tuo riscontro</h2>
+<section class="card"><h2>5. Aggiungi il tuo riscontro</h2>
 <label for="platform">Piattaforma / dispositivo (facoltativo)</label><input id="platform" style="width:100%;padding:.7rem;background:#0a100c;color:inherit;border:1px solid var(--line);border-radius:.5rem" placeholder="Es. Android, Windows, iPhone">
 <label for="notes">Problemi o osservazioni (non inserire dati personali)</label><textarea id="notes" rows="4" style="width:100%;padding:.7rem;background:#0a100c;color:inherit;border:1px solid var(--line);border-radius:.5rem" placeholder="Cosa ha funzionato? Cosa non ha funzionato?"></textarea>
 <div class="actions"><button id="preview" class="secondary">Genera anteprima</button><button id="download" class="secondary">Scarica report .md</button><button id="submit">Apri invio GitHub</button></div>

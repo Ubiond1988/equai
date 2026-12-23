@@ -43,11 +43,14 @@ jobs:
         with:
           node-version: 22
       - name: Compile Python modules
-        run: python -m compileall -q main.py i18n.py gateway tests
+        run: python -m compileall -q main.py doctor.py i18n.py gateway tests
       - name: Run offline unit tests
         run: python -m unittest discover -s tests -v
       - name: Check mobile JavaScript syntax
-        run: node --check mobile/app.js
+        run: |
+          node --check mobile/app.js
+          node --check mobile/avatar.js
+          node --check mobile/doctor.js
       - name: Build mobile web bundle
         run: |
           npm install --no-audit --no-fund

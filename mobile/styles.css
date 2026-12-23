@@ -50,7 +50,7 @@ body{min-height:100svh;overflow-x:hidden;}
  .composer textarea{min-height:38px;max-height:74px;padding:.45rem;font-size:.9rem;}
  .send-button{width:38px;height:38px;min-height:38px;}
  .chat-status{font-size:.6rem;margin:.15rem .15rem 0;line-height:1.2;}
- .more-tools,footer{display:none;}
+ .more-tools{display:block;margin:.45rem .65rem 1rem;padding:0;color:var(--muted);font-size:.82rem;} .more-tools summary{padding:.55rem .7rem;} .tool-section{padding:.75rem;margin:.5rem 0;} footer{display:none;}
 }
 @media(max-width:380px){.avatar-stage{height:clamp(138px,30svh,230px)}.conversation{max-height:41svh}.chat-messages{max-height:17svh}.edge-controls{gap:.25rem}}
 @media(max-height:700px) and (max-width:760px){.avatar-stage{height:27svh;min-height:125px}.conversation{max-height:43svh}.chat-messages{max-height:16svh}.avatar-tools{margin-top:.2rem}}

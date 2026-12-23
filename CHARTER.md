@@ -1,59 +1,40 @@
 # EquaAI — Carta dei principi fondamentali
 
-**Versione 1.0 — principio fondativo della comunità**
+**Versione 1.2 — principi fondativi e governance mista**
 
-## 1. EquaAI appartiene alla comunità
+## 1. EquaAI è un bene comune
+EquaAI nasce come progetto aperto, collaborativo e accessibile a tutti. La direzione scelta è affidare la custodia degli asset ufficiali a un ente non profit indipendente, governato con responsabilità verso la comunità. L'ente dovrà agire per la missione pubblica di EquaAI, non per l'interesse privato di fondatori, amministratori, finanziatori o aziende.
 
-EquaAI nasce come progetto aperto, collaborativo e accessibile a tutti. Nessuna persona, azienda, organizzazione, finanziatore o gruppo può appropriarsi unilateralmente del progetto, trasformarlo in proprietà esclusiva o chiuderne l'accesso alla comunità.
+L'ente non è ancora costituito. Fino alla sua costituzione e al trasferimento formale degli asset, il repository resta ospitato sotto un account GitHub individuale: questo limite è dichiarato e non va confuso con una protezione giuridica già completata.
 
 ## 2. Tutti possono contribuire
+Chiunque può collaborare, da qualsiasi luogo e secondo le proprie possibilità, offrendo idee, creatività, codice, traduzioni, documentazione, test, competenze, supporto o contributi economici volontari quando sarà attivo un canale ufficiale e trasparente. Non è richiesto un contributo economico per partecipare.
 
-Chiunque può collaborare, da qualsiasi luogo e secondo le proprie possibilità, offrendo:
-- idee, creatività, progettazione, codice, traduzioni e documentazione;
-- competenze, test, supporto e partecipazione alla comunità;
-- contributi economici volontari, soltanto se e quando necessari e attraverso modalità trasparenti.
+## 3. Partecipazione anche pseudonima
+La comunità accoglie contributi pseudonimi e, quando possibile, senza identità pubblica. L'anonimato pubblico non garantisce anonimato verso GitHub, banche, provider di pagamento o autorità quando la legge richiede verifiche.
 
-Non è richiesto un contributo economico per partecipare. Nessuno deve essere escluso perché non può pagare.
+## 4. Nessuna appropriazione esclusiva
+Nessuno può unilateralmente appropriarsi degli asset ufficiali o rendere esclusiva la versione comunitaria. Il software del repository è pubblicato sotto AGPL-3.0-only salvo diversa indicazione. La AGPL tutela le libertà sul software e impone obblighi di condivisione del sorgente nei casi previsti; non vieta in assoluto di vendere copie o servizi opzionali. L'impegno di EquaAI è mantenere disponibile la versione comunitaria e i diritti garantiti dalla licenza.
 
-## 3. È possibile contribuire anche in forma anonima
+## 5. Governance mista
+La direzione approvata prevede due livelli complementari:
+- la comunità e, una volta costituito l'ente, l'assemblea dei membri decidono le questioni strategiche e riservate;
+- organismi tecnici indipendenti e maintainer gestiscono le attività operative, l'architettura, la sicurezza e i rilasci nel rispetto della missione, del budget e delle regole approvate;
+- funzioni indipendenti di etica/accessibilità e controllo economico verificano gli impatti e la trasparenza.
 
-La comunità può accogliere contributi firmati con pseudonimo o, quando tecnicamente e legalmente possibile, senza rendere pubblica l'identità della persona. Non si devono pubblicare dati personali senza consenso.
+La consultazione comunitaria e la maggioranza rafforzata prevista dalla policy sono indirizzi di governance da tradurre nello statuto, nel rispetto delle norme inderogabili. Questa Carta non crea da sola diritti di voto legalmente vincolanti.
 
-L'anonimato pubblico non significa che ogni piattaforma o pagamento sia anonimo: GitHub, provider e servizi di pagamento possono conservare dati tecnici o identificativi secondo le proprie regole. Per contributi di terzi, la modalità anonima deve rispettare le condizioni della piattaforma e le norme applicabili.
+## 6. Ente indipendente e decisioni comunitarie
+La forma giuridica italiana sarà scelta dopo valutazione professionale. Lo statuto dovrà prevedere un organo di governo responsabile, eletto secondo le regole applicabili, limiti di mandato, conflitti di interesse, controlli indipendenti e maggioranze rafforzate per missione, licenza, asset ufficiali e scioglimento. La partecipazione globale sarà distinta dai diritti formali dei membri legali, ma avrà canali di proposta, consultazione e risposta motivata.
 
-## 4. Nessuna appropriazione esclusiva e nessuna chiusura commerciale unilaterale
+## 7. Donazioni trasparenti
+Le donazioni saranno volontarie e non conferiranno proprietà, voti, controllo o privilegi. Prima di raccogliere denaro in nome di EquaAI dovranno esistere destinatario legale verificato, conto intestato all'ente, procedure contabili, informativa privacy e rendicontazione pubblica. Saranno pubblicati riepiloghi periodici di entrate, spese e saldi. I dati personali saranno protetti. La possibilità di non apparire pubblicamente non garantisce anonimato verso intermediari o obblighi di legge.
 
-La regola voluta dalla comunità è che EquaAI e i suoi miglioramenti restino disponibili alla comunità: nessuno può prendere il lavoro collettivo, chiuderlo, rivendicarne l'esclusiva o imporre in seguito un pagamento per continuare a usare la versione comunitaria.
+## 8. Contributori e diritti
+Ogni contributore conserva i diritti d'autore sulle proprie opere, salvo accordi espliciti e validi. Nessun contributo comporta automaticamente cessione del copyright al fondatore o all'ente. I permessi per integrare e distribuire il codice seguono la licenza applicabile e la Contributor Policy.
 
-Il progetto può essere migliorato, ottimizzato, adattato e integrato con nuove funzioni. Le migliorie che entrano nel progetto comunitario devono essere condivise secondo la licenza e le regole pubbliche del progetto, senza sottrarre agli altri l'accesso alla versione comunitaria.
+## 9. Documenti di tutela
+GOVERNANCE.md, FUNDING_TRANSPARENCY.md, ASSET_CUSTODY_POLICY.md, LEGAL_FOUNDATION_CHECKLIST.md, DRAFT_STATUTE_OUTLINE.md, CONTRIBUTOR_POLICY.md, TRADEMARK_POLICY.md e LICENSE raccolgono le regole e i passaggi proposti. Il documento sullo statuto è soltanto una traccia da sottoporre a un professionista.
 
-Questa regola non impedisce di sostenere costi reali e trasparenti per servizi esterni opzionali (per esempio hosting, modelli di terzi o infrastruttura), né garantisce che ogni servizio esterno sia gratuito. Tali costi non devono diventare un pretesto per privatizzare il codice o imporre un pedaggio sulla versione comunitaria.
-
-## 5. Trasparenza economica
-
-Ogni eventuale raccolta di fondi deve essere volontaria, motivata, documentata e rendicontata pubblicamente, proteggendo i dati personali dei donatori. Le donazioni non danno diritto a proprietà, controllo privilegiato o potere di appropriazione del progetto. Non sono promessi rendimenti, quote di profitto o vantaggi economici.
-
-## 6. Rispetto dei contributori e delle licenze
-
-Ogni contributore conserva i diritti che gli spettano sulle proprie opere, salvo i permessi che concede esplicitamente. Prima di integrare contributi nel codice principale, EquaAI deve adottare una licenza chiara e una procedura trasparente per accettare contributi, compatibile con i diritti degli autori. Non si presume che un contributo anonimo o pseudonimo trasferisca automaticamente il copyright al progetto.
-
-## 7. La regola deve diventare anche tutela concreta
-
-Questa Carta esprime l'impegno etico e comunitario di EquaAI. Da sola non sostituisce una licenza software, un accordo sui contributi o una struttura giuridica e non può garantire in assoluto che nessuno tenti un'appropriazione.
-
-Prima di dichiarare una protezione legale definitiva, la comunità dovrà scegliere e pubblicare una licenza coerente con questi obiettivi, chiarire come vengono accettati contributi da persone anonime o pseudonime e valutare una forma di governance indipendente e trasparente. Le licenze open source copyleft, da sole, non vietano necessariamente a chiunque di offrire servizi a pagamento: la scelta va fatta consapevolmente e con consulenza legale.
-
----
-
-**Impegno fondativo:** EquaAI si costruisce insieme. Le idee e le capacità di ciascuno devono poter contribuire al bene comune; il progetto può crescere e diventare più potente, ma non deve essere sottratto alla comunità che lo rende possibile.
-
-
-## Legal and governance implementation
-
-The repository now includes a software licence and interim policies:
-- [LICENSE](LICENSE) — GNU AGPL-3.0-only for software.
-- [GOVERNANCE.md](GOVERNANCE.md) — interim community decision rules and plan for independent stewardship.
-- [CONTRIBUTOR_POLICY.md](CONTRIBUTOR_POLICY.md) — contributors retain copyright and license accepted code under the same public licence.
-- [TRADEMARK_POLICY.md](TRADEMARK_POLICY.md) — prevents misleading claims of official identity as a community rule.
-
-The AGPL does not ban selling copies or optional services. It preserves recipients' rights and requires source availability in the cases defined by the licence. A legal entity, trademark registration and enforceable organizational asset lock still require separate legal steps.
+## 10. Impegno fondativo
+EquaAI si costruisce insieme. Il progetto può crescere, migliorare e diventare più potente, ma la sua versione comunitaria e i suoi asset ufficiali devono restare custoditi per la comunità. Questa Carta non sostituisce la legge, lo statuto, la licenza o gli atti di trasferimento: la tutela diventerà pienamente operativa soltanto dopo le procedure legali e tecniche necessarie.

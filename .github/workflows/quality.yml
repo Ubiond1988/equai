@@ -60,5 +60,13 @@ jobs:
           npm install --no-audit --no-fund
           npm run build:web
 
-      - name: Verify generated web entry point
-        run: test -s www/index.html
+      - name: Verify generated web bundle and offline assets
+        run: |
+          test -s www/index.html
+          test -s www/styles.css
+          test -s www/app.js
+          test -s www/avatar-3d.js
+          test -s www/doctor.js
+          test -s www/sw.js
+          test -s www/avatar-face.svg
+          test -s www/icon.svg

@@ -1,4 +1,5 @@
 name: Deploy EquaAI tester portal
+# Rebuilds the isolated preview whenever preview/minimal-ui changes.
 
 on:
   push:

@@ -2,12 +2,20 @@ name: Build EquaAI Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/android-pwa-and-apk
+  pull_request:
+    branches: [main]
     paths:
       - "mobile/**"
       - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.json"
+      - ".github/workflows/android-apk.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "package.json"
+      - "package-lock.json"
       - "capacitor.config.json"
       - ".github/workflows/android-apk.yml"
 
@@ -24,10 +32,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout Android integration branch
+      - name: Checkout requested revision
         uses: actions/checkout@v5
-        with:
-          ref: feature/android-pwa-and-apk
 
       - name: Set up Node.js
         uses: actions/setup-node@v6
@@ -71,7 +77,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: equaai-android-debug
+          name: equaai-android-debug-${{ github.sha }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

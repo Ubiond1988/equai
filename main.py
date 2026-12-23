@@ -48,6 +48,8 @@ class App:
         style.configure("TLabel", background=bg, foreground=text, font=("Segoe UI", 10))
         style.configure("Title.TLabel", background=bg, foreground="#f2fff5", font=("Segoe UI", 22, "bold"))
         style.configure("Sub.TLabel", background=bg, foreground=muted, font=("Segoe UI", 9))
+        style.configure("Card.TLabel", background=card, foreground=text, font=("Segoe UI", 10))
+        style.configure("Section.TLabel", background=card, foreground=accent, font=("Segoe UI", 10, "bold"))
         style.configure("TButton", font=("Segoe UI", 10, "bold"), padding=(11, 8),
                         background="#143321", foreground=text, borderwidth=0)
         style.map("TButton", background=[("active", "#205333")])
@@ -55,6 +57,11 @@ class App:
                         background=accent, foreground="#062010")
         style.map("Accent.TButton", background=[("active", "#a0ffb8")])
 
+        self.backend = tk.StringVar(value="local")
+        self.url = tk.StringVar(value="http://localhost:11434")
+        self.model = tk.StringVar(value=MODELS[-1]["id"])
+        self.key = tk.StringVar()
+        self.cloud_consent = tk.BooleanVar(value=False)
         shell = ttk.Frame(self.root, padding=(18, 12, 18, 14))
         shell.pack(fill="both", expand=True)
         top = ttk.Frame(shell)
@@ -144,8 +151,10 @@ class App:
         panel.pack(fill="both", expand=True, padx=12, pady=12)
         ttk.Label(panel, text="CONFIGURAZIONI", style="Section.TLabel").pack(anchor="w", pady=(0, 10))
         ttk.Label(panel, text="Modalità", style="Card.TLabel").pack(anchor="w")
-        ttk.Combobox(panel, textvariable=self.backend, values=["local", "gateway", "remote"],
-                     state="readonly", width=34).pack(fill="x", pady=(3, 8))
+        backend_box = ttk.Combobox(panel, textvariable=self.backend, values=["local", "gateway", "remote"],
+                                    state="readonly", width=34)
+        backend_box.pack(fill="x", pady=(3, 8))
+        backend_box.bind("<<ComboboxSelected>>", self._backend_changed)
         ttk.Label(panel, text="Indirizzo server", style="Card.TLabel").pack(anchor="w")
         ttk.Entry(panel, textvariable=self.url, width=42).pack(fill="x", pady=(3, 8))
         ttk.Label(panel, text="Modello AI", style="Card.TLabel").pack(anchor="w")

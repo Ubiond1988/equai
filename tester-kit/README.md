@@ -86,3 +86,8 @@ Ogni modifica al codice deve essere proposta tramite branch e Pull Request, cos�
 - Il test automatico CI non sostituisce le prove reali sui dispositivi.
 
 Grazie per contribuire a rendere EquaAI più accessibile a tutti.
+
+
+## Anteprima nuova interfaccia
+
+La nuova interfaccia minimal è disponibile in anteprima separata (non sostituisce la versione principale): https://ubiond1988.github.io/equai/preview/mobile/index.html

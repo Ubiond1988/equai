@@ -9,3 +9,28 @@ button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,a:
 .avatar-3d-canvas{position:relative;z-index:2;display:block;width:min(100%,560px);height:100%;min-height:220px;max-height:100%;filter:drop-shadow(0 0 24px #35f47a55);touch-action:pan-y}
 .avatar-3d-fallback{z-index:3;max-width:28rem;padding:1rem;text-align:center;color:var(--muted);border:1px solid var(--line);border-radius:.8rem;background:#06140c}
 @media(max-width:760px){.avatar-3d-canvas{width:100%;min-height:210px}}
+
+
+/* Mobile usability: move every primary control away from screen edges. */
+@media(max-width:760px){
+ .topbar{height:auto;min-height:104px;padding:8px 14px 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;}
+ .brand{align-self:center;justify-content:center;}
+ .edge-controls{width:100%;display:flex;justify-content:center;align-items:center;gap:14px;margin:0;}
+ .edge-button{width:54px;height:54px;min-width:54px;min-height:54px;border-radius:16px;}
+ .experience{min-height:calc(100svh - 104px);}
+ .avatar-tools{width:100%;justify-content:center;align-items:center;gap:14px;}
+ .round-tool{width:54px;height:54px;min-width:54px;min-height:54px;}
+ .drawer{left:18px;right:18px;width:auto;}
+ .drawer-head{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center;}
+ .close-drawer{width:54px;height:54px;min-width:54px;min-height:54px;}
+ .drawer .actions{justify-content:center;}
+ .drawer button.wide{width:min(100%,360px);display:block;margin-left:auto;margin-right:auto;}
+ .composer{width:100%;}
+ .send-button{width:48px;height:48px;min-width:48px;min-height:48px;}
+}
+@media(max-width:380px){
+ .topbar{min-height:100px;}
+ .edge-controls{gap:10px;}
+ .edge-button{width:50px;height:50px;min-width:50px;min-height:50px;}
+ .experience{min-height:calc(100svh - 100px);}
+}

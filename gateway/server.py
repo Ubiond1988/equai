@@ -163,6 +163,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(413, {"error": {"message": "Request body missing or too large"}})
                 return
             request = json.loads(self.rfile.read(length).decode("utf-8"))
+            # Enforce explicit per-request consent on the server, not only in the UI.
+            if request.get("allow_remote") is not True:
+                self.send_json(403, {"error": {"message": "Explicit remote consent is required for this request"}})
+                return
             messages = request.get("messages")
             if not isinstance(messages, list) or not messages:
                 self.send_json(400, {"error": {"message": "A non-empty messages array is required"}})

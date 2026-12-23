@@ -11,6 +11,10 @@ p,.muted{color:#c0cec2}.card{background:var(--panel);border:1px solid var(--line
 button,a.button{display:inline-block;background:var(--accent);color:#102015;border:0;border-radius:.7rem;padding:.8rem 1rem;font:inherit;font-weight:750;text-decoration:none;cursor:pointer;margin:.25rem .25rem .25rem 0}
 button.secondary,a.secondary{background:#26372b;color:#f0f5f0;border:1px solid var(--line)}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
+#run{display:flex;align-items:center;justify-content:center;gap:.7rem;width:100%;min-height:4.25rem;margin:.75rem 0 1rem;padding:1rem 1.25rem;font-size:clamp(1.15rem,4vw,1.4rem);font-weight:850;letter-spacing:.025em;background:#a6f2b4;color:#071b0d;border:2px solid #d5ffdc;border-radius:1rem;box-shadow:0 0 0 3px #a6f2b433,0 8px 24px #0008}
+#run:active{transform:translateY(1px)}
+#run .run-icon{font-size:1.55em;line-height:1}
+@media(max-width:600px){#run{min-height:4.75rem;padding:1.1rem .8rem;font-size:1.2rem}}
 label{display:flex;gap:.7rem;align-items:flex-start;margin:.8rem 0}input{width:1.2rem;height:1.2rem;accent-color:var(--accent);flex:none;margin-top:.2rem}
 .result{padding:.65rem;border-bottom:1px solid var(--line)}.ok{color:#9beaab}.warn{color:#ffdc83}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0a100c;padding:1rem;border-radius:.7rem}
@@ -24,7 +28,7 @@ small{color:#c0cec2}.actions{display:flex;flex-wrap:wrap;gap:.4rem}.app-preview{
 <label><input id="includeUA" type="checkbox"> Includi sistema operativo/browser rilevati automaticamente (user-agent; può contenere dettagli sul dispositivo).</label>
 <p class="muted">Non inserire password, token, chiavi API, dati sanitari o informazioni di altre persone. Il report pubblicato su GitHub sarà pubblico.</p></section>
 <section class="card"><h2>2. Esegui i controlli automatici</h2><p>Le prove verificano solo capacità del browser e collegamenti di base; non certificano la qualità dell'IA né l'accessibilità per ogni persona.</p>
-<div class="actions"><button id="run">Avvia controlli</button><button id="clear" class="secondary">Azzera</button></div><div id="results" aria-live="polite"><p class="muted">Non ancora eseguiti.</p></div></section>
+<div class="actions"><button id="run" type="button" aria-label="Avvia i controlli automatici di EquaAI Tester"><span class="run-icon" aria-hidden="true">▶</span><span>AVVIA CONTROLLO</span></button><button id="clear" class="secondary">Azzera</button></div><div id="results" aria-live="polite"><p class="muted">Non ancora eseguiti.</p></div></section>
 <section class="card" id="appPreview"><h2>3. App EquaAI: schermata completa da testare</h2><div class="notice" style="border-left-color:#8be49b;background:#102719"><strong style="font-size:1.15rem;color:#a6f2b4">INIZIA QUI · EQUAAI DOCTOR</strong><p>Abbiamo portato il Doctor in cima all’app: nell’anteprima qui sotto dovrebbe aprirsi direttamente questa sezione, ben evidenziata.</p><a class="button" href="./mobile/index.html#doctor" target="_blank" rel="noopener">Apri direttamente EquaAI Doctor</a></div>
 <p>Qui trovi l'interfaccia mobile del progetto, distinta dal portale di raccolta report. Nell'anteprima sono visibili avatar Matrix, chat, campi delle impostazioni Gateway, ingrandimento testo, Braille, vibrazione, lettura vocale e dettatura.</p>
 <div class="actions app-links">

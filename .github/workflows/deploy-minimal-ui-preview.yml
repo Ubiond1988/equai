@@ -1,0 +1,62 @@
+name: Deploy EquaAI minimal UI preview
+
+on:
+  push:
+    branches:
+      - preview/minimal-ui
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current published main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source-main
+      - name: Checkout minimal UI preview
+        uses: actions/checkout@v4
+        with:
+          ref: preview/minimal-ui
+          path: source-preview
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Prepare site while preserving main
+        run: |
+          mkdir -p site/mobile site/preview/mobile
+          cp -R source-main/tester-kit/. site/
+          cp -R source-main/mobile/. site/mobile/
+          cp -R source-preview/mobile/. site/preview/mobile/
+          cat > site/preview/index.html <<'EOF'
+          <!doctype html>
+          <html lang="it">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta http-equiv="refresh" content="0;url=./mobile/index.html">
+            <title>EquaAI - Anteprima nuova interfaccia</title>
+          </head>
+          <body>
+            <p>Anteprima nuova interfaccia EquaAI. <a href="./mobile/index.html">Apri EquaAI</a>.</p>
+          </body>
+          </html>
+          EOF
+      - name: Upload complete site with isolated preview
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

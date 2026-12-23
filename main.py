@@ -59,7 +59,7 @@ class App:
 
         self.backend = tk.StringVar(value="local")
         self.url = tk.StringVar(value="http://localhost:11434")
-        self.model = tk.StringVar(value=MODELS[-1]["id"])
+        self.model = tk.StringVar(value="qwen2.5:1.5b")
         self.key = tk.StringVar()
         self.cloud_consent = tk.BooleanVar(value=False)
         shell = ttk.Frame(self.root, padding=(18, 12, 18, 14))
@@ -158,7 +158,7 @@ class App:
         ttk.Label(panel, text="Indirizzo server", style="Card.TLabel").pack(anchor="w")
         ttk.Entry(panel, textvariable=self.url, width=42).pack(fill="x", pady=(3, 8))
         ttk.Label(panel, text="Modello AI", style="Card.TLabel").pack(anchor="w")
-        ttk.Combobox(panel, textvariable=self.model, values=[m["id"] for m in MODELS],
+        ttk.Combobox(panel, textvariable=self.model, values=["qwen2.5:1.5b"] + [m["id"] for m in MODELS],
                      width=34).pack(fill="x", pady=(3, 8))
         ttk.Label(panel, text="Token Gateway / API (non viene salvato)", style="Card.TLabel").pack(anchor="w")
         ttk.Entry(panel, textvariable=self.key, show="•", width=42).pack(fill="x", pady=(3, 8))
@@ -178,8 +178,9 @@ class App:
             settings = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
             self.backend.set(settings.get("mode", "local"))
             self.url.set(settings.get("url", "http://localhost:11434"))
-            self.model.set(settings.get("model", MODELS[-1]["id"]))
-            self.cloud_consent.set(bool(settings.get("cloud_consent", False)))
+            self.model.set(settings.get("model", "qwen2.5:1.5b"))
+            # Remote consent is deliberately never restored from disk.
+            self.cloud_consent.set(False)
             self._backend_changed()
             self.save_status.set("Impostazioni caricate")
         except (OSError, ValueError, TypeError):
@@ -191,7 +192,6 @@ class App:
             "mode": self.backend.get(),
             "url": self.url.get().strip(),
             "model": self.model.get().strip(),
-            "cloud_consent": self.cloud_consent.get(),
         }
         try:
             SETTINGS_DIR.mkdir(parents=True, exist_ok=True)
@@ -226,6 +226,9 @@ class App:
         if mode in ("gateway", "remote") and not self.cloud_consent.get():
             self._append("Consenso richiesto: abilita l'invio remoto prima di usare questa modalità.")
             return
+        # Consent applies to this submission only; it is not stored or reused.
+        if mode in ("gateway", "remote"):
+            self.cloud_consent.set(False)
         self.prompt.delete("1.0", "end")
         self._append("Tu: " + prompt)
         self.history.append({"role": "user", "content": prompt})
@@ -241,7 +244,7 @@ class App:
                 payload = {"model": config["model"], "messages": messages, "stream": False}
             elif mode == "gateway":
                 endpoint = config["url"] + "/v1/chat/completions"
-                payload = {"model": "auto", "messages": messages, "stream": False}
+                payload = {"model": "auto", "messages": messages, "stream": False, "allow_remote": True}
             else:
                 endpoint = config["url"] + "/chat/completions"
                 payload = {"model": config["model"], "messages": messages, "stream": False}

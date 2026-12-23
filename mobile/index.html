@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
   <title>EquaAI Mobile</title>
-  <style>.doctor-results{display:grid;gap:.55rem}.doctor-result{background:#0d130f;border:1px solid var(--line);border-radius:.7rem;padding:.75rem}.doctor-result p{margin:.35rem 0}.doctor-result small{color:var(--muted)}.doctor-ok{color:#9beaab}.doctor-warn{color:#ffdc83}.doctor-ai-result{border-color:var(--accent);white-space:pre-wrap}</style>\n</head>
+  <style>.doctor-panel{border:2px solid var(--accent);box-shadow:0 0 0 3px #8be49b22,0 12px 32px #0008;scroll-margin-top:1rem}.doctor-panel>.section-head h2{font-size:1.65rem}.doctor-panel>.section-head .tag{background:#173d25;color:#b5ffc4;border:1px solid var(--accent);font-weight:800}.doctor-results{display:grid;gap:.55rem}.doctor-result{background:#0d130f;border:1px solid var(--line);border-radius:.7rem;padding:.75rem}.doctor-result p{margin:.35rem 0}.doctor-result small{color:var(--muted)}.doctor-ok{color:#9beaab}.doctor-warn{color:#ffdc83}.doctor-ai-result{border-color:var(--accent);white-space:pre-wrap}</style>\n</head>
 <body>
   <a class="skip" href="#main">Salta al contenuto</a>
   <header class="top">
@@ -20,6 +20,20 @@
       <p class="eyebrow">EQUAAI · CHAT INTELLIGENTE</p>
       <h1>Un accesso, tante IA.</h1>
       <p>Un'assistente digitale, tante modalità di comunicazione. Scegli quella più comoda per te.</p>
+    </section>
+    <section class="panel doctor-panel" id="doctor" aria-labelledby="doctorTitle">
+      <div class="section-head"><div><p class="eyebrow">CONTROLLO E SUPPORTO</p><h2 id="doctorTitle">EquaAI Doctor</h2></div><span class="tag">Modalità assistita</span></div>
+      <p>Controlla localmente le funzioni principali e ti aiuta a capire cosa non va. Non modifica codice, file o impostazioni in autonomia.</p>
+      <div class="actions">
+        <button id="runDoctor" class="primary" type="button">Esegui diagnosi</button>
+        <button id="doctorAi" class="secondary" type="button">Chiedi analisi all'IA</button>
+      </div>
+      <div id="doctorResults" class="doctor-results" aria-live="polite"></div>
+      <p id="doctorStatus" class="status" role="status">Diagnosi locale pronta. L'analisi IA richiede Gateway configurato e consenso cloud.</p>
+      <div class="subpanel"><h3>Piccole sistemazioni reversibili</h3><p>Puoi ripristinare la dimensione del testo o ricaricare la pagina. Ogni azione chiede conferma e non modifica file.</p>
+        <div class="actions"><button id="doctorResetText" class="secondary" type="button">Ripristina testo</button><button id="doctorReload" class="quiet" type="button">Ricarica pagina</button></div>
+      </div>
+      <p class="note">L'analisi IA invia solo il riepilogo dei controlli al Gateway dopo il tuo consenso. Token e chiavi non vengono inseriti nel report. Le raccomandazioni sono proposte da verificare, non riparazioni già eseguite.</p>
     </section>
     <section class="panel avatar-panel" aria-labelledby="avatarTitle">
       <div class="section-head"><div><p class="eyebrow">PRESENZA DIGITALE</p><h2 id="avatarTitle">La tua assistente EquaAI</h2></div><span class="tag">Anteprima</span></div>
@@ -56,20 +70,6 @@
       <p class="note">La voce e il microfono si attivano solo quando li scegli. La dettatura dipende dal supporto del browser e può richiedere una connessione al servizio vocale del dispositivo. Puoi sempre usare la chat senza audio.</p>
     </section>
 
-    <section class="panel doctor-panel" id="doctor" aria-labelledby="doctorTitle">
-      <div class="section-head"><div><p class="eyebrow">CONTROLLO E SUPPORTO</p><h2 id="doctorTitle">EquaAI Doctor</h2></div><span class="tag">Modalità assistita</span></div>
-      <p>Controlla localmente le funzioni principali e ti aiuta a capire cosa non va. Non modifica codice, file o impostazioni in autonomia.</p>
-      <div class="actions">
-        <button id="runDoctor" class="primary" type="button">Esegui diagnosi</button>
-        <button id="doctorAi" class="secondary" type="button">Chiedi analisi all'IA</button>
-      </div>
-      <div id="doctorResults" class="doctor-results" aria-live="polite"></div>
-      <p id="doctorStatus" class="status" role="status">Diagnosi locale pronta. L'analisi IA richiede Gateway configurato e consenso cloud.</p>
-      <div class="subpanel"><h3>Piccole sistemazioni reversibili</h3><p>Puoi ripristinare la dimensione del testo o ricaricare la pagina. Ogni azione chiede conferma e non modifica file.</p>
-        <div class="actions"><button id="doctorResetText" class="secondary" type="button">Ripristina testo</button><button id="doctorReload" class="quiet" type="button">Ricarica pagina</button></div>
-      </div>
-      <p class="note">L'analisi IA invia solo il riepilogo dei controlli al Gateway dopo il tuo consenso. Token e chiavi non vengono inseriti nel report. Le raccomandazioni sono proposte da verificare, non riparazioni già eseguite.</p>
-    </section>
     <section class="panel" id="chat">
       <div class="section-head"><div><p class="eyebrow">UNIVERSAL AI GATEWAY</p><h2>Chat EquaAI</h2></div><span class="tag">Free-first</span></div>
       <label for="gatewayUrl">Indirizzo Gateway</label>

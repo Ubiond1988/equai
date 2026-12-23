@@ -63,8 +63,16 @@ Open weights do not automatically mean open-source software. Each model, dataset
 - [Governance policy](GOVERNANCE.md)
 - [Contributor policy](CONTRIBUTOR_POLICY.md)
 - [GNU AGPL-3.0-only](LICENSE)
+- [Funding transparency policy](FUNDING_TRANSPARENCY.md)
+- [Asset custody policy](ASSET_CUSTODY_POLICY.md)
+- [Italian legal establishment checklist](LEGAL_FOUNDATION_CHECKLIST.md)
+- [Draft statute outline for legal counsel](DRAFT_STATUTE_OUTLINE.md)
 
-AGPL preserves recipients' licence rights and imposes source obligations in the cases defined by the licence; it does not prohibit selling copies or optional services. The repository is currently under an individual GitHub account. Independent legal stewardship, asset custody and multi-person controls remain future legal/organizational steps.
+The selected governance direction is **mixed**: the community/member assembly decides strategic reserved matters, while independent technical bodies manage day-to-day operations, with ethics/accessibility and financial oversight safeguards. The exact legal form is not yet selected.
+
+**Important legal status:** no entity has yet been incorporated. The repository is currently under an individual GitHub account. These proposed policies do not themselves transfer ownership, create an asset lock, register a trademark, authorize fundraising or confer ETS status. Those steps require professional legal/tax review and formal completion.
+
+**Important licence limitation:** AGPL protects users' freedoms and keeps covered derivatives under copyleft; it does not prohibit selling copies, paid hosting, support or other services. It preserves recipients' licence rights and requires corresponding source in the cases defined by the licence. EquaAI's commitment is that the community source remains available under the same licence and that no one can make the community edition exclusive.
 
 ## Development status
 

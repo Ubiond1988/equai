@@ -55,3 +55,10 @@ body{min-height:100svh;overflow-x:hidden;}
 @media(max-width:380px){.avatar-stage{height:clamp(138px,30svh,230px)}.conversation{max-height:41svh}.chat-messages{max-height:17svh}.edge-controls{gap:.25rem}}
 @media(max-height:700px) and (max-width:760px){.avatar-stage{height:27svh;min-height:125px}.conversation{max-height:43svh}.chat-messages{max-height:16svh}.avatar-tools{margin-top:.2rem}}
 @media(prefers-reduced-motion:reduce){.avatar-stage,.orbit,.matrix-particles{animation:none!important}}
+
+/* Android touch targets and display cutout safe areas */
+.topbar{padding-left:max(1rem,env(safe-area-inset-left));padding-right:max(1rem,env(safe-area-inset-right));}
+.edge-controls{gap:.55rem;}
+.edge-button{width:48px;height:48px;min-width:48px;min-height:48px;touch-action:manipulation;}
+.drawer{padding-top:max(1.4rem,calc(env(safe-area-inset-top) + .8rem));padding-right:max(1.4rem,calc(env(safe-area-inset-right) + .8rem));padding-bottom:max(1.4rem,calc(env(safe-area-inset-bottom) + .8rem));}
+@media(max-width:760px){.topbar{padding-left:max(.8rem,env(safe-area-inset-left));padding-right:max(.8rem,env(safe-area-inset-right));}.edge-button{width:46px;height:46px;min-width:46px;min-height:46px;}}

@@ -6,7 +6,7 @@ from tkinter import ttk
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
 from pathlib import Path
-from i18n import LANGUAGES, detect_language, tr
+from i18n import LANGUAGES, detect_language, tr\nfrom doctor import open_doctor
 
 ROOT = Path(__file__).resolve().parent
 MODELS = json.loads((ROOT / "models.json").read_text(encoding="utf-8"))["models"]

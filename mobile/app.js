@@ -86,7 +86,7 @@
           "Content-Type": "application/json",
           "Authorization": "Bearer " + token
         },
-        body: JSON.stringify({ model: "auto", messages: conversation, stream: false })
+        body: JSON.stringify({ model: "auto", messages: conversation, stream: false, allow_remote: true })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error?.message || ("Errore HTTP " + response.status));

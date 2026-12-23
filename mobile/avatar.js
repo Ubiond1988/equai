@@ -64,12 +64,38 @@
     dictateButton.textContent = "Dettatura non supportata";
   } else {
     let recognition = null;
+    let finalTranscript = "";
+    function speakTranscript(text) {
+      const clean = (text || "").trim();
+      if (!clean) return;
+      if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        state.textContent = "Testo trascritto, ma la sintesi vocale non è supportata dal browser.";
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(clean);
+      utterance.lang = document.documentElement.lang || "it-IT";
+      utterance.onstart = () => {
+        panel.classList.add("is-speaking");
+        state.textContent = "Rileggo ad alta voce ciò che ho trascritto: " + clean;
+      };
+      utterance.onend = () => {
+        panel.classList.remove("is-speaking");
+        state.textContent = "Trascrizione riletta. Puoi inviare il testo quando vuoi.";
+      };
+      utterance.onerror = () => {
+        panel.classList.remove("is-speaking");
+        state.textContent = "Trascrizione pronta, ma non riesco a riprodurre la voce su questo browser.";
+      };
+      window.speechSynthesis.speak(utterance);
+    }
     dictateButton.addEventListener("click", () => {
       if (recognition) {
         recognition.stop();
         return;
       }
       recognition = new SpeechRecognition();
+      finalTranscript = "";
       recognition.lang = document.documentElement.lang || "it-IT";
       recognition.interimResults = true;
       recognition.continuous = false;
@@ -79,19 +105,29 @@
         state.textContent = "Microfono attivo: parla ora. Puoi interrompere in qualsiasi momento.";
       };
       recognition.onresult = (event) => {
-        let transcript = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
-        input.value = transcript;
+        let interimTranscript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const part = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalTranscript += part;
+          else interimTranscript += part;
+        }
+        input.value = (finalTranscript + " " + interimTranscript).trim();
       };
       recognition.onerror = (event) => {
         state.textContent = "Dettatura non disponibile: " + event.error + ". Puoi scrivere normalmente.";
       };
       recognition.onend = () => {
         panel.classList.remove("is-listening");
-        dictateButton.textContent = "Detta messaggio";
+        dictateButton.textContent = "🎙";
         recognition = null;
         input.focus();
-        state.textContent = "Dettatura terminata. Controlla il testo prima di inviarlo.";
+        const transcript = (finalTranscript || input.value || "").trim();
+        if (transcript) {
+          input.value = transcript;
+          speakTranscript(transcript);
+        } else {
+          state.textContent = "Non ho rilevato parole da riprodurre. Riprova parlando più vicino al microfono.";
+        }
       };
       try { recognition.start(); }
       catch (_) { recognition = null; state.textContent = "Impossibile avviare il microfono. Puoi scrivere normalmente."; }

@@ -28,7 +28,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
     return;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -89,10 +89,16 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
       const bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
       const center = bounds.getCenter(new THREE.Vector3());
-      const scale = 3.25 / Math.max(size.x, size.y, size.z);
+      const largest = Math.max(size.x, size.y, size.z);
+      const scale = 2.45 / Math.max(largest, 0.001);
       model.scale.setScalar(scale);
-      model.position.set(-center.x * scale, -center.y * scale - 0.05, -center.z * scale);
+      model.position.set(-center.x * scale, -center.y * scale - size.y * scale * 0.04, -center.z * scale);
       avatar.add(model);
+      // Fit the complete head into the available viewport instead of assuming a fixed camera distance.
+      const fittedHeight = Math.max(size.y * scale, size.x * scale * 0.82);
+      const fovRadians = THREE.MathUtils.degToRad(camera.fov);
+      camera.position.set(0, 0, (fittedHeight * 0.5) / Math.tan(fovRadians * 0.5) * 1.28);
+      camera.lookAt(0, 0, 0);
       if (state) state.textContent = "Sono qui. Il volto 3D è pronto.";
     },
     undefined,

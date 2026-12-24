@@ -84,28 +84,32 @@ class MemoryManager:
         }
 
     def list(self, *, include_expired: bool = False) -> list[dict[str, Any]]:
-        """List records. Expired records are omitted unless explicitly requested."""
+        """Read records without modifying the database; expired records are hidden by default."""
         if not isinstance(include_expired, bool):
             raise MemoryValidationError("include_expired must be a boolean")
         if not self.db_path.exists():
             return []
 
         try:
-            with sqlite3.connect(self.db_path) as connection:
+            # SQLite URI mode=ro enforces read-only access at the database layer.
+            database_uri = self.db_path.resolve().as_uri() + "?mode=ro"
+            with sqlite3.connect(database_uri, uri=True) as connection:
                 connection.row_factory = sqlite3.Row
-                self._initialize_schema(connection)
+                if not self._has_supported_schema(connection):
+                    return []
                 if include_expired:
                     rows = connection.execute(
                         "SELECT key, value_json, created_at, expires_at FROM memory_items ORDER BY key"
                     ).fetchall()
                 else:
-                    now = time.time()
-                    connection.execute(
-                        "DELETE FROM memory_items WHERE expires_at IS NOT NULL AND expires_at <= ?",
-                        (now,),
-                    )
                     rows = connection.execute(
-                        "SELECT key, value_json, created_at, expires_at FROM memory_items ORDER BY key"
+                        """
+                        SELECT key, value_json, created_at, expires_at
+                        FROM memory_items
+                        WHERE expires_at IS NULL OR expires_at > ?
+                        ORDER BY key
+                        """,
+                        (time.time(),),
                     ).fetchall()
         except (OSError, sqlite3.Error) as exc:
             raise MemoryStorageError("Unable to read the configured memory database") from exc
@@ -250,6 +254,34 @@ class MemoryManager:
             seen.remove(identity)
             return
         raise TypeError("value contains an unsupported JSON type")
+
+    @staticmethod
+    def _has_supported_schema(connection: sqlite3.Connection) -> bool:
+        """Validate an existing schema using SELECTs only; never initialize on read."""
+        metadata_exists = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_metadata'"
+        ).fetchone()
+        items_exists = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_items'"
+        ).fetchone()
+
+        if not metadata_exists and not items_exists:
+            return False
+        if not metadata_exists or not items_exists:
+            raise MemoryStorageError("The memory database has an incomplete schema")
+
+        row = connection.execute(
+            "SELECT value FROM memory_metadata WHERE name = 'schema_version'"
+        ).fetchone()
+        if row is None:
+            raise MemoryStorageError("The memory database has no schema version")
+        try:
+            version = int(row[0])
+        except (TypeError, ValueError) as exc:
+            raise MemoryStorageError("The memory database has an invalid schema") from exc
+        if version != _SCHEMA_VERSION:
+            raise MemoryStorageError("The memory database uses an unsupported schema")
+        return True
 
     @staticmethod
     def _initialize_schema(connection: sqlite3.Connection) -> None:

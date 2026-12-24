@@ -62,46 +62,65 @@
 
   sendButton.addEventListener("click", async () => {
     const text = chatInput.value.trim();
-    const base = document.getElementById("gatewayUrl").value.trim().replace(/\/+$/, "");
+    const localBase = (document.getElementById("ollamaUrl")?.value || "").trim().replace(/\\/+$/, "");
+    const base = document.getElementById("gatewayUrl").value.trim().replace(/\\/+$/, "");
     const token = document.getElementById("gatewayToken").value.trim();
-    const consent = document.getElementById("cloudConsent").checked;
+    const cloudConsent = document.getElementById("cloudConsent").checked;
+    const localFirst = document.getElementById("localFirst")?.checked !== false;
     if (!text || sendButton.disabled) return;
-    if (!base || !token) {
-      chatStatus.textContent = "Inserisci l'indirizzo Gateway e il token di accesso.";
+    if (!localBase && !base) {
+      chatStatus.textContent = "Configura Ollama locale oppure il Gateway cloud.";
       return;
     }
-    if (!consent) {
-      chatStatus.textContent = "Per inviare al cloud devi prima prestare il consenso esplicito.";
+    if (!localBase && !cloudConsent) {
+      chatStatus.textContent = "Per usare il cloud devi configurare il Gateway e prestare il consenso esplicito.";
       return;
     }
-    conversation.push({ role: "user", content: text });
+    if (!token && cloudConsent && base && (!localBase || !localFirst)) {
+      chatStatus.textContent = "Inserisci il token del Gateway cloud.";
+      return;
+    }
+    const userMessage = { role: "user", content: text };
+    conversation.push(userMessage);
     addMessage("user", text);
     chatInput.value = "";
     sendButton.disabled = true;
-    chatStatus.textContent = "Connessione al Gateway e selezione automatica del provider...";
+    const requestBody = JSON.stringify({ model: "auto", messages: conversation, stream: false });
+    let lastError = null;
+    const targets = [];
+    if (localFirst && localBase) targets.push({ kind: "Ollama locale", url: localBase + "/v1/chat/completions", headers: { "Content-Type": "application/json" } });
+    if (base && cloudConsent && token) targets.push({ kind: "Gateway cloud", url: base + "/v1/chat/completions", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token } });
+    if (!localFirst && base && cloudConsent && token) targets.unshift({ kind: "Gateway cloud", url: base + "/v1/chat/completions", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token } });
+    if (!localFirst && localBase) targets.push({ kind: "Ollama locale", url: localBase + "/v1/chat/completions", headers: { "Content-Type": "application/json" } });
     try {
-      const response = await fetch(base + "/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + token
-        },
-        body: JSON.stringify({ model: "auto", messages: conversation, stream: false })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data?.error?.message || ("Errore HTTP " + response.status));
-      const answer = data?.choices?.[0]?.message?.content;
-      if (typeof answer !== "string" || !answer) throw new Error("Il Gateway ha restituito una risposta vuota.");
-      conversation.push({ role: "assistant", content: answer });
-      const route = data.equai_routing || {};
-      const meta = route.provider
-        ? "Instradata automaticamente: " + route.provider + " · " + (route.model || "modello") + " · " + (route.pricing_class || "classe non indicata")
-        : "Risposta ricevuta dal Gateway.";
-      addMessage("assistant", answer, meta);
-      chatStatus.textContent = "Risposta ricevuta.";
+      if (!targets.length) throw new Error("Nessun percorso autorizzato: verifica URL, token e consenso cloud.");
+      let completed = false;
+      for (const target of targets) {
+        chatStatus.textContent = "Connessione a " + target.kind + "...";
+        try {
+          const response = await fetch(target.url, {
+            method: "POST", headers: target.headers, body: requestBody
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data?.error?.message || ("Errore HTTP " + response.status));
+          const answer = data?.choices?.[0]?.message?.content;
+          if (typeof answer !== "string" || !answer) throw new Error("Risposta vuota o formato non compatibile.");
+          conversation.push({ role: "assistant", content: answer });
+          const route = data.equai_routing || {};
+          const meta = target.kind + (route.model ? " · " + route.model : "") +
+            (route.pricing_class ? " · " + route.pricing_class : "");
+          addMessage("assistant", answer, meta);
+          chatStatus.textContent = "Risposta ricevuta tramite " + target.kind + ".";
+          completed = true;
+          break;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      if (!completed) throw lastError || new Error("Nessun motore disponibile.");
     } catch (error) {
       conversation.pop();
-      chatStatus.textContent = "Errore Gateway: " + (error?.message || "connessione non riuscita");
+      chatStatus.textContent = "Connessione non riuscita: " + (error?.message || "errore sconosciuto");
     } finally {
       sendButton.disabled = false;
       chatInput.focus();

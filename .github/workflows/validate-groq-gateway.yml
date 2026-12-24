@@ -1,0 +1,26 @@
+name: Validate Groq Gateway
+
+on:
+  push:
+    branches:
+      - fix/groq-bootstrap-main
+  pull_request:
+    paths:
+      - "gateway/**"
+      - ".github/workflows/validate-groq-gateway.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Compile Gateway Python sources
+        run: python -m compileall -q gateway
+      - name: Run offline Gateway tests
+        run: python -m unittest discover -s gateway/tests -v

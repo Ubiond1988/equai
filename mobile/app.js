@@ -62,11 +62,12 @@
 
   sendButton.addEventListener("click", async () => {
     const text = chatInput.value.trim();
-    const localBase = (document.getElementById("ollamaUrl")?.value || "").trim().replace(/\\/+$/, "");
-    const base = document.getElementById("gatewayUrl").value.trim().replace(/\\/+$/, "");
+    const localBase = (document.getElementById("ollamaUrl")?.value || "").trim().replace(/\/+$/, "");
+    const base = document.getElementById("gatewayUrl").value.trim().replace(/\/+$/, "");
     const token = document.getElementById("gatewayToken").value.trim();
     const cloudConsent = document.getElementById("cloudConsent").checked;
-    const localFirst = document.getElementById("localFirst")?.checked !== false;\n    const localModel = (document.getElementById("ollamaModel")?.value || "qwen2.5:1.5b").trim();
+    const localFirst = document.getElementById("localFirst")?.checked !== false;
+    const localModel = (document.getElementById("ollamaModel")?.value || "qwen2.5:1.5b").trim();
     if (!text || sendButton.disabled) return;
     if (!localBase && !base) {
       chatStatus.textContent = "Configura Ollama locale oppure il Gateway cloud.";
@@ -85,7 +86,6 @@
     addMessage("user", text);
     chatInput.value = "";
     sendButton.disabled = true;
-    const requestBody = JSON.stringify({ model: "auto", messages: conversation, stream: false });
     let lastError = null;
     const targets = [];
     if (localFirst && localBase) targets.push({ kind: "Ollama locale", url: localBase + "/v1/chat/completions", headers: { "Content-Type": "application/json" } });

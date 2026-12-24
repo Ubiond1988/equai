@@ -56,7 +56,7 @@
     if (url.protocol === "http:" && !loopback) {
       throw new Error(label + ": HTTP è consentito solo su localhost; per indirizzi remoti usa HTTPS.");
     }
-    return url.origin + url.pathname.replace(/\\/+$/, "");
+    return url.origin + url.pathname.replace(/\/+$/, "");
   }
 
   function addMessage(role, text, meta = "") {

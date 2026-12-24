@@ -1,0 +1,35 @@
+name: Validate EquaAI preview
+
+on:
+  push:
+    branches:
+      - work/technology-manager-foundation
+      - preview/minimal-ui
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "docs/technology-catalog.json"
+      - "scripts/smoke_check.py"
+      - ".github/workflows/validate-equai-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate mobile HTML assets and JSON
+        run: python scripts/smoke_check.py
+      - name: Check JavaScript syntax
+        run: |
+          for file in mobile/*.js; do
+            node --check "$file"
+          done

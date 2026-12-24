@@ -1,5 +1,4 @@
-import * as THREE from "three";
-
+import("three").then((THREE) => {
 (() => {
   "use strict";
   const canvas = document.getElementById("avatar3d");
@@ -12,7 +11,9 @@ import * as THREE from "three";
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
   } catch (_) {
-    if (state) state.textContent = "Avatar interattivo semplificato: WebGL non disponibile.";
+    canvas.hidden = true;
+    if (fallbackImage) fallbackImage.hidden = false;
+    if (state) state.textContent = "Avatar 3D non disponibile su questo dispositivo. La chat resta utilizzabile.";
     return;
   }
 
@@ -113,3 +114,11 @@ import * as THREE from "three";
   requestAnimationFrame(animate);
   window.addEventListener("pagehide",()=>{observer.disconnect();renderer.dispose();},{once:true});
 })();
+}).catch(() => {
+  const canvas = document.getElementById("avatar3d");
+  const fallback = document.getElementById("avatarFallback");
+  const state = document.getElementById("avatarState");
+  if (canvas) canvas.hidden = true;
+  if (fallback) fallback.hidden = false;
+  if (state) state.textContent = "Avatar 3D non caricato: controlla la connessione. La chat resta disponibile.";
+});

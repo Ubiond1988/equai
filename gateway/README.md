@@ -93,10 +93,11 @@ Lo schema usa `CREATE TABLE IF NOT EXISTS` e controlla la versione. Una versione
 ### Comportamento privacy e limiti
 
 - Nessuna scrittura, esportazione o raccolta è attivata dalla chat o dal Gateway.
+- `list()` ed export sono strettamente read-only: non inizializzano lo schema e non modificano né eliminano record.
 - Export restituisce solo i record attivi come JSON; i dati non vengono inviati altrove.
-- La cancellazione elimina un solo elemento identificato dalla chiave.
-- Le righe con TTL scaduto sono escluse da `list()` ed esportazione e vengono eliminate.
-- Con `include_expired=True`, `list()` può mostrare anche gli elementi scaduti senza attivare scrittura manuale.
+- La cancellazione elimina un solo elemento identificato dalla chiave e richiede opt-in esplicito.
+- Le righe con TTL scaduto sono escluse da `list()` ed esportazione, ma restano nel database finché non vengono eliminate esplicitamente.
+- Con `include_expired=True`, `list()` può mostrare anche gli elementi scaduti senza attivare scritture.
 - Un database assente restituisce liste ed export vuoti; le operazioni di scrittura su percorsi non utilizzabili restituiscono un errore di storage senza modifiche parziali.
 - Il modulo non esegue scansione o cancellazione automatica di segreti. Chi integra il modulo deve evitare di passare credenziali, token o dati sensibili ai record.
 - Questo è un prototipo di sviluppo isolato, non memoria pronta per produzione e non certifica sicurezza, crittografia at-rest, replica, backup o controllo degli accessi.

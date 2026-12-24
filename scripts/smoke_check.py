@@ -19,10 +19,10 @@ class PageParser(HTMLParser):
         if "id" in attrs:
             self.ids.append(attrs["id"])
         for key in ("src", "href"):
-            value = attrs.get(key, "")
-            if value and not value.startswith(("#", "http:", "https:", "data:", "mailto:")):
+            value = attrs.get(key, "").strip()
+            if value and not value.startswith(("#", "http:", "https:", "data:", "mailto:", "tel:", "javascript:")):
                 if tag in ("script", "link", "img") or key == "src":
-                    self.local_assets.append(value.split("?", 1)[0])
+                    self.local_assets.append(value.split("?", 1)[0].split("#", 1)[0])
 
 page = ROOT / "mobile/index.html"
 if not page.is_file():

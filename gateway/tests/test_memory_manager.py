@@ -85,6 +85,32 @@ class MemoryManagerTests(unittest.TestCase):
         self.assertEqual([record["key"] for record in records], ["active", "old"])
         self.assertEqual([record["key"] for record in active], ["active"])
 
+
+    def test_list_and_export_do_not_delete_expired_records(self):
+        memory = MemoryManager(self.db_path, opt_in=True)
+        with patch("gateway.memory_manager.time.time", return_value=10_000_000):
+            memory.add("expired", {"keep": "me"}, ttl_seconds=1)
+
+        before = self.db_path.read_bytes()
+        with patch("gateway.memory_manager.time.time", return_value=10_000_002):
+            self.assertEqual(memory.list(), [])
+            self.assertEqual(json.loads(memory.export_json()), [])
+            self.assertEqual(
+                [record["key"] for record in memory.list(include_expired=True)],
+                ["expired"],
+            )
+        self.assertEqual(self.db_path.read_bytes(), before)
+
+    def test_reading_existing_empty_database_does_not_initialize_schema(self):
+        with sqlite3.connect(self.db_path):
+            pass
+        before = self.db_path.read_bytes()
+
+        memory = MemoryManager(self.db_path)
+        self.assertEqual(memory.list(), [])
+        self.assertEqual(json.loads(memory.export_json()), [])
+        self.assertEqual(self.db_path.read_bytes(), before)
+
     def test_invalid_inputs_are_rejected(self):
         memory = MemoryManager(self.db_path, opt_in=True)
         with self.assertRaises(MemoryValidationError):

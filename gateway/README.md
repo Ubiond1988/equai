@@ -62,3 +62,42 @@ La configurazione iniziale usa `openai/gpt-oss-20b`, che compare nella documenta
 Il modulo `gateway/model_manager.py` introduce una funzione di ranking deterministica e senza rete. Filtra candidati disabilitati/non disponibili, rifiuta classi di prezzo sconosciute, richiede le capacità e il contesto richiesti e mantiene i modelli a pagamento esclusi salvo opt-in esplicito (`allow_paid=True`). A parità di classe prezzo può preferire modelli locali, poi privacy, contesto e latenza dichiarati.
 
 **Limite importante:** il modulo è una base testata isolatamente, non è ancora collegato al routing HTTP del Gateway. I metadati di disponibilità, latenza, privacy e gratuità devono provenire da verifiche attendibili e aggiornate; il ranking non certifica che un piano sia gratuito e non effettua chiamate o installazioni. Il percorso di produzione richiederà controlli di quota/costo lato server prima di ogni richiesta.
+
+## Memory Manager — memoria SQLite esplicita (prototipo isolato)
+
+Il modulo `gateway/memory_manager.py` offre una memoria locale basata esclusivamente su SQLite standard. Non è collegato automaticamente alla chat, non raccoglie messaggi o dati personali e non effettua chiamate di rete.
+
+L'istanza riceve un percorso SQLite configurato e parte con scrittura disabilitata:
+
+```python
+memory = MemoryManager("/percorso/locale/memory.sqlite", opt_in=True)
+memory.add("tema", {"nome": "scuro"}, ttl_seconds=86400)
+records = memory.list()
+exported = memory.export_json()
+memory.delete("tema")
+```
+
+Senza `opt_in=True`, `add()` e `delete()` rifiutano l'operazione. `set_opt_in(True)` attiva esplicitamente le scritture successive. Anche l'eliminazione richiede opt-in perché è una modifica del database.
+
+### Schema e percorso dati
+
+Il database viene creato solo al primo tentativo di scrittura o eliminazione su un database esistente. Il percorso configurato è l'unico luogo locale dove i dati sono salvati. Le tabelle sono:
+
+- `memory_metadata`: coppie nome/valore; contiene `schema_version=1`.
+- `memory_items`: `key`, `value_json`, `created_at` e `expires_at`.
+
+`key` usa al massimo 128 caratteri ASCII tra lettere, cifre, punto, underscore e trattino. Il valore deve essere serializzabile in JSON e non può superare 1 MB in forma serializzata. `ttl_seconds`, se presente, deve essere un numero positivo finito.
+
+Lo schema usa `CREATE TABLE IF NOT EXISTS` e controlla la versione. Una versione sconosciuta viene rifiutata invece di essere modificata implicitamente; una migrazione futura deve essere esplicita e testata.
+
+### Comportamento privacy e limiti
+
+- Nessuna scrittura, esportazione o raccolta è attivata dalla chat o dal Gateway.
+- `list()` ed export sono strettamente read-only: non inizializzano lo schema e non modificano né eliminano record.
+- Export restituisce solo i record attivi come JSON; i dati non vengono inviati altrove.
+- La cancellazione elimina un solo elemento identificato dalla chiave e richiede opt-in esplicito.
+- Le righe con TTL scaduto sono escluse da `list()` ed esportazione, ma restano nel database finché non vengono eliminate esplicitamente.
+- Con `include_expired=True`, `list()` può mostrare anche gli elementi scaduti senza attivare scritture.
+- Un database assente restituisce liste ed export vuoti; le operazioni di scrittura su percorsi non utilizzabili restituiscono un errore di storage senza modifiche parziali.
+- Il modulo non esegue scansione o cancellazione automatica di segreti. Chi integra il modulo deve evitare di passare credenziali, token o dati sensibili ai record.
+- Questo è un prototipo di sviluppo isolato, non memoria pronta per produzione e non certifica sicurezza, crittografia at-rest, replica, backup o controllo degli accessi.

@@ -66,7 +66,7 @@
     const base = document.getElementById("gatewayUrl").value.trim().replace(/\\/+$/, "");
     const token = document.getElementById("gatewayToken").value.trim();
     const cloudConsent = document.getElementById("cloudConsent").checked;
-    const localFirst = document.getElementById("localFirst")?.checked !== false;
+    const localFirst = document.getElementById("localFirst")?.checked !== false;\n    const localModel = (document.getElementById("ollamaModel")?.value || "qwen2.5:1.5b").trim();
     if (!text || sendButton.disabled) return;
     if (!localBase && !base) {
       chatStatus.textContent = "Configura Ollama locale oppure il Gateway cloud.";
@@ -99,7 +99,7 @@
         chatStatus.textContent = "Connessione a " + target.kind + "...";
         try {
           const response = await fetch(target.url, {
-            method: "POST", headers: target.headers, body: requestBody
+            method: "POST", headers: target.headers, body: JSON.stringify({ model: target.kind === "Ollama locale" ? localModel : "auto", messages: conversation, stream: false })
           });
           const data = await response.json();
           if (!response.ok) throw new Error(data?.error?.message || ("Errore HTTP " + response.status));

@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "catalog_version": "0.1.0",
+  "updated": "2026-12-24",
+  "policy": {
+    "default_cost": "free_or_self_hosted",
+    "paid_services_enabled_by_default": false,
+    "install_policy": "explicit_user_approval",
+    "security": ["verify_upstream_and_license", "pin_versions", "verify_hash_or_signature", "sandbox_modules", "support_rollback_and_uninstall"],
+    "model_assets": "download_on_demand"
+  },
+  "modules": [
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "category": "local-model-runtime",
+      "status": "candidate",
+      "license": "MIT (runtime; each model has its own license)",
+      "platforms": ["windows", "linux", "macos"],
+      "install_profile": "advanced",
+      "purpose": "Run compatible language models locally.",
+      "notes": "Model weights are separate downloads. Check model license, RAM/VRAM, quantization and disk size before offering installation.",
+      "upstream": "https://github.com/ollama/ollama"
+    },
+    {
+      "id": "llama-cpp",
+      "name": "llama.cpp",
+      "category": "local-model-runtime",
+      "status": "candidate",
+      "license": "MIT (runtime; model licenses are separate)",
+      "platforms": ["windows", "linux", "macos", "android"],
+      "install_profile": "offline",
+      "purpose": "Run quantized GGUF models with configurable backends.",
+      "notes": "Benchmark on target hardware; do not assume every model file is redistributable.",
+      "upstream": "https://github.com/ggml-org/llama.cpp"
+    },
+    {
+      "id": "whisper-cpp",
+      "name": "whisper.cpp",
+      "category": "speech-to-text",
+      "status": "candidate",
+      "license": "MIT (code; model assets require separate review)",
+      "platforms": ["windows", "linux", "macos", "android", "ios"],
+      "install_profile": "advanced",
+      "purpose": "Offline speech recognition.",
+      "notes": "Language accuracy, model size, latency and device battery use need tests.",
+      "upstream": "https://github.com/ggml-org/whisper.cpp"
+    },
+    {
+      "id": "tesseract",
+      "name": "Tesseract OCR",
+      "category": "ocr",
+      "status": "candidate",
+      "license": "Apache-2.0 (engine; language data has separate terms)",
+      "platforms": ["windows", "linux", "macos", "android"],
+      "install_profile": "advanced",
+      "purpose": "Extract text from images and scanned documents.",
+      "notes": "Language traineddata packages are optional downloads and must be versioned.",
+      "upstream": "https://github.com/tesseract-ocr/tesseract"
+    },
+    {
+      "id": "searxng",
+      "name": "SearXNG",
+      "category": "web-search",
+      "status": "candidate",
+      "license": "AGPL-3.0",
+      "platforms": ["server"],
+      "install_profile": "cloud",
+      "purpose": "Self-hosted metasearch gateway.",
+      "notes": "Requires maintained server deployment; upstream search engines may rate-limit or change access.",
+      "upstream": "https://github.com/searxng/searxng"
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright",
+      "category": "browser-automation",
+      "status": "candidate",
+      "license": "Apache-2.0",
+      "platforms": ["windows", "linux", "macos"],
+      "install_profile": "advanced",
+      "purpose": "Controlled browser automation for approved workflows.",
+      "notes": "Use isolated profiles, explicit permissions, domain allowlists and human approval for consequential actions.",
+      "upstream": "https://github.com/microsoft/playwright"
+    },
+    {
+      "id": "sqlite",
+      "name": "SQLite",
+      "category": "local-storage",
+      "status": "candidate",
+      "license": "Public domain",
+      "platforms": ["windows", "linux", "macos", "android", "ios"],
+      "install_profile": "essential",
+      "purpose": "Embedded local data store.",
+      "notes": "Evaluate encryption and backup strategy separately for sensitive user data.",
+      "upstream": "https://sqlite.org"
+    },
+    {
+      "id": "opentelemetry",
+      "name": "OpenTelemetry",
+      "category": "observability",
+      "status": "candidate",
+      "license": "Apache-2.0 (core projects; components vary)",
+      "platforms": ["windows", "linux", "macos", "server"],
+      "install_profile": "advanced",
+      "purpose": "Instrument traces, metrics and logs.",
+      "notes": "Telemetry must be opt-in, minimize personal data and support local-only mode.",
+      "upstream": "https://opentelemetry.io"
+    }
+  ]
+}

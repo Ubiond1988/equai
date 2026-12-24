@@ -29,6 +29,7 @@
         <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
         <div class="matrix-particles" aria-hidden="true">01 · 10 · AI · 11 · 00 · 01 · EQUA · 10 · 01 · 11 · AI</div>
         <canvas id="avatar3d" class="avatar-3d-canvas" role="img" aria-label="Avatar femminile tridimensionale animato EquaAI. Muove il volto e segue il puntatore."></canvas>
+        <div id="avatarFallback" class="avatar-3d-fallback" role="img" aria-label="Avatar EquaAI semplificato" hidden>EquaAI è pronta. L’avatar 3D non è disponibile in questo momento, ma puoi continuare a chattare.</div>
         <div class="voice-rings" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
       <div class="assistant-caption"><strong>EquaAI</strong><span>Pronta ad ascoltarti</span></div>
@@ -59,7 +60,7 @@
     <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="http://127.0.0.1:8787" autocomplete="url" spellcheck="false">
     <label for="gatewayToken">Token di accesso</label><input id="gatewayToken" type="password" autocomplete="off" placeholder="Token Gateway">
     <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud.</label>
-    <p class="note">Non inserire qui le chiavi API dei provider. Il Gateway incluso è un prototipo locale e non va esposto direttamente su Internet.</p>
+    <p class="note">Non inserire qui le chiavi API dei provider. Il Gateway incluso è un prototipo locale e non va esposto direttamente su Internet. Su POCO, 127.0.0.1 indica il telefono, non il PC: quando proveremo dal PC useremo un collegamento autorizzato e protetto.</p>
     <button class="primary wide" id="saveSettings" type="button">Salva configurazione</button>
     <hr>
     <h3>Voce e visualizzazione</h3>

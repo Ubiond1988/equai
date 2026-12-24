@@ -9,7 +9,7 @@ on:
     paths:
       - "mobile/**"
       - "gateway/**"
-      - "docs/technology-catalog.json"
+      - "docs/technology-catalog.json"\n      - "docs/groq-cloud-setup.md"
       - "scripts/smoke_check.py"
       - ".github/workflows/validate-equai-preview.yml"
 

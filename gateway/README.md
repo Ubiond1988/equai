@@ -55,3 +55,10 @@ Lo script chiede la chiave con input nascosto, verifica le credenziali tramite l
 La configurazione iniziale usa `openai/gpt-oss-20b`, che compare nella documentazione Groq con limiti per il piano Free. La documentazione riporta limiti base Free per questo modello (10 richieste/minuto, 100/giorno, 8.000 token/minuto e 200.000/giorno), ma i limiti effettivi dell'organizzazione vanno controllati nel pannello Groq e possono cambiare. Il modello ha anche prezzi pubblicati per i piani a consumo: il flag `free: true` è una dichiarazione di ammissibilità al percorso Free, non un blocco tecnico della fatturazione. Per questo test verifica che l'account sia sul piano Free e non attivare il piano Developer o un metodo di pagamento. Se hai già attivato un piano a pagamento, fermati prima di inviare richieste.
 
 **Nota:** questo avvio serve per il test dal client desktop sullo stesso PC. Non rende il Gateway raggiungibile dal telefono: il server è volutamente limitato a loopback. Per Android servirà un servizio HTTPS distribuito e messo in sicurezza.
+
+
+## Model Manager — base di selezione (in sviluppo)
+
+Il modulo `gateway/model_manager.py` introduce una funzione di ranking deterministica e senza rete. Filtra candidati disabilitati/non disponibili, rifiuta classi di prezzo sconosciute, richiede le capacità e il contesto richiesti e mantiene i modelli a pagamento esclusi salvo opt-in esplicito (`allow_paid=True`). A parità di classe prezzo può preferire modelli locali, poi privacy, contesto e latenza dichiarati.
+
+**Limite importante:** il modulo è una base testata isolatamente, non è ancora collegato al routing HTTP del Gateway. I metadati di disponibilità, latenza, privacy e gratuità devono provenire da verifiche attendibili e aggiornate; il ranking non certifica che un piano sia gratuito e non effettua chiamate o installazioni. Il percorso di produzione richiederà controlli di quota/costo lato server prima di ogni richiesta.

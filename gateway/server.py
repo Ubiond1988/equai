@@ -10,6 +10,7 @@ import json
 import os
 import secrets
 import time
+import threading
 from datetime import datetime, timezone
 import urllib.error
 import urllib.request
@@ -21,6 +22,8 @@ PORT = int(os.environ.get("EQUAAI_GATEWAY_PORT", "8787"))
 TOKEN = os.environ.get("EQUAAI_GATEWAY_TOKEN", "")
 REQUEST_TIMEOUT = min(max(int(os.environ.get("EQUAAI_PROVIDER_TIMEOUT", "45")), 5), 120)
 MAX_BODY = 1_000_000
+MAX_MESSAGES = 50
+MAX_MESSAGE_CHARS = 12_000
 WINDOW_SECONDS = 60
 MAX_REQUESTS_PER_WINDOW = 20
 ALLOWED_ORIGINS = {
@@ -30,6 +33,7 @@ ALLOWED_ORIGINS = {
     ).split(",") if item.strip()
 }
 _recent: dict[str, list[float]] = {}
+_recent_lock = threading.Lock()
 _STARTED_AT = time.time()
 
 
@@ -107,13 +111,14 @@ class Handler(BaseHTTPRequestHandler):
     def rate_limited(self) -> bool:
         now = time.time()
         key = self.client_address[0]
-        events = [t for t in _recent.get(key, []) if now - t < WINDOW_SECONDS]
-        if len(events) >= MAX_REQUESTS_PER_WINDOW:
+        with _recent_lock:
+            events = [t for t in _recent.get(key, []) if now - t < WINDOW_SECONDS]
+            if len(events) >= MAX_REQUESTS_PER_WINDOW:
+                _recent[key] = events
+                return True
+            events.append(now)
             _recent[key] = events
-            return True
-        events.append(now)
-        _recent[key] = events
-        return False
+            return False
 
     def do_GET(self) -> None:
         if self.path == "/health":
@@ -162,11 +167,31 @@ class Handler(BaseHTTPRequestHandler):
             if length <= 0 or length > MAX_BODY:
                 self.send_json(413, {"error": {"message": "Request body missing or too large"}})
                 return
+            if "application/json" not in self.headers.get("Content-Type", "").lower():
+                self.send_json(415, {"error": {"message": "Content-Type must be application/json"}})
+                return
             request = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(request, dict):
+                self.send_json(400, {"error": {"message": "Request body must be a JSON object"}})
+                return
             messages = request.get("messages")
             if not isinstance(messages, list) or not messages:
                 self.send_json(400, {"error": {"message": "A non-empty messages array is required"}})
                 return
+            if len(messages) > MAX_MESSAGES:
+                self.send_json(400, {"error": {"message": "Too many messages in request"}})
+                return
+            for message in messages:
+                if not isinstance(message, dict):
+                    self.send_json(400, {"error": {"message": "Each message must be a JSON object"}})
+                    return
+                if message.get("role") not in {"system", "user", "assistant"}:
+                    self.send_json(400, {"error": {"message": "Unsupported message role"}})
+                    return
+                content = message.get("content")
+                if not isinstance(content, str) or len(content) > MAX_MESSAGE_CHARS:
+                    self.send_json(400, {"error": {"message": "Message content must be text within the size limit"}})
+                    return
             candidates = load_providers()
             if not candidates:
                 self.send_json(503, {"error": {"message": "No verified free provider is configured"}})
@@ -189,6 +214,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as response:
                     data = json.loads(response.read().decode("utf-8"))
+                if not isinstance(data, dict):
+                    raise ValueError("Invalid provider response")
                 data["equai_routing"] = {
                     "selection": "automatic", "provider": candidate["provider"],
                     "model": candidate["model"], "pricing_class": "free-configured",

@@ -44,17 +44,18 @@ Il server continua ad ascoltare soltanto su loopback: quindi un telefono fisico 
 
 ## Avvio rapido Groq su Windows
 
-È disponibile uno script che prepara una configurazione locale di prova senza salvare la chiave API:
+Per la procedura aggiornata usare:
 
 ```powershell
 py gateway/start_groq_windows.py
 ```
 
-Lo script chiede la chiave con input nascosto, verifica le credenziali tramite l'endpoint ufficiale `/models` (senza inviare un prompt) e controlla che `openai/gpt-oss-20b` sia disponibile per l'account. Poi crea un token temporaneo per il Gateway e avvia il server su `127.0.0.1:8787`. Nella chat desktop seleziona `gateway`: l'URL passa automaticamente a `http://127.0.0.1:8787`; incolla il token mostrato dal terminale. La chiave Groq resta nell'ambiente del processo e non viene scritta nel repository o su disco. Chiudendo il server, la configurazione temporanea termina.
+Lo script legge la lista dei modelli visibili alla chiave, chiede l'ID esatto e richiede una conferma manuale dopo aver verificato nel pannello Groq il piano Free e le condizioni del modello. La verifica `/models` non certifica prezzi o quote e non blocca tecnicamente eventuali addebiti. La chiave resta nell'ambiente del processo e non viene salvata su disco dal helper.
 
-La configurazione iniziale usa `openai/gpt-oss-20b`, che compare nella documentazione Groq con limiti per il piano Free. La documentazione riporta limiti base Free per questo modello (10 richieste/minuto, 100/giorno, 8.000 token/minuto e 200.000/giorno), ma i limiti effettivi dell'organizzazione vanno controllati nel pannello Groq e possono cambiare. Il modello ha anche prezzi pubblicati per i piani a consumo: il flag `free: true` è una dichiarazione di ammissibilità al percorso Free, non un blocco tecnico della fatturazione. Per questo test verifica che l'account sia sul piano Free e non attivare il piano Developer o un metodo di pagamento. Se hai già attivato un piano a pagamento, fermati prima di inviare richieste.
+**Prima di inviare prompt**, controllare piano, limiti e condizioni correnti. Per tutti i dettagli e i limiti di sicurezza leggere [la guida Groq per EquaAI](../docs/groq-cloud-setup.md).
 
-**Nota:** questo avvio serve per il test dal client desktop sullo stesso PC. Non rende il Gateway raggiungibile dal telefono: il server è volutamente limitato a loopback. Per Android servirà un servizio HTTPS distribuito e messo in sicurezza.
+Il Gateway resta limitato a `127.0.0.1:8787`: non esporlo su Internet o sulla rete Wi-Fi. Questo test è per il client desktop sullo stesso PC; non rende il Gateway raggiungibile dal telefono.
+
 
 
 ## Model Manager — base di selezione (in sviluppo)

@@ -5,13 +5,17 @@ on:
     branches:
       - work/technology-manager-foundation
       - preview/minimal-ui
+      - feat/groq-cloud-bootstrap-preview
   pull_request:
     paths:
       - "mobile/**"
       - "gateway/**"
       - "docs/technology-catalog.json"
+      - "docs/groq-cloud-setup.md"
+      - "docs/hybrid-chat-architecture.md"
       - "scripts/smoke_check.py"
       - ".github/workflows/validate-equai-preview.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read

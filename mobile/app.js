@@ -44,6 +44,21 @@
   const conversation = [];
   const requestTimeoutMs = 30000;
 
+  function normalizeEndpoint(value, label) {
+    if (!value) return "";
+    let url;
+    try { url = new URL(value); } catch { throw new Error(label + ": indirizzo non valido."); }
+    if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+      throw new Error(label + ": usa un URL HTTP(S) senza credenziali, query o frammenti.");
+    }
+    const host = url.hostname.toLowerCase();
+    const loopback = host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+    if (url.protocol === "http:" && !loopback) {
+      throw new Error(label + ": HTTP è consentito solo su localhost; per indirizzi remoti usa HTTPS.");
+    }
+    return url.origin + url.pathname.replace(/\\/+$/, "");
+  }
+
   function addMessage(role, text, meta = "") {
     const item = document.createElement("article");
     item.className = "chat-message " + role;
@@ -63,8 +78,14 @@
 
   sendButton.addEventListener("click", async () => {
     const text = chatInput.value.trim();
-    const localBase = (document.getElementById("ollamaUrl")?.value || "").trim().replace(/\/+$/, "");
-    const base = document.getElementById("gatewayUrl").value.trim().replace(/\/+$/, "");
+    let localBase = "", base = "";
+    try {
+      localBase = normalizeEndpoint((document.getElementById("ollamaUrl")?.value || "").trim(), "Ollama");
+      base = normalizeEndpoint(document.getElementById("gatewayUrl").value.trim(), "Gateway");
+    } catch (error) {
+      chatStatus.textContent = error.message;
+      return;
+    }
     const token = document.getElementById("gatewayToken").value.trim();
     const cloudConsent = document.getElementById("cloudConsent").checked;
     const localFirst = document.getElementById("localFirst")?.checked !== false;

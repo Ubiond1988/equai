@@ -72,6 +72,7 @@ function createHarness({
     window: {},
     fetch,
     AbortController,
+    URL,
     setTimeout: (callback) => {
       const timer = { callback, cleared: false };
       timers.push(timer);
@@ -274,3 +275,41 @@ test("keeps gateway tokens and provider keys out of Ollama requests, messages, a
   assert.equal(harness.ids.chatMessages.children.some((message) =>
     JSON.stringify(message.children).includes(token + providerKey)), false);
 });
+
+test("rejects remote HTTP endpoints before sending a request", async () => {
+  let calls = 0;
+  const harness = createHarness({
+    localUrl: "http://192.168.1.20:11434",
+    fetch: async () => { calls += 1; return okResponse("unexpected"); }
+  });
+  await harness.send();
+  assert.equal(calls, 0);
+  assert.match(harness.ids.chatStatus.textContent, /usa HTTPS/);
+});
+
+test("rejects Gateway URLs containing embedded credentials", async () => {
+  let calls = 0;
+  const harness = createHarness({
+    localUrl: "",
+    gatewayUrl: "https://user:password@gateway.private",
+    fetch: async () => { calls += 1; return okResponse("unexpected"); }
+  });
+  await harness.send();
+  assert.equal(calls, 0);
+  assert.match(harness.ids.chatStatus.textContent, /senza credenziali/);
+});
+
+test("malformed JSON from local endpoint triggers only an explicitly consented cloud fallback", async () => {
+  const calls = [];
+  const harness = createHarness({
+    fetch: async (url) => {
+      calls.push(url);
+      if (url.startsWith("https://ollama.private")) return { ok: true, json: async () => { throw new SyntaxError("bad json"); } };
+      return okResponse("cloud ok");
+    }
+  });
+  await harness.send();
+  assert.equal(calls.length, 2);
+  assert.equal(harness.ids.chatStatus.textContent, "Risposta ricevuta tramite Gateway cloud.");
+});
+

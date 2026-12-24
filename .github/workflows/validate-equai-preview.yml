@@ -6,6 +6,7 @@ on:
       - work/technology-manager-foundation
       - preview/minimal-ui
       - feat/groq-cloud-bootstrap-preview
+      - fix/groq-bootstrap-hardening
   pull_request:
     paths:
       - "mobile/**"

@@ -24,6 +24,8 @@ SERVER = ROOT / "gateway" / "server.py"
 
 def fetch_groq_models(api_key: str) -> list[str]:
     """Return model IDs visible to this key; this does not reveal their prices."""
+    if not isinstance(api_key, str) or not api_key.strip():
+        raise SystemExit("Chiave Groq mancante. Verifica annullata.")
     request = urllib.request.Request(
         MODELS_URL,
         headers={"Authorization": "Bearer " + api_key,
@@ -39,7 +41,7 @@ def fetch_groq_models(api_key: str) -> list[str]:
                 "Groq non ha accettato la chiave (401/403). Verificala nel pannello Groq."
             ) from None
         raise SystemExit(f"Verifica Groq non riuscita (HTTP {exc.code}).") from None
-    except (urllib.error.URLError, TimeoutError, ValueError, UnicodeDecodeError):
+    except (OSError, TimeoutError, ValueError, UnicodeDecodeError):
         raise SystemExit(
             "Impossibile verificare Groq. Controlla la connessione e riprova."
         ) from None
@@ -48,7 +50,7 @@ def fetch_groq_models(api_key: str) -> list[str]:
         raise SystemExit("Groq ha restituito un elenco modelli in formato inatteso.")
 
     model_ids = sorted({
-        item["id"] for item in payload["data"]
+        item["id"].strip() for item in payload["data"]
         if isinstance(item, dict) and isinstance(item.get("id"), str)
         and item["id"].strip()
     })
@@ -59,12 +61,16 @@ def fetch_groq_models(api_key: str) -> list[str]:
 
 def build_provider_config(model_id: str, verified_on: str) -> str:
     """Build the gateway config after the operator's explicit Free-tier check."""
+    if not isinstance(model_id, str) or not model_id.strip():
+        raise ValueError("A non-empty model ID is required")
+    if not isinstance(verified_on, str) or not verified_on.strip():
+        raise ValueError("A verification date is required")
     return json.dumps([{
         "id": "groq",
         "base_url": "https://api.groq.com/openai/v1",
         "api_key_env": "EQUAAI_GROQ_API_KEY",
         "models": [{
-            "id": model_id,
+            "id": model_id.strip(),
             "free": True,
             "verified_on": verified_on,
         }],

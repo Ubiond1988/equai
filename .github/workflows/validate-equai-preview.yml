@@ -10,10 +10,12 @@ on:
   pull_request:
     paths:
       - "mobile/**"
+      - "avatar-lab/**"
       - "gateway/**"
       - "docs/technology-catalog.json"
       - "docs/groq-cloud-setup.md"
       - "docs/hybrid-chat-architecture.md"
+      - "docs/avatar-lab.md"
       - "scripts/smoke_check.py"
       - ".github/workflows/validate-equai-preview.yml"
   workflow_dispatch:
@@ -32,7 +34,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Validate mobile HTML assets and JSON
+      - name: Validate mobile and Avatar Lab HTML assets and JSON
         run: python scripts/smoke_check.py
       - name: Compile Python sources
         run: python -m compileall -q gateway scripts
@@ -40,6 +42,6 @@ jobs:
         run: python -m unittest discover -s gateway/tests -v
       - name: Check JavaScript syntax
         run: |
-          for file in mobile/*.js; do
+          for file in mobile/*.js avatar-lab/*.js; do
             node --check "$file"
           done

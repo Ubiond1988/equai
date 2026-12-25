@@ -32,10 +32,12 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Prepare site while preserving main
         run: |
-          mkdir -p site/mobile site/preview/mobile
+          mkdir -p site/mobile site/preview/mobile site/preview/integrations
           cp -R source-main/tester-kit/. site/
           cp -R source-main/mobile/. site/mobile/
           cp -R source-preview/mobile/. site/preview/mobile/
+          if [ -d source-preview/integrations ]; then cp -R source-preview/integrations/. site/preview/integrations/; fi
+          test -s site/preview/integrations/catalog.json
           cat > site/preview/index.html <<'EOF'
           <!doctype html>
           <html lang="it">

@@ -10,6 +10,7 @@ on:
   pull_request:
     paths:
       - "mobile/**"
+      - "integrations/**"
       - "gateway/**"
       - "cloudflare/**"
       - "docs/technology-catalog.json"

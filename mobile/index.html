@@ -17,6 +17,7 @@
     <div class="edge-controls">
       <button class="edge-button" id="openSettings" type="button" aria-label="Apri configurazioni" title="Configurazioni">⚙</button>
       <button class="edge-button" id="openDoctor" type="button" aria-label="Apri EquaAI Doctor" title="EquaAI Doctor">✚</button>
+      <button class="edge-button" id="openControlCenter" type="button" aria-label="Apri AI Control Center" title="AI Control Center">⌘</button>
       <button class="edge-button" id="textSize" type="button" aria-label="Aumenta dimensione del testo">A+</button>
     </div>
   </header>
@@ -68,6 +69,26 @@
     <button id="textSizeReset" class="secondary wide" type="button">Ripristina dimensione testo</button>
   </aside>
 
+
+  <aside class="drawer control-center" id="controlCenterDrawer" aria-label="AI Control Center" aria-hidden="true">
+    <div class="drawer-head"><div><p class="eyebrow">CENTRO DI CONTROLLO</p><h2>AI Control Center</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
+    <p class="note">Pannello iniziale: mostra le tecnologie candidate. Nessuna integrazione viene installata o attivata automaticamente.</p>
+    <div class="cc-overview" aria-label="Stato del Control Center"><div><strong id="ccIntegrationCount">—</strong><span>candidati catalogati</span></div><div><strong id="ccVerifiedCount">0</strong><span>integrazioni approvate</span></div><div><strong id="ccStatus">Locale</strong><span>modalità pannello</span></div></div>
+    <div class="cc-toolbar"><label for="ccSearch">Cerca tecnologia</label><input id="ccSearch" type="search" placeholder="Es. agenti, monitoraggio, modelli…"><label for="ccCategory">Categoria</label><select id="ccCategory"><option value="">Tutte le categorie</option></select></div>
+    <div id="ccCatalog" class="cc-catalog" aria-live="polite"><p class="note">Caricamento catalogo…</p></div>
+    <p id="ccMessage" class="status" role="status">Catalogo informativo. Prima di ogni adozione verificheremo licenza, sicurezza e compatibilità.</p>
+    <section class="cc-diagnostics" aria-labelledby="ccDiagnosticsTitle">
+      <div class="cc-diagnostics-head"><h3 id="ccDiagnosticsTitle">Diagnostica locale</h3><span class="cc-local-tag">Solo su questo dispositivo</span></div>
+      <p class="note">Controlla browser, connessione, servizio offline e catalogo. Non invia dati, non legge la chat e non modifica impostazioni o file.</p>
+      <button id="ccRunDiagnostics" class="secondary wide" type="button">Esegui controllo</button>
+      <p id="ccDiagnosticStatus" class="status" role="status" aria-live="polite">Controllo non ancora eseguito.</p>
+      <dl id="ccDiagnosticResults" class="cc-diagnostic-results"><div><dt>Dispositivo e browser</dt><dd>In attesa</dd></div><div><dt>Connessione</dt><dd>In attesa</dd></div><div><dt>Servizio offline</dt><dd>In attesa</dd></div><div><dt>Catalogo integrazioni</dt><dd>In attesa</dd></div><div><dt>Errori della pagina</dt><dd>In attesa</dd></div><div><dt>Ultimo controllo</dt><dd>Mai</dd></div></dl>
+      <p class="note">È una verifica del browser, non il monitoraggio dei server cloud o degli agenti. Gli errori vengono contati soltanto in questa pagina e non sono trasmessi.</p>
+    </section>
+    <button id="ccReload" class="secondary wide" type="button">Aggiorna catalogo</button>
+    <p class="note">Le tecnologie sono proposte da valutare, non certificazioni. Le licenze e le condizioni possono cambiare.</p>
+  </aside>
+
   <aside class="drawer" id="doctorDrawer" aria-label="EquaAI Doctor" aria-hidden="true">
     <div class="drawer-head"><div><p class="eyebrow">CONTROLLO E SUPPORTO</p><h2>EquaAI Doctor</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
     <p>Controlla le funzioni disponibili e ti spiega cosa richiede attenzione. Non modifica impostazioni o file senza conferma.</p>
@@ -87,15 +108,16 @@
   </details>
   <footer>EquaAI · Prototipo in evoluzione · Privacy e controllo nelle tue mani.</footer>
 
-  <script type="module" src="avatar-3d.js?v=avatar-fix-2"></script><script src="app.js" defer></script><script src="avatar.js" defer></script><script src="doctor.js" defer></script>
+  <script type="module" src="avatar-3d.js?v=avatar-fix-2"></script><script src="app.js" defer></script><script src="avatar.js" defer></script><script src="doctor.js" defer></script><script src="control-center.js" defer></script>
   <script>
     (() => {
-      const drawers = [document.getElementById('settingsDrawer'), document.getElementById('doctorDrawer')];
+      const drawers = [document.getElementById('settingsDrawer'), document.getElementById('doctorDrawer'), document.getElementById('controlCenterDrawer')];
       const backdrop = document.getElementById('drawerBackdrop');
       function closeDrawers(){drawers.forEach(d=>{d.classList.remove('open');d.setAttribute('aria-hidden','true')});backdrop.hidden=true}
       function openDrawer(which){closeDrawers();which.classList.add('open');which.setAttribute('aria-hidden','false');backdrop.hidden=false}
       document.getElementById('openSettings').addEventListener('click',()=>openDrawer(drawers[0]));
       document.getElementById('openDoctor').addEventListener('click',()=>openDrawer(drawers[1]));
+      document.getElementById('openControlCenter').addEventListener('click',()=>{openDrawer(drawers[2]);window.dispatchEvent(new Event('equai:control-center-open'))});
       document.querySelectorAll('[data-close-drawer]').forEach(b=>b.addEventListener('click',closeDrawers));
       backdrop.addEventListener('click',closeDrawers);
       document.getElementById('saveSettings').addEventListener('click',()=>{try{localStorage.setItem('equai.gatewayUrl',document.getElementById('gatewayUrl').value.trim());document.getElementById('chatStatus').textContent='Configurazione salvata su questo dispositivo.';closeDrawers()}catch(_){document.getElementById('chatStatus').textContent='Impossibile salvare la configurazione nel browser.'}});

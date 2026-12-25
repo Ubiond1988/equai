@@ -35,6 +35,9 @@ class GatewayTests(unittest.TestCase):
         with server._recent_lock:
             server._recent.clear()
 
+    def test_gateway_binding_is_loopback_only(self):
+        self.assertEqual(server.HOST, "127.0.0.1")
+
     def request(self, path, method="GET", body=None, headers=None):
         data = None if body is None else json.dumps(body).encode("utf-8")
         request = Request(self.base + path, data=data, headers=headers or {}, method=method)
@@ -100,6 +103,56 @@ class GatewayTests(unittest.TestCase):
         )
         self.assertEqual(status, 400)
         self.assertIn("role", json.loads(body)["error"]["message"].lower())
+
+    def test_provider_api_key_is_only_forwarded_upstream(self):
+        secret = "server-only-provider-key"
+        provider = {
+            "provider": "test-provider",
+            "model": "test-model",
+            "base_url": "https://provider.example",
+            "api_key": secret,
+            "verified_on": "2026-01-01",
+        }
+        upstream_request = {}
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self):
+                return json.dumps({
+                    "choices": [{"message": {"content": "test response"}}]
+                }).encode("utf-8")
+
+        def fake_urlopen(request, timeout):
+            upstream_request["request"] = request
+            upstream_request["timeout"] = timeout
+            return FakeResponse()
+
+        with patch.object(server, "load_providers", return_value=[provider]):
+            listing_status, _, listing_body = self.request("/v1/providers")
+            with patch("gateway.server.urllib.request.urlopen", side_effect=fake_urlopen):
+                chat_status, _, chat_body = self.request(
+                    "/v1/chat/completions", "POST",
+                    {"messages": [{"role": "user", "content": "hello"}]},
+                    {"Authorization": "Bearer test-token", "Content-Type": "application/json"},
+                )
+
+        self.assertEqual(listing_status, 200)
+        self.assertNotIn(secret, listing_body.decode("utf-8"))
+        self.assertEqual(chat_status, 200)
+        self.assertNotIn(secret, chat_body.decode("utf-8"))
+        self.assertEqual(
+            upstream_request["request"].get_header("Authorization"),
+            "Bearer " + secret,
+        )
+        self.assertNotIn(
+            secret,
+            upstream_request["request"].data.decode("utf-8"),
+        )
 
 
 if __name__ == "__main__":

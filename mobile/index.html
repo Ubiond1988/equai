@@ -77,6 +77,14 @@
     <div class="cc-toolbar"><label for="ccSearch">Cerca tecnologia</label><input id="ccSearch" type="search" placeholder="Es. agenti, monitoraggio, modelli…"><label for="ccCategory">Categoria</label><select id="ccCategory"><option value="">Tutte le categorie</option></select></div>
     <div id="ccCatalog" class="cc-catalog" aria-live="polite"><p class="note">Caricamento catalogo…</p></div>
     <p id="ccMessage" class="status" role="status">Catalogo informativo. Prima di ogni adozione verificheremo licenza, sicurezza e compatibilità.</p>
+    <section class="cc-diagnostics" aria-labelledby="ccDiagnosticsTitle">
+      <div class="cc-diagnostics-head"><h3 id="ccDiagnosticsTitle">Diagnostica locale</h3><span class="cc-local-tag">Solo su questo dispositivo</span></div>
+      <p class="note">Controlla browser, connessione, servizio offline e catalogo. Non invia dati, non legge la chat e non modifica impostazioni o file.</p>
+      <button id="ccRunDiagnostics" class="secondary wide" type="button">Esegui controllo</button>
+      <p id="ccDiagnosticStatus" class="status" role="status" aria-live="polite">Controllo non ancora eseguito.</p>
+      <dl id="ccDiagnosticResults" class="cc-diagnostic-results"><div><dt>Dispositivo e browser</dt><dd>In attesa</dd></div><div><dt>Connessione</dt><dd>In attesa</dd></div><div><dt>Servizio offline</dt><dd>In attesa</dd></div><div><dt>Catalogo integrazioni</dt><dd>In attesa</dd></div><div><dt>Errori della pagina</dt><dd>In attesa</dd></div><div><dt>Ultimo controllo</dt><dd>Mai</dd></div></dl>
+      <p class="note">È una verifica del browser, non il monitoraggio dei server cloud o degli agenti. Gli errori vengono contati soltanto in questa pagina e non sono trasmessi.</p>
+    </section>
     <button id="ccReload" class="secondary wide" type="button">Aggiorna catalogo</button>
     <p class="note">Le tecnologie sono proposte da valutare, non certificazioni. Le licenze e le condizioni possono cambiare.</p>
   </aside>

@@ -105,7 +105,9 @@
     const ua = navigator.userAgent || "";
     const browser = /Edg\//.test(ua) ? "Microsoft Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome o browser Chromium" : /Safari\//.test(ua) ? "Safari" : "Browser non identificato";
     const platform = navigator.userAgentData?.platform || navigator.platform || "non rilevata";
-    rows.push(resultRow("Dispositivo e browser", browser + " · " + platform + " · " + (navigator.language || "lingua non rilevata"), "ok"));
+    const viewport = window.screen ? window.screen.width + "×" + window.screen.height : "dimensioni non rilevate";
+    const secure = window.isSecureContext ? "contesto sicuro" : "contesto non sicuro";
+    rows.push(resultRow("Dispositivo e browser", browser + " · " + platform + " · " + (navigator.language || "lingua non rilevata") + " · schermo " + viewport + " · " + secure, window.isSecureContext ? "ok" : "warn"));
     const online = navigator.onLine;
     rows.push(resultRow("Connessione", online ? "Browser segnala online" : "Browser segnala offline", online ? "ok" : "warn"));
     let swText = "Non supportato";

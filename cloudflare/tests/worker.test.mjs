@@ -25,3 +25,27 @@ test("chat endpoint requires gateway token", async () => {
   }), { EQUAAI_GATEWAY_TOKEN: "private-token", GROQ_API_KEY: "test", GROQ_MODEL: "test-model" });
   assert.equal(response.status, 401);
 });
+
+test("rejects oversized streamed body when Content-Length is absent", async () => {
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(256_001));
+      controller.close();
+    }
+  });
+  const response = await worker.fetch(new Request("https://gateway.example/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer private-token",
+      "CF-Connecting-IP": "198.51.100.42"
+    },
+    body,
+    duplex: "half"
+  }), {
+    EQUAAI_GATEWAY_TOKEN: "private-token",
+    GROQ_API_KEY: "test",
+    GROQ_MODEL: "test-model"
+  });
+  assert.equal(response.status, 413);
+});

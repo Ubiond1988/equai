@@ -3,22 +3,27 @@ const MAX_MESSAGES = 30;
 const MAX_MESSAGE_CHARS = 8_000;
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 12;
+// Best-effort preview limiter only: isolate-local and not suitable for public multi-user launch.
 const requests = new Map();
 
-function json(data, status = 200, origin = "") {
+function corsHeaders(origin = "") {
   const headers = {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
-    "referrer-policy": "no-referrer"
+    "referrer-policy": "no-referrer",
+    "vary": "Origin"
   };
   if (origin === "https://ubiond1988.github.io") {
     headers["access-control-allow-origin"] = origin;
-    headers["vary"] = "Origin";
     headers["access-control-allow-headers"] = "Authorization, Content-Type";
     headers["access-control-allow-methods"] = "GET, POST, OPTIONS";
   }
-  return new Response(JSON.stringify(data), { status, headers });
+  return headers;
+}
+
+function json(data, status = 200, origin = "") {
+  return new Response(JSON.stringify(data), { status, headers: corsHeaders(origin) });
 }
 
 function allowedOrigin(origin) {
@@ -82,15 +87,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
-    if (!allowedOrigin(origin)) return json({ error: { message: "Origin not allowed" } }, 403);
+    if (!allowedOrigin(origin)) {
+      // Deliberately do not grant CORS access to an untrusted origin.
+      return json({ error: { message: "Origin not allowed" } }, 403);
+    }
 
     if (request.method === "OPTIONS") {
       if (!origin) return new Response(null, { status: 204 });
       return new Response(null, { status: 204, headers: {
-        "access-control-allow-origin": origin,
-        "vary": "Origin",
-        "access-control-allow-headers": "Authorization, Content-Type",
-        "access-control-allow-methods": "GET, POST, OPTIONS",
+        ...corsHeaders(origin),
         "access-control-max-age": "600"
       }});
     }
@@ -110,13 +115,16 @@ export default {
       return json({ error: { message: "Not found" } }, 404, origin);
     }
 
+    // Apply the IP limit before checking credentials so failed token guesses are limited too.
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    if (rateLimited(clientIp)) {
+      return json({ error: { message: "Temporary rate limit reached. Retry in one minute." } }, 429, origin);
+    }
+
     const expected = env.EQUAAI_GATEWAY_TOKEN;
     const authorization = request.headers.get("Authorization") || "";
     if (!expected || authorization !== "Bearer " + expected) {
       return json({ error: { message: "Gateway token missing or invalid" } }, 401, origin);
-    }
-    if (rateLimited(request.headers.get("CF-Connecting-IP") || "unknown")) {
-      return json({ error: { message: "Temporary rate limit reached. Retry in one minute." } }, 429, origin);
     }
     if (!env.GROQ_API_KEY || !env.GROQ_MODEL) {
       return json({ error: { message: "No AI provider is configured yet." } }, 503, origin);
@@ -139,6 +147,7 @@ export default {
       return json({ error: { message: "Messages are missing or exceed the allowed limits" } }, 400, origin);
     }
 
+    const wantsStream = payload.stream === true;
     try {
       const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
@@ -149,14 +158,24 @@ export default {
         body: JSON.stringify({
           model: env.GROQ_MODEL,
           messages: payload.messages,
-          stream: false,
+          stream: wantsStream,
           max_tokens: 1200
         })
       });
-      const data = await upstream.json();
       if (!upstream.ok) {
         return json({ error: { message: "Il provider AI non è disponibile o ha raggiunto il limite gratuito." } }, 502, origin);
       }
+
+      if (wantsStream) {
+        // Forward the provider's SSE stream without buffering it into JSON.
+        const headers = corsHeaders(origin);
+        headers["content-type"] = upstream.headers.get("content-type") || "text/event-stream; charset=utf-8";
+        headers["cache-control"] = "no-cache, no-transform";
+        headers["x-accel-buffering"] = "no";
+        return new Response(upstream.body, { status: upstream.status, headers });
+      }
+
+      const data = await upstream.json();
       if (!data || !Array.isArray(data.choices) || !data.choices[0]?.message?.content) {
         return json({ error: { message: "Risposta del provider non valida" } }, 502, origin);
       }

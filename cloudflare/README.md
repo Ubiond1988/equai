@@ -2,6 +2,15 @@
 
 This Worker is an initial, private-preview adapter for the mobile client. It is not yet a public multi-user service.
 
+## Cloudflare Builds configuration
+For the separate Worker named `equai-mobile-gateway`, connect this repository and use:
+- Production branch: `feat/cloudflare-mobile-gateway`
+- Root directory: `cloudflare`
+- Build command: empty (no build step required)
+- Deploy command: `npx wrangler deploy`
+
+Do not use `main` for this Worker: that branch does not contain this directory. Do not change the separate frontend Worker `equai` configuration. This Gateway must remain a separate Worker.
+
 ## Routes
 - `GET /health`: health response without secrets.
 - `GET /v1/providers`: reports whether the configured provider is ready.
@@ -12,7 +21,7 @@ Set these in **Workers & Pages → equai-mobile-gateway → Settings → Variabl
 - `EQUAAI_GATEWAY_TOKEN`: a long, random access token.
 - `GROQ_API_KEY`: Groq API key.
 
-The Groq model is configured in `wrangler.toml` as `GROQ_MODEL`. Verify that the selected model is available to the account before enabling chat; free model availability and quotas can change.
+The Groq model is configured in the Worker environment as `GROQ_MODEL`. Verify that the selected model is available to the account before enabling chat; free model availability and quotas can change.
 
 ## Free-only safeguards
 - This configuration does not add paid bindings or paid products.
@@ -26,12 +35,7 @@ The Groq model is configured in `wrangler.toml` as `GROQ_MODEL`. Verify that the
 ## Important limitations before public release
 This is a single-owner/private-preview bridge, not the final anonymous public Gateway. Before opening it to everyone, add durable abuse controls, anonymous session issuance, stronger quotas, provider failover, privacy review, and automated security tests. Do not put the Gateway token in source code or a public page. Do not share it in chat.
 
-## Deploy using the Cloudflare dashboard
-1. Create a Worker named `equai-mobile-gateway` on the Free plan.
-2. Use the dashboard editor to paste `worker.js` from this folder, or deploy this folder with Wrangler from a trusted development environment.
-3. Add the two encrypted secrets listed above.
-4. Confirm the plan remains Free and no paid add-ons are enabled.
-5. Test `/health` and `/v1/providers` before connecting the mobile client.
-6. Keep the Worker private-preview until authentication and abuse controls are improved.
+## Deployment and verification
+After a successful Cloudflare deployment, test `/health` and `/v1/providers` before connecting the mobile client. Keep the Worker private-preview until authentication and abuse controls are improved.
 
-No Worker is deployed by this repository change. Deployment requires an explicit action in the user's Cloudflare account.
+No secrets are stored in this repository. No paid services are enabled by this change.

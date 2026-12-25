@@ -12,7 +12,7 @@ Set these in **Workers & Pages → equai-mobile-gateway → Settings → Variabl
 - `EQUAAI_GATEWAY_TOKEN`: a long, random access token.
 - `GROQ_API_KEY`: Groq API key.
 
-The Groq model is configured in `wrangler.toml` as `GROQ_MODEL`. Verify that the selected model is available to the account before enabling chat; free model availability and quotas can change.
+Set `GROQ_MODEL` as a non-secret Worker variable in the Cloudflare dashboard (or in a local, uncommitted development vars file). Do not commit provider credentials. Verify that the selected model is available to the account before enabling chat; free model availability and quotas can change.
 
 ## Free-only safeguards
 - This configuration does not add paid bindings or paid products.

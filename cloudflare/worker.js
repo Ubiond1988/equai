@@ -49,6 +49,35 @@ function validMessages(messages) {
       typeof item.content === "string" && item.content.length <= MAX_MESSAGE_CHARS);
 }
 
+// Enforce the body limit while reading, even if Content-Length is absent or false.
+async function readJsonLimited(request) {
+  if (!request.body) throw new Error("invalid_json");
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new Error("too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -93,15 +122,20 @@ export default {
       return json({ error: { message: "No AI provider is configured yet." } }, 503, origin);
     }
 
-    const length = Number(request.headers.get("Content-Length") || 0);
-    if (length > MAX_BODY_BYTES) return json({ error: { message: "Request too large" } }, 413, origin);
+    const lengthHeader = request.headers.get("Content-Length");
+    if (lengthHeader !== null && Number(lengthHeader) > MAX_BODY_BYTES) {
+      return json({ error: { message: "Request too large" } }, 413, origin);
+    }
     let payload;
     try {
-      payload = await request.json();
-    } catch {
+      payload = await readJsonLimited(request);
+    } catch (error) {
+      if (error?.message === "too_large") {
+        return json({ error: { message: "Request too large" } }, 413, origin);
+      }
       return json({ error: { message: "Invalid JSON" } }, 400, origin);
     }
-    if (!validMessages(payload.messages)) {
+    if (!validMessages(payload?.messages)) {
       return json({ error: { message: "Messages are missing or exceed the allowed limits" } }, 400, origin);
     }
 

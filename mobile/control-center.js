@@ -1,4 +1,5 @@
 (() => {
+  "use strict";
   const catalogUrl = "../integrations/catalog.json";
   const list = document.getElementById("ccCatalog");
   const search = document.getElementById("ccSearch");
@@ -6,8 +7,16 @@
   const count = document.getElementById("ccIntegrationCount");
   const verified = document.getElementById("ccVerifiedCount");
   const message = document.getElementById("ccMessage");
+  const diagnosticButton = document.getElementById("ccRunDiagnostics");
+  const diagnosticStatus = document.getElementById("ccDiagnosticStatus");
+  const diagnosticResults = document.getElementById("ccDiagnosticResults");
   if (!list || !search || !category) return;
   let entries = [];
+  let pageErrorCount = 0;
+
+  // Conteggio locale: non memorizza messaggi, stack, URL o contenuti delle eccezioni.
+  window.addEventListener("error", () => { pageErrorCount += 1; });
+  window.addEventListener("unhandledrejection", () => { pageErrorCount += 1; });
 
   function render() {
     const term = search.value.trim().toLowerCase();
@@ -76,9 +85,67 @@
     }
   }
 
+  function resultRow(label, value, state) {
+    const row = document.createElement("div");
+    const term = document.createElement("dt");
+    const detail = document.createElement("dd");
+    term.textContent = label;
+    detail.textContent = value;
+    if (state) detail.dataset.state = state;
+    row.append(term, detail);
+    return row;
+  }
+
+  async function runDiagnostics() {
+    if (!diagnosticButton || !diagnosticResults || !diagnosticStatus) return;
+    diagnosticButton.disabled = true;
+    diagnosticButton.textContent = "Controllo in corso…";
+    diagnosticStatus.textContent = "Verifica delle funzioni disponibili nel browser…";
+    const rows = [];
+    const ua = navigator.userAgent || "";
+    const browser = /Edg\//.test(ua) ? "Microsoft Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome o browser Chromium" : /Safari\//.test(ua) ? "Safari" : "Browser non identificato";
+    const platform = navigator.userAgentData?.platform || navigator.platform || "non rilevata";
+    rows.push(resultRow("Dispositivo e browser", browser + " · " + platform + " · " + (navigator.language || "lingua non rilevata"), "ok"));
+    const online = navigator.onLine;
+    rows.push(resultRow("Connessione", online ? "Browser segnala online" : "Browser segnala offline", online ? "ok" : "warn"));
+    let swText = "Non supportato";
+    let swState = "warn";
+    if ("serviceWorker" in navigator) {
+      try {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        swText = registrations.length ? registrations.length + " registrazione/i trovata/e" : "Nessuna registrazione attiva";
+        swState = registrations.length ? "ok" : "warn";
+      } catch (_) {
+        swText = "Stato non leggibile (permessi o browser)";
+      }
+    }
+    rows.push(resultRow("Servizio offline", swText, swState));
+    let catalogText = "Non verificato";
+    let catalogState = "warn";
+    try {
+      const response = await fetch(catalogUrl, { cache: "no-store", headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json();
+      if (!data || !Array.isArray(data.integrations)) throw new Error("Formato non valido");
+      catalogText = "Disponibile · " + data.integrations.length + " voci";
+      catalogState = "ok";
+    } catch (_) {
+      catalogText = "Non raggiungibile o formato non valido";
+    }
+    rows.push(resultRow("Catalogo integrazioni", catalogText, catalogState));
+    rows.push(resultRow("Errori della pagina", String(pageErrorCount) + " evento/i rilevati da quando la pagina è aperta", pageErrorCount ? "warn" : "ok"));
+    rows.push(resultRow("Ultimo controllo", new Date().toLocaleString(), "ok"));
+    diagnosticResults.replaceChildren(...rows);
+    const warnings = rows.filter(row => row.querySelector("dd")?.dataset.state === "warn").length;
+    diagnosticStatus.textContent = warnings ? "Controllo terminato: " + warnings + " elemento/i da verificare. Leggi i dettagli qui sopra." : "Controllo terminato: nessun problema rilevato nei test locali eseguiti.";
+    diagnosticButton.disabled = false;
+    diagnosticButton.textContent = "Esegui di nuovo";
+  }
+
   search.addEventListener("input", render);
   category.addEventListener("change", render);
   document.getElementById("ccReload")?.addEventListener("click", load);
+  diagnosticButton?.addEventListener("click", runDiagnostics);
   window.addEventListener("equai:control-center-open", () => { if (!entries.length) load(); });
   load();
 })();

@@ -12,6 +12,7 @@ on:
       - "mobile/**"
       - "gateway/**"
       - "docs/technology-catalog.json"
+      - "docs/hybrid-chat-architecture.md"
       - "docs/groq-cloud-setup.md"
       - "docs/hybrid-chat-architecture.md"
       - "scripts/smoke_check.py"
@@ -43,3 +44,5 @@ jobs:
           for file in mobile/*.js; do
             node --check "$file"
           done
+      - name: Test hybrid chat routing and privacy
+        run: node --test mobile/tests/*.test.js

@@ -91,6 +91,10 @@
     const localFirst = document.getElementById("localFirst")?.checked !== false;
     const localModel = (document.getElementById("ollamaModel")?.value || "qwen2.5:1.5b").trim();
     if (!text || sendButton.disabled) return;
+    if (text.length > 8000) {
+      chatStatus.textContent = "Messaggio troppo lungo: massimo 8.000 caratteri. Dividilo in più messaggi.";
+      return;
+    }
     if (!localBase && !base) {
       chatStatus.textContent = "Configura Ollama locale oppure il Gateway cloud.";
       return;
@@ -104,6 +108,7 @@
       return;
     }
     conversation.push({ role: "user", content: text });
+    if (conversation.length > 30) conversation.splice(0, conversation.length - 30);
     addMessage("user", text);
     chatInput.value = "";
     sendButton.disabled = true;

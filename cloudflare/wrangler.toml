@@ -1,0 +1,8 @@
+name = "equai-mobile-gateway"
+main = "worker.js"
+compatibility_date = "2026-12-25"
+
+# No paid bindings, databases, storage, or billing add-ons are configured here.
+# Configure GROQ_API_KEY and EQUAAI_GATEWAY_TOKEN as encrypted Worker secrets.
+[vars]
+GROQ_MODEL = "llama-3.3-70b-versatile"

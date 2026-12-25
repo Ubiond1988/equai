@@ -61,7 +61,7 @@
     <label for="ollamaUrl">Endpoint Ollama (facoltativo)</label><input id="ollamaUrl" type="url" placeholder="http://127.0.0.1:11434" autocomplete="url" spellcheck="false">
     <label for="ollamaModel">Modello installato in Ollama</label><input id="ollamaModel" type="text" value="qwen2.5:1.5b" autocomplete="off" spellcheck="false">
     <label class="consent"><input id="localFirst" type="checkbox" checked> Preferisci Ollama locale; usa il cloud solo se non disponibile.</label>
-    <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="http://127.0.0.1:8787" autocomplete="url" spellcheck="false">
+    <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="" placeholder="https://nome-worker.nome-account.workers.dev" autocomplete="url" spellcheck="false">
     <label for="gatewayToken">Token di accesso</label><input id="gatewayToken" type="password" autocomplete="off" placeholder="Token Gateway">
     <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud.</label>
     <p class="note">Non inserire qui le chiavi API dei provider. Per collegamenti remoti usa esclusivamente HTTPS privato e autenticato. Non esporre Ollama (11434) o il Gateway pubblicamente. Su POCO, 127.0.0.1 indica il telefono, non il PC. Il cloud viene usato soltanto con consenso esplicito.</p>

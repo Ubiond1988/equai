@@ -1,0 +1,140 @@
+const MAX_BODY_BYTES = 256_000;
+const MAX_MESSAGES = 30;
+const MAX_MESSAGE_CHARS = 8_000;
+const WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_WINDOW = 12;
+const requests = new Map();
+
+function json(data, status = 200, origin = "") {
+  const headers = {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer"
+  };
+  if (origin === "https://ubiond1988.github.io") {
+    headers["access-control-allow-origin"] = origin;
+    headers["vary"] = "Origin";
+    headers["access-control-allow-headers"] = "Authorization, Content-Type";
+    headers["access-control-allow-methods"] = "GET, POST, OPTIONS";
+  }
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+function allowedOrigin(origin) {
+  return !origin || origin === "https://ubiond1988.github.io";
+}
+
+function rateLimited(ip) {
+  const now = Date.now();
+  const recent = (requests.get(ip) || []).filter((time) => now - time < WINDOW_MS);
+  if (recent.length >= MAX_REQUESTS_PER_WINDOW) {
+    requests.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  requests.set(ip, recent);
+  if (requests.size > 2000) {
+    for (const [key, values] of requests) {
+      if (!values.length || now - values[values.length - 1] >= WINDOW_MS) requests.delete(key);
+    }
+  }
+  return false;
+}
+
+function validMessages(messages) {
+  return Array.isArray(messages) && messages.length > 0 && messages.length <= MAX_MESSAGES &&
+    messages.every((item) => item && typeof item === "object" &&
+      ["system", "user", "assistant"].includes(item.role) &&
+      typeof item.content === "string" && item.content.length <= MAX_MESSAGE_CHARS);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get("Origin") || "";
+    if (!allowedOrigin(origin)) return json({ error: { message: "Origin not allowed" } }, 403);
+
+    if (request.method === "OPTIONS") {
+      if (!origin) return new Response(null, { status: 204 });
+      return new Response(null, { status: 204, headers: {
+        "access-control-allow-origin": origin,
+        "vary": "Origin",
+        "access-control-allow-headers": "Authorization, Content-Type",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-max-age": "600"
+      }});
+    }
+
+    if (request.method === "GET" && url.pathname === "/health") {
+      return json({ ok: true, service: "EquaAI Gateway", mode: "private-preview" }, 200, origin);
+    }
+    if (request.method === "GET" && url.pathname === "/v1/providers") {
+      const ready = Boolean(env.GROQ_API_KEY && env.GROQ_MODEL);
+      return json({
+        selection: "automatic",
+        providers: ready ? [{ provider: "groq", model: env.GROQ_MODEL, pricing_class: "free-tier-configured" }] : [],
+        ready
+      }, 200, origin);
+    }
+    if (request.method !== "POST" || url.pathname !== "/v1/chat/completions") {
+      return json({ error: { message: "Not found" } }, 404, origin);
+    }
+
+    const expected = env.EQUAAI_GATEWAY_TOKEN;
+    const authorization = request.headers.get("Authorization") || "";
+    if (!expected || authorization !== "Bearer " + expected) {
+      return json({ error: { message: "Gateway token missing or invalid" } }, 401, origin);
+    }
+    if (rateLimited(request.headers.get("CF-Connecting-IP") || "unknown")) {
+      return json({ error: { message: "Temporary rate limit reached. Retry in one minute." } }, 429, origin);
+    }
+    if (!env.GROQ_API_KEY || !env.GROQ_MODEL) {
+      return json({ error: { message: "No AI provider is configured yet." } }, 503, origin);
+    }
+
+    const length = Number(request.headers.get("Content-Length") || 0);
+    if (length > MAX_BODY_BYTES) return json({ error: { message: "Request too large" } }, 413, origin);
+    let payload;
+    try {
+      payload = await request.json();
+    } catch {
+      return json({ error: { message: "Invalid JSON" } }, 400, origin);
+    }
+    if (!validMessages(payload.messages)) {
+      return json({ error: { message: "Messages are missing or exceed the allowed limits" } }, 400, origin);
+    }
+
+    try {
+      const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "authorization": "Bearer " + env.GROQ_API_KEY
+        },
+        body: JSON.stringify({
+          model: env.GROQ_MODEL,
+          messages: payload.messages,
+          stream: false,
+          max_tokens: 1200
+        })
+      });
+      const data = await upstream.json();
+      if (!upstream.ok) {
+        return json({ error: { message: "Il provider AI non è disponibile o ha raggiunto il limite gratuito." } }, 502, origin);
+      }
+      if (!data || !Array.isArray(data.choices) || !data.choices[0]?.message?.content) {
+        return json({ error: { message: "Risposta del provider non valida" } }, 502, origin);
+      }
+      data.equai_routing = {
+        selection: "automatic",
+        provider: "groq",
+        model: env.GROQ_MODEL,
+        pricing_class: "free-tier-configured"
+      };
+      return json(data, 200, origin);
+    } catch {
+      return json({ error: { message: "Connessione al provider non riuscita" } }, 502, origin);
+    }
+  }
+};

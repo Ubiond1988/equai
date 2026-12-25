@@ -53,3 +53,17 @@ button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,a:
 .cc-card a{display:inline-block;margin-top:.35rem;color:var(--accent);font-size:.82rem}
 .cc-badge{flex:none;padding:.2rem .45rem;border:1px solid #806c36;border-radius:99px;color:#ffdc83;font-size:.68rem}
 @media(max-width:380px){.cc-overview{gap:.3rem}.cc-overview>div{padding:.5rem}.cc-overview span{font-size:.62rem}}
+
+/* Local-only Control Center diagnostics */
+.cc-diagnostics{margin:1rem 0;padding:.9rem;border:1px solid #39784d;border-radius:.85rem;background:#091a10}
+.cc-diagnostics-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.cc-diagnostics h3{margin:.1rem 0;font-size:1.05rem}
+.cc-local-tag{font-size:.68rem;color:#a9f3bc;border:1px solid #39784d;border-radius:99px;padding:.2rem .5rem}
+.cc-diagnostic-results{display:grid;gap:.4rem;margin:.7rem 0}
+.cc-diagnostic-results>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:.5rem;padding:.55rem;border-bottom:1px solid #245b39}
+.cc-diagnostic-results dt{font-size:.78rem;color:var(--muted)}
+.cc-diagnostic-results dd{margin:0;text-align:right;font-size:.78rem;overflow-wrap:anywhere}
+.cc-diagnostic-results dd[data-state="ok"]{color:#9beaab}
+.cc-diagnostic-results dd[data-state="warn"]{color:#ffdc83}
+#ccRunDiagnostics:disabled{opacity:.65;cursor:wait}
+@media(max-width:380px){.cc-diagnostic-results>div{grid-template-columns:1fr;gap:.15rem}.cc-diagnostic-results dd{text-align:left}}

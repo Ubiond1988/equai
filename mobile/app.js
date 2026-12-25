@@ -143,7 +143,7 @@
           const answer = data?.choices?.[0]?.message?.content;
           if (typeof answer !== "string" || !answer.trim()) throw new Error("Risposta vuota o non compatibile.");
           conversation.push({ role: "assistant", content: answer });
-          const route = data.equai_routing || {};
+          const route = data.equai_routing || data.equai || {};
           const meta = target.kind + (route.model ? " · " + route.model : "") +
             (route.pricing_class ? " · " + route.pricing_class : "");
           addMessage("assistant", answer, meta);

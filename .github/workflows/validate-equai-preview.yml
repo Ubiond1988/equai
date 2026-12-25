@@ -10,6 +10,7 @@ on:
   pull_request:
     paths:
       - "mobile/**"
+      - "integrations/**"
       - "gateway/**"
       - "docs/technology-catalog.json"
       - "docs/groq-cloud-setup.md"

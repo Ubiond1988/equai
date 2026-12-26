@@ -34,6 +34,18 @@ class MobileContractTests(unittest.TestCase):
         self.assertRegex(source, r"allow_remote\s*:\s*true")
         self.assertNotIn("127.0.0.1:8787", source)
 
+    def test_mobile_gateway_requires_https_and_rejects_unsafe_urls(self):
+        app_source = (MOBILE / "app.js").read_text(encoding="utf-8")
+        doctor_source = (MOBILE / "doctor.js").read_text(encoding="utf-8")
+        self.assertIn('url.protocol !== "https:"', app_source)
+        self.assertIn("url.username || url.password || url.search || url.hash", app_source)
+        self.assertIn("isMobileDevice", doctor_source)
+        self.assertIn("localhost e 127.0.0.1 indicano questo telefono", doctor_source)
+
+    def test_insecure_gateway_url_is_not_restored_from_storage(self):
+        self.assertIn("isSafeRemoteGateway", self.html)
+        self.assertIn("localStorage.removeItem('equai.gatewayUrl')", self.html)
+
     def test_html_loads_required_client_scripts(self):
         for name in ("app.js", "avatar.js", "avatar-3d.js", "doctor.js"):
             self.assertIn(name, self.html)

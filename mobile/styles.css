@@ -3,7 +3,7 @@
   color-scheme:dark;
   --bg:#050b08;--panel:#0b1711;--panel-2:#102219;--line:#24553a;
   --green:#42f58b;--green-soft:#b7ffd0;--text:#eef8f0;--muted:#a9c2b0;
-  --radius:22px;--topbar-height:104px;
+  --radius:22px;--topbar-height:124px;
   font-family:Inter,Roboto,"Segoe UI",system-ui,sans-serif;
   font-size:16px;line-height:1.45;
 }
@@ -128,7 +128,7 @@ footer{padding:14px 20px 24px;text-align:center;color:#789181;font-size:.8rem}
   .send-button{width:48px;height:48px;min-width:48px;min-height:48px}
 }
 @media(max-width:380px){
-  :root{--topbar-height:100px}
+  :root{--topbar-height:120px}
   .edge-controls{gap:10px}
   .edge-button{width:50px;height:50px;min-width:50px;min-height:50px}
   .experience{height:calc(100svh - var(--topbar-height));min-height:540px}

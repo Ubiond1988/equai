@@ -27,7 +27,7 @@ Set these under **Workers & Pages → equai-mobile-gateway → Settings → Vari
 - `EQUAAI_GATEWAY_TOKEN`: a long, random access token.
 - `GROQ_API_KEY`: Groq API key.
 
-`GROQ_MODEL` is optional. When it is absent, EquaAI uses `openai/gpt-oss-20b`. The only allowed chat models are `openai/gpt-oss-20b` and `openai/gpt-oss-120b`; a custom value outside this allowlist is rejected before any chat request is sent. This prevents accidental routing to models outside the project's current Free-first allowlist.
+`GROQ_MODEL` is optional. When it is absent, EquaAI uses `openai/gpt-oss-20b`. The only allowed chat models are `openai/gpt-oss-20b` and `openai/gpt-oss-120b`. If an old or unsupported model ID is still configured, the Worker ignores that value and falls back to `openai/gpt-oss-20b`; it never sends that unsupported model to Groq. A supported model that is not available to the account is reported as unavailable instead of silently switching.
 
 The model list is discovered from Groq at runtime; it is not copied from the repository. If the selected model is not returned for the key, the Gateway reports that it is unavailable instead of silently switching to a different model.
 

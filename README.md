@@ -14,9 +14,9 @@ EquaAI aims to make AI tools accessible across languages, devices and abilities.
 ## Current implementation status
 
 - **Windows desktop:** Python/Tkinter starter client in the repository root.
-- **Mobile:** responsive PWA prototype in `mobile/`; not yet a full AI chat client or native store application.
+- **Mobile:** responsive PWA prototype in `mobile/` with a basic chat client for a user-configured HTTPS Gateway, explicit cloud consent, session-only conversation history, a limited Braille preview and optional haptic feedback. A Capacitor workflow builds a debug APK; this is not yet a signed store release.
 - **Gateway prototype:** FastAPI service in `backend/` with local Ollama routing, an optional OpenAI-compatible remote adapter, basic task classification, health/model endpoints and routing tests.
-- **Not implemented yet:** desktop/PWA integration with the gateway, live provider catalogue/quotas, native mobile apps, distributed compute nodes, authentication and production deployment.
+- **Not implemented yet:** Windows desktop integration with the Gateway, direct local-network Ollama pairing from the mobile client, live provider catalogue/quotas, production user identity and quota management, distributed compute nodes, and production deployment.
 
 See [Gateway README](backend/README.md) and [Universal Gateway Architecture](docs/UNIVERSAL_AI_GATEWAY.md).
 

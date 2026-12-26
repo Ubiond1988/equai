@@ -2,12 +2,14 @@
 
 ## Current deliverable
 
-The `mobile/` directory is a responsive PWA prototype. It demonstrates the mobile information architecture, a limited Braille preview and optional haptic feedback. It is not yet a full AI chat client or a native Android/iOS application.
+The `mobile/` directory is a responsive PWA prototype with a basic authenticated chat client for a user-configured HTTPS Gateway, a limited Braille preview and optional haptic feedback. Chat transmission requires a Gateway URL, an access token and an explicit per-session cloud-consent choice. The URL may be stored locally; the token and consent are not persisted, and conversation history exists only in the active page session.
+
+The current client does not connect directly to an Ollama host over plain HTTP on a local network: secure local-network pairing and certificate management remain unimplemented. Use a protected HTTPS Gateway endpoint; do not expose Ollama or the development Gateway directly to the Internet. The Android package reuses this PWA inside a Capacitor WebView and is currently a debug build, not a separately implemented native client or signed production release.
 
 ## Target architecture
 
 - **Shared product layer:** conversation model, user preferences, accessibility settings and provider-neutral AI request format.
-- **PWA client:** responsive browser UI, installable where supported, static offline shell.
+- **PWA client:** responsive browser UI, installable where supported, static offline shell, and a basic authenticated HTTPS Gateway chat flow. The service worker caches only known static app-shell assets, not authenticated API responses.
 - **Native Android client:** platform-native accessibility, vibration/haptics, background and notification controls.
 - **Native iOS client:** VoiceOver, Dynamic Type, system haptics and supported Braille-display interoperability.
 - **Inference gateway:** optional self-hosted EquaAI gateway or user-selected provider. The gateway handles provider credentials server-side and exposes an authenticated, TLS-protected API.

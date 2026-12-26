@@ -43,6 +43,14 @@
   const sendButton = document.getElementById("sendChat");
   const conversation = [];
 
+  function trimConversation() {
+    // Keep at most 30 messages and always discard complete oldest turns.
+    while (conversation.length > 30) {
+      conversation.shift();
+      if (conversation[0]?.role === "assistant") conversation.shift();
+    }
+  }
+
   function safeGatewayUrl(value) {
     try {
       const url = new URL(value);
@@ -94,7 +102,7 @@
       return;
     }
     conversation.push({ role: "user", content: text });
-    if (conversation.length > 30) conversation.splice(0, conversation.length - 30);
+    trimConversation();
     addMessage("user", text);
     chatInput.value = "";
     sendButton.disabled = true;

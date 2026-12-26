@@ -2,11 +2,11 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#050b08">
   <meta name="description" content="EquaAI: parla con la tua intelligenza artificiale, in modo accessibile e inclusivo.">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=center-controls-1">
+  <link rel="stylesheet" href="styles.css?v=android-layout-3">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
   <title>EquaAI</title>
 </head>
@@ -15,8 +15,8 @@
   <header class="topbar">
     <a class="brand" href="#home" aria-label="EquaAI home"><span class="brand-mark">E</span><span><strong>EquaAI</strong><small>La tua intelligenza artificiale</small></span></a>
     <div class="edge-controls">
-      <button class="edge-button" id="openSettings" type="button" aria-label="Apri configurazioni" title="Configurazioni">⚙</button>
-      <button class="edge-button" id="openDoctor" type="button" aria-label="Apri EquaAI Doctor" title="EquaAI Doctor">✚</button>
+      <button class="edge-button" id="openSettings" type="button" aria-controls="settingsDrawer" aria-expanded="false" aria-label="Apri configurazioni" title="Configurazioni">⚙</button>
+      <button class="edge-button" id="openDoctor" type="button" aria-controls="doctorDrawer" aria-expanded="false" aria-label="Apri EquaAI Doctor" title="EquaAI Doctor">✚</button>
       <button class="edge-button" id="textSize" type="button" aria-label="Aumenta dimensione del testo">A+</button>
     </div>
   </header>
@@ -45,18 +45,18 @@
     </section>
   </main>
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
-  <aside class="drawer" id="settingsDrawer" aria-label="Configurazioni" aria-hidden="true">
-    <div class="drawer-head"><div><p class="eyebrow">PERSONALIZZA</p><h2>Configurazioni</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
+  <aside class="drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-label="Configurazioni" aria-hidden="true">
+    <div class="drawer-head"><div><p class="eyebrow">PERSONALIZZA</p><h2 id="settingsTitle">Configurazioni</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
     <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="" placeholder="https://indirizzo-del-tuo-gateway" autocomplete="url" spellcheck="false">
     <label for="gatewayToken">Token di accesso</label><input id="gatewayToken" type="password" autocomplete="off" placeholder="Token Gateway">
     <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud.</label>
-    <p class="note">Su Android, 127.0.0.1 indica il telefono, non il PC. Inserisci solo l’indirizzo HTTPS di un Gateway raggiungibile e protetto. Non esporre il prototipo locale su Internet.</p>
-    <button class="primary wide" id="saveSettings" type="button">Salva configurazione</button><hr>
+    <p class="note">Su Android, 127.0.0.1 indica il telefono, non il PC. Inserisci solo l’indirizzo HTTPS di un Gateway raggiungibile e protetto. Non esporre il prototipo locale su Internet. Per sicurezza, viene salvato soltanto l’indirizzo: token e consenso cloud restano temporanei e vanno reinseriti/riattivati nella sessione successiva.</p>
+    <button class="primary wide" id="saveSettings" type="button">Salva indirizzo Gateway</button><hr>
     <h3>Voce e visualizzazione</h3><p class="note">Microfono e sintesi vocale si attivano soltanto quando li scegli. Puoi usare EquaAI anche solo con testo.</p>
     <button id="textSizeReset" class="secondary wide" type="button">Ripristina dimensione testo</button>
   </aside>
-  <aside class="drawer" id="doctorDrawer" aria-label="EquaAI Doctor" aria-hidden="true">
-    <div class="drawer-head"><div><p class="eyebrow">CONTROLLO E SUPPORTO</p><h2>EquaAI Doctor</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
+  <aside class="drawer" id="doctorDrawer" role="dialog" aria-modal="true" aria-labelledby="doctorTitle" aria-label="EquaAI Doctor" aria-hidden="true">
+    <div class="drawer-head"><div><p class="eyebrow">CONTROLLO E SUPPORTO</p><h2 id="doctorTitle">EquaAI Doctor</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
     <p>Controlla le funzioni disponibili e ti spiega cosa richiede attenzione. Non modifica impostazioni o file senza conferma.</p>
     <div class="actions"><button id="runDoctor" class="primary" type="button">Esegui diagnosi</button><button id="doctorAi" class="secondary" type="button">Chiedi analisi IA</button></div>
     <div id="doctorResults" class="doctor-results" aria-live="polite"></div><p id="doctorStatus" class="status" role="status">Diagnosi locale pronta. L'analisi IA richiede Gateway configurato e consenso cloud.</p>
@@ -75,12 +75,45 @@
     (() => {
       const drawers = [document.getElementById('settingsDrawer'), document.getElementById('doctorDrawer')];
       const backdrop = document.getElementById('drawerBackdrop');
-      function closeDrawers(){drawers.forEach(d=>{d.classList.remove('open');d.setAttribute('aria-hidden','true')});backdrop.hidden=true}
-      function openDrawer(which){closeDrawers();which.classList.add('open');which.setAttribute('aria-hidden','false');backdrop.hidden=false}
-      document.getElementById('openSettings').addEventListener('click',()=>openDrawer(drawers[0]));
-      document.getElementById('openDoctor').addEventListener('click',()=>openDrawer(drawers[1]));
+      let activeDrawer=null;
+      let returnFocus=null;
+      function hideDrawers(restoreFocus=true){
+        drawers.forEach(d=>{d.classList.remove('open');d.setAttribute('aria-hidden','true');d.inert=true});
+        activeDrawer=null;
+        document.getElementById('openSettings').setAttribute('aria-expanded','false');
+        document.getElementById('openDoctor').setAttribute('aria-expanded','false');
+        backdrop.hidden=true;
+        const target=returnFocus;
+        returnFocus=null;
+        if(restoreFocus && target && target.isConnected) target.focus();
+      }
+      function closeDrawers(){hideDrawers(true)}
+      function openDrawer(which,trigger){
+        hideDrawers(false);
+        returnFocus=trigger || document.activeElement;
+        activeDrawer=which;
+        document.getElementById(which.id==='settingsDrawer'?'openSettings':'openDoctor').setAttribute('aria-expanded','true');
+        which.inert=false;
+        which.classList.add('open');
+        which.setAttribute('aria-hidden','false');
+        backdrop.hidden=false;
+        which.querySelector('[data-close-drawer]')?.focus();
+      }
+      drawers.forEach(d=>{d.inert=true});
+      document.getElementById('openSettings').addEventListener('click',event=>openDrawer(drawers[0],event.currentTarget));
+      document.getElementById('openDoctor').addEventListener('click',event=>openDrawer(drawers[1],event.currentTarget));
       document.querySelectorAll('[data-close-drawer]').forEach(b=>b.addEventListener('click',closeDrawers));
       backdrop.addEventListener('click',closeDrawers);
+      document.addEventListener('keydown',event=>{
+        if(!activeDrawer) return;
+        if(event.key==='Escape'){event.preventDefault();closeDrawers();return}
+        if(event.key!=='Tab') return;
+        const focusable=[...activeDrawer.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])')];
+        if(!focusable.length){event.preventDefault();return}
+        const first=focusable[0],last=focusable[focusable.length-1];
+        if(event.shiftKey && (document.activeElement===first || !activeDrawer.contains(document.activeElement))){event.preventDefault();last.focus()}
+        else if(!event.shiftKey && (document.activeElement===last || !activeDrawer.contains(document.activeElement))){event.preventDefault();first.focus()}
+      });
       function isSafeRemoteGateway(value) {
         try {
           const url = new URL(value);
@@ -96,7 +129,7 @@
             return;
           }
           localStorage.setItem('equai.gatewayUrl',value);
-          document.getElementById('chatStatus').textContent='Configurazione salvata su questo dispositivo.';
+          document.getElementById('chatStatus').textContent='Indirizzo Gateway salvato su questo dispositivo. Il token resta soltanto in memoria per questa sessione.';
           closeDrawers();
         } catch(_) {
           document.getElementById('chatStatus').textContent='Impossibile salvare la configurazione nel browser.';
@@ -108,6 +141,36 @@
         if(saved && isSafeRemoteGateway(saved)) document.getElementById('gatewayUrl').value=saved;
         else if(saved) localStorage.removeItem('equai.gatewayUrl');
       } catch(_) { /* Storage can be unavailable in private browser contexts. */ }
+    })();
+  </script>
+
+  <script>
+    // Keep the mobile layout within the actual visible viewport, including the Android keyboard.
+    (() => {
+      const root = document.documentElement;
+      const topbar = document.querySelector(".topbar");
+      const chatInput = document.getElementById("chatInput");
+      const updateViewport = () => {
+        const height = window.visualViewport?.height || window.innerHeight || root.clientHeight;
+        root.style.setProperty("--app-viewport-height", Math.round(height) + "px");
+        if (topbar) {
+          root.style.setProperty("--topbar-height", Math.ceil(topbar.getBoundingClientRect().height) + "px");
+        }
+      };
+      updateViewport();
+      if (topbar && "ResizeObserver" in window) {
+        new ResizeObserver(updateViewport).observe(topbar);
+      }
+      window.addEventListener("resize", updateViewport, { passive: true });
+      window.addEventListener("orientationchange", updateViewport, { passive: true });
+      window.visualViewport?.addEventListener("resize", updateViewport, { passive: true });
+      window.visualViewport?.addEventListener("scroll", updateViewport, { passive: true });
+      chatInput?.addEventListener("focus", () => {
+        if (window.matchMedia("(max-width: 760px)").matches) {
+          document.body.classList.add("keyboard-open");
+        }
+      });
+      chatInput?.addEventListener("blur", () => document.body.classList.remove("keyboard-open"));
     })();
   </script>
 </body>

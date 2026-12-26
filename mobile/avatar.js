@@ -11,8 +11,10 @@
 
   modeButton.addEventListener("click", () => {
     const hidden = panel.classList.toggle("is-hidden");
-    modeButton.textContent = hidden ? "Mostra volto" : "Nascondi volto";
-    modeButton.setAttribute("aria-pressed", String(!hidden));
+    modeButton.textContent = "◉";
+    modeButton.setAttribute("aria-label", "Nascondi o mostra il volto");
+    modeButton.title = hidden ? "Mostra volto" : "Nascondi volto";
+    modeButton.setAttribute("aria-pressed", String(hidden));
     state.textContent = hidden
       ? "Volto nascosto. Tutte le funzioni restano disponibili in modalità testo."
       : "Volto visibile. Puoi continuare a usare testo e tecnologie assistive.";
@@ -61,9 +63,12 @@
   if (!SpeechRecognition) {
     dictateButton.disabled = true;
     dictateButton.title = "Dettatura non supportata da questo browser";
-    dictateButton.textContent = "Dettatura non supportata";
+    dictateButton.setAttribute("aria-label", "Dettatura non supportata");
+    dictateButton.textContent = "🎙";
   } else {
     let recognition = null;
+    let recognitionError = "";
+    let transcriptionPrefix = "";
     dictateButton.addEventListener("click", () => {
       if (recognition) {
         recognition.stop();
@@ -74,24 +79,34 @@
       recognition.interimResults = true;
       recognition.continuous = false;
       recognition.onstart = () => {
+        recognitionError = "";
+        transcriptionPrefix = input.value.trim();
         panel.classList.add("is-listening");
-        dictateButton.textContent = "Interrompi dettatura";
+        dictateButton.textContent = "■";
+        dictateButton.setAttribute("aria-label", "Interrompi dettatura");
+        dictateButton.title = "Interrompi dettatura";
         state.textContent = "Microfono attivo: parla ora. Puoi interrompere in qualsiasi momento.";
       };
       recognition.onresult = (event) => {
+        // SpeechRecognition may deliver several incremental result events.
+        // Rebuild from every result so earlier words are not discarded.
         let transcript = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
-        input.value = transcript;
+        for (let i = 0; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+        input.value = [transcriptionPrefix, transcript.trim()].filter(Boolean).join(" ");
       };
       recognition.onerror = (event) => {
-        state.textContent = "Dettatura non disponibile: " + event.error + ". Puoi scrivere normalmente.";
+        recognitionError = event.error || "errore sconosciuto";
       };
       recognition.onend = () => {
         panel.classList.remove("is-listening");
-        dictateButton.textContent = "Detta messaggio";
+        dictateButton.textContent = "🎙";
+        dictateButton.setAttribute("aria-label", "Attiva dettatura");
+        dictateButton.title = "Parla";
         recognition = null;
         input.focus();
-        state.textContent = "Dettatura terminata. Controlla il testo prima di inviarlo.";
+        state.textContent = recognitionError
+          ? "Dettatura non disponibile: " + recognitionError + ". Puoi scrivere normalmente."
+          : "Dettatura terminata. Controlla il testo prima di inviarlo.";
       };
       try { recognition.start(); }
       catch (_) { recognition = null; state.textContent = "Impossibile avviare il microfono. Puoi scrivere normalmente."; }

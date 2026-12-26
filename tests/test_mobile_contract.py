@@ -68,7 +68,7 @@ class MobileContractTests(unittest.TestCase):
     def test_mobile_layout_tracks_visible_viewport_and_keyboard(self):
         stylesheet = (MOBILE / "styles.css").read_text(encoding="utf-8")
         self.assertIn("--app-viewport-height", stylesheet)
-        self.assertIn("body.keyboard-open .avatar-panel{display:none}", stylesheet)
+        self.assertRegex(stylesheet, r"body\\.keyboard-open \\.avatar-panel\\s*\\{\\s*display:\\s*none;?\\s*\\}")
         self.assertIn("body.keyboard-open .conversation", stylesheet)
         self.assertIn("@media(max-height:700px) and (max-width:760px)", stylesheet)
         self.assertIn("min-height:0", stylesheet)

@@ -34,7 +34,7 @@ class MobileContractTests(unittest.TestCase):
         self.assertEqual([], missing, "Service worker precaches missing files")
 
         stylesheet = re.search(
-            r'<link\\s+rel="stylesheet"\\s+href="([^"]+)"', self.html
+            r'<link\s+rel="stylesheet"\s+href="([^"]+)"', self.html
         )
         self.assertIsNotNone(stylesheet, "Mobile stylesheet link not found")
         self.assertIn(

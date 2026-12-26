@@ -1,6 +1,5 @@
 const ALLOWED_ORIGINS = new Set([
-  "https://ubiond1988.github.io",
-  "https://equai.ubiond1988.workers.dev"
+  "https://ubiond1988.github.io"
 ]);
 
 const MAX_BODY_BYTES = 256_000;

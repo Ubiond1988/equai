@@ -66,7 +66,7 @@
       const response = await fetch(base + "/v1/chat/completions", {
         method: "POST",
         headers: {"Content-Type":"application/json","Authorization":"Bearer " + token},
-        body: JSON.stringify({model:"auto",stream:false,messages:[
+        body: JSON.stringify({model:"auto",stream:false,allow_remote:true,messages:[
           {role:"system",content:"Sei EquaAI Doctor. Analizza un riepilogo tecnico minimizzato. Non chiedere segreti o dati personali. Non fingere di aver eseguito riparazioni o test di rete. Proponi solo passaggi reversibili, spiegando rischi e chiedendo conferma prima di ogni modifica. Distingui fatti, ipotesi e controlli non eseguiti. Rispondi in italiano."},
           {role:"user",content:"Analizza questi controlli locali EquaAI e suggerisci una procedura assistita:\n"+summary}
         ]})

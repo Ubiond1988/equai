@@ -18,12 +18,11 @@ test("allows the GitHub Pages app origin", async () => {
   assert.equal(response.headers.get("access-control-allow-origin"), "https://ubiond1988.github.io");
 });
 
-test("allows the EquaAI Cloudflare frontend origin", async () => {
+test("rejects the retired EquaAI frontend Worker origin", async () => {
   const response = await worker.fetch(new Request("https://gateway.example/health", {
     headers: { Origin: "https://equai.ubiond1988.workers.dev" }
   }), {});
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("access-control-allow-origin"), "https://equai.ubiond1988.workers.dev");
+  assert.equal(response.status, 403);
 });
 
 test("rejects unapproved browser origins", async () => {

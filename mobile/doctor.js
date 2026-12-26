@@ -16,18 +16,51 @@
     add("Sintesi vocale", !!(window.speechSynthesis && window.SpeechSynthesisUtterance), "Supporto API: " + (window.speechSynthesis ? "disponibile" : "non disponibile"), "Usa la lettura schermo del dispositivo se la sintesi non è disponibile.");
     add("Dettatura", !!(window.SpeechRecognition || window.webkitSpeechRecognition), "Supporto API: " + ((window.SpeechRecognition || window.webkitSpeechRecognition) ? "disponibile" : "non disponibile"), "La dettatura è facoltativa; puoi sempre scrivere il messaggio.");
     add("Vibrazione", "vibrate" in navigator, "Supporto API: " + ("vibrate" in navigator ? "disponibile" : "non disponibile"), "La vibrazione dipende da browser, sistema e impostazioni.");
+    const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+    const validateEndpoint = (value) => {
+      if (!value) return { valid: false, reason: "not-configured", loopback: false };
+      try {
+        const parsed = new URL(value);
+        const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname.toLowerCase());
+        const sensitive = !!(parsed.username || parsed.password || parsed.search || parsed.hash);
+        const protocolSafe = parsed.protocol === "https:" ||
+          (parsed.protocol === "http:" && loopback && !isMobileDevice);
+        return {
+          valid: !!parsed.hostname && !sensitive && protocolSafe && !(isMobileDevice && loopback),
+          reason: sensitive ? "sensitive-url" : (isMobileDevice && loopback ? "mobile-loopback" :
+            (parsed.protocol === "http:" && !loopback ? "remote-http" : "invalid")),
+          loopback
+        };
+      } catch (_) {
+        return { valid: false, reason: "invalid", loopback: false };
+      }
+    };
     const gateway = $("gatewayUrl")?.value.trim() || "";
     const tokenPresent = !!$("gatewayToken")?.value.trim();
-    let gatewayValid = false;
-    try {
-      const parsed = new URL(gateway);
-      gatewayValid = ["http:", "https:"].includes(parsed.protocol);
-      if (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost") {
-        add("Indirizzo Gateway", false, "L'indirizzo punta al dispositivo che sta aprendo la pagina.", "Su POCO, localhost indica il POCO stesso, non il PC. Configura un Gateway HTTPS raggiungibile in modo sicuro.");
-      } else {
-        add("Indirizzo Gateway", gatewayValid, gatewayValid ? "Formato URL valido; il servizio non è ancora stato contattato." : "Formato URL non valido.", "Controlla indirizzo e protocollo HTTPS.");
-      }
-    } catch (_) { add("Indirizzo Gateway", false, "Indirizzo assente o non valido.", "Inserisci un URL Gateway valido solo se disponi di un server autorizzato."); }
+    const gatewayCheck = validateEndpoint(gateway);
+    const gatewayValid = gatewayCheck.valid;
+    if (gatewayCheck.reason === "not-configured") {
+      add("Indirizzo Gateway", false, "Gateway non configurato.", "Inserisci l'indirizzo HTTPS del Gateway soltanto quando è disponibile e protetto.");
+    } else if (gatewayCheck.reason === "mobile-loopback") {
+      add("Indirizzo Gateway", false, "localhost e 127.0.0.1 indicano questo telefono, non il PC.", "Su POCO usa l'indirizzo HTTPS privato del Gateway raggiungibile dal telefono.");
+    } else if (gatewayCheck.reason === "sensitive-url") {
+      add("Indirizzo Gateway", false, "L'URL contiene credenziali, parametri o frammenti non ammessi.", "Rimuovi username, password, query e frammento. Il token va inserito soltanto nel campo dedicato.");
+    } else if (gatewayCheck.reason === "remote-http") {
+      add("Indirizzo Gateway", false, "Un Gateway remoto HTTP non protegge il token durante il transito.", "Usa HTTPS per ogni endpoint remoto.");
+    } else {
+      add("Indirizzo Gateway", gatewayValid, gatewayValid ? "Formato HTTPS valido; il servizio non è ancora stato contattato." : "Indirizzo assente o non valido.", "Usa HTTPS per i servizi remoti. HTTP loopback è ammesso soltanto sul PC.");
+    }
+    const ollama = $("ollamaUrl")?.value.trim() || "";
+    const ollamaCheck = ollama ? validateEndpoint(ollama) : null;
+    if (!ollama) {
+      add("Ollama locale", true, "Endpoint locale non configurato; il controllo non è applicabile.", "Configura Ollama soltanto quando il servizio è raggiungibile in modo sicuro.");
+    } else {
+      add("Ollama locale", ollamaCheck.valid,
+        ollamaCheck.valid ? "Formato endpoint sicuro; il modello non è ancora stato contattato." :
+          "Endpoint non sicuro o non raggiungibile da questo dispositivo.",
+        isMobileDevice ? "Su POCO, localhost indica il telefono. Per un PC usa un endpoint HTTPS privato; non esporre la porta 11434." :
+          "Usa HTTP soltanto su localhost del PC oppure HTTPS su una rete privata.");
+    }
     add("Token Gateway", tokenPresent, tokenPresent ? "È presente un token; il suo valore non viene mostrato né incluso nel report." : "Token non configurato.", "Non incollare mai chiavi API dei provider nell'app. Usa solo il token Gateway.");
     add("Consenso cloud", !!$("cloudConsent")?.checked, $("cloudConsent")?.checked ? "Consenso attivo nel browser." : "Consenso non attivo.", "Attiva il consenso solo se desideri inviare testo a un servizio esterno.");
     return { gatewayValid, tokenPresent, checks: [...checks] };

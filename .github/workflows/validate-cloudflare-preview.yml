@@ -1,0 +1,36 @@
+name: Validate EquaAI Cloudflare preview
+
+on:
+  push:
+    branches:
+      - fix/equai-preview-stability
+  pull_request:
+    branches:
+      - preview/minimal-ui
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate Wrangler configuration without deploying
+        run: npm run deploy -- --dry-run
+      - name: Check mobile JavaScript syntax
+        working-directory: .
+        run: node --check mobile/app.js && node --check mobile/control-center.js && node --check mobile/doctor.js
+      - name: Validate integration catalog JSON
+        working-directory: .
+        run: node -e "const c=require('./integrations/catalog.json'); if (!Array.isArray(c.integrations)) process.exit(1); console.log('Catalog entries:', c.integrations.length)"

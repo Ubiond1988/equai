@@ -63,7 +63,8 @@
   if (!SpeechRecognition) {
     dictateButton.disabled = true;
     dictateButton.title = "Dettatura non supportata da questo browser";
-    dictateButton.textContent = "Dettatura non supportata";
+    dictateButton.setAttribute("aria-label", "Dettatura non supportata");
+    dictateButton.textContent = "🎙";
   } else {
     let recognition = null;
     let recognitionError = "";

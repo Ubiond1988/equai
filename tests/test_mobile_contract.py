@@ -22,7 +22,7 @@ class MobileContractTests(unittest.TestCase):
 
     def test_service_worker_precache_files_exist(self):
         source = (MOBILE / "sw.js").read_text(encoding="utf-8")
-        match = re.search(r"const APP_SHELL = \[(.*?)\];", source, re.S)
+        match = re.search(r"const APP_SHELL = \[(.*?)\]\s*(?:\.map\(appAsset\))?;", source, re.S)
         self.assertIsNotNone(match, "APP_SHELL list not found")
         paths = re.findall(r"""["'](\./[^"']+)["']""", match.group(1))
         self.assertTrue(paths, "APP_SHELL is empty")

@@ -51,7 +51,7 @@ if page.is_file():
         errors.append("Mobile Gateway URL must not have a prefilled default.")
     if "url.username || url.password || url.search || url.hash" not in app_js:
         errors.append("Mobile chat must reject Gateway URLs with credentials, query or fragment.")
-    if "isMobileDevice" not in doctor_js or "Un endpoint remoto HTTP" not in doctor_js:
+    if "isMobileDevice" not in doctor_js or "remote-http" not in doctor_js:
         errors.append("Doctor must validate mobile loopback and remote HTTP Gateway endpoints.")
     if "localStorage.removeItem('equai.gatewayUrl')" not in html:
         errors.append("Previously stored unsafe Gateway URL must be removed.")

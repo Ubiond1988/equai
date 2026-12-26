@@ -174,10 +174,6 @@ export default {
       return json({ error: { message: "Gateway token missing or invalid" } }, 401, origin);
     }
 
-    if (!aiReady(env)) {
-      return json({ error: { message: "Binding Workers AI (AI) non configurato nel Worker Cloudflare.", code: "missing_ai_binding" } }, 503, origin);
-    }
-
     const selection = getChatModel();
     const lengthHeader = request.headers.get("Content-Length");
     if (lengthHeader !== null && Number(lengthHeader) > MAX_BODY_BYTES) {
@@ -194,6 +190,12 @@ export default {
     }
     if (!validMessages(payload?.messages)) {
       return json({ error: { message: "Messages are missing or exceed the allowed limits" } }, 400, origin);
+    }
+
+    // Validate request size and shape before checking provider readiness so clients
+    // receive deterministic 400/413 errors even when the optional AI binding is absent.
+    if (!aiReady(env)) {
+      return json({ error: { message: "Binding Workers AI (AI) non configurato nel Worker Cloudflare.", code: "missing_ai_binding" } }, 503, origin);
     }
 
     const wantsStream = payload.stream === true;

@@ -75,7 +75,7 @@ class MobileContractTests(unittest.TestCase):
 
         self.assertIn("interactive-widget=resizes-content", self.html)
         self.assertIn("window.visualViewport", self.html)
-        self.assertIn('add("keyboard-open")', self.html)
+        self.assertIn('classList.add("keyboard-open")', self.html)
 
     def test_android_chat_declares_remote_consent(self):
         source = (MOBILE / "app.js").read_text(encoding="utf-8")

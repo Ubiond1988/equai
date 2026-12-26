@@ -2,6 +2,7 @@
 """Dependency-free smoke checks for the EquaAI mobile preview."""
 from html.parser import HTMLParser
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -38,6 +39,22 @@ else:
             candidate = (page.parent / asset).resolve()
             if not candidate.is_file():
                 errors.append(f"Missing local asset referenced by mobile/index.html: {asset}")
+
+
+# Mobile Gateway configuration must not ship a localhost default or persist unsafe URLs.
+if page.is_file():
+    html = page.read_text(encoding="utf-8")
+    app_js = (ROOT / "mobile/app.js").read_text(encoding="utf-8")
+    doctor_js = (ROOT / "mobile/doctor.js").read_text(encoding="utf-8")
+    gateway_match = re.search(r'<input[^>]*id="gatewayUrl"[^>]*value="([^"]*)"', html)
+    if gateway_match and gateway_match.group(1).strip():
+        errors.append("Mobile Gateway URL must not have a prefilled default.")
+    if "url.username || url.password || url.search || url.hash" not in app_js:
+        errors.append("Mobile chat must reject Gateway URLs with credentials, query or fragment.")
+    if "isMobileDevice" not in doctor_js or "remote-http" not in doctor_js:
+        errors.append("Doctor must validate mobile loopback and remote HTTP Gateway endpoints.")
+    if "localStorage.removeItem('equai.gatewayUrl')" not in html:
+        errors.append("Previously stored unsafe Gateway URL must be removed.")
 
 for filename in ("mobile/manifest.webmanifest", "docs/technology-catalog.json"):
     try:

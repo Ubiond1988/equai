@@ -145,3 +145,46 @@ footer{padding:14px 20px 24px;text-align:center;color:#789181;font-size:.8rem}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Compact-height Android phones: fit the full chat above the system navigation bar. */
+@media(max-width:760px){
+  .topbar{padding-top:calc(8px + env(safe-area-inset-top,0px));}
+  .experience{
+    height:calc(var(--app-viewport-height,100dvh) - var(--topbar-height) - env(safe-area-inset-bottom,0px));
+    min-height:0;
+    overflow:hidden;
+    padding:6px 8px;
+  }
+  .avatar-panel{flex:0 1 42%;min-height:0;padding:8px;}
+  .avatar-stage{min-height:0;}
+  .conversation{flex:1 1 58%;min-height:0;padding:8px;}
+  .chat-messages{min-height:0;}
+}
+@media(max-width:380px){
+  .experience{min-height:0;}
+  .avatar-panel{min-height:0;}
+  .conversation{min-height:0;}
+}
+@media(max-height:700px) and (max-width:760px){
+  .avatar-panel{flex:0 1 38%;min-height:0;padding:6px;}
+  .avatar-stage{min-height:0;}
+  .scene-label{min-height:20px;font-size:.76rem;}
+  .assistant-caption{padding:2px 0 0;}
+  .avatar-tools{gap:8px;padding:4px 0 0;}
+  .round-tool{width:40px;height:40px;min-width:40px;min-height:40px;}
+  .conversation{flex:1 1 62%;min-height:0;padding:8px;}
+  .chat-messages{min-height:0;}
+  .chat-system{padding:8px 10px;}
+  .composer textarea{min-height:40px;max-height:88px;padding:8px;}
+  .send-button{width:44px;height:44px;min-width:44px;min-height:44px;}
+}
+@media(max-width:760px){
+  body.keyboard-open{height:var(--app-viewport-height,100dvh);overflow:hidden;}
+  body.keyboard-open .experience{
+    height:calc(var(--app-viewport-height,100dvh) - var(--topbar-height) - env(safe-area-inset-bottom,0px));
+    min-height:0;
+  }
+  body.keyboard-open .avatar-panel{display:none;}
+  body.keyboard-open .conversation{flex:1 1 100%;height:100%;min-height:0;}
+  body.keyboard-open .chat-messages{flex:1 1 auto;min-height:0;}
+}

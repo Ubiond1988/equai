@@ -15,8 +15,8 @@
   <header class="topbar">
     <a class="brand" href="#home" aria-label="EquaAI home"><span class="brand-mark">E</span><span><strong>EquaAI</strong><small>La tua intelligenza artificiale</small></span></a>
     <div class="edge-controls">
-      <button class="edge-button" id="openSettings" type="button" aria-label="Apri configurazioni" title="Configurazioni">⚙</button>
-      <button class="edge-button" id="openDoctor" type="button" aria-label="Apri EquaAI Doctor" title="EquaAI Doctor">✚</button>
+      <button class="edge-button" id="openSettings" type="button" aria-controls="settingsDrawer" aria-expanded="false" aria-label="Apri configurazioni" title="Configurazioni">⚙</button>
+      <button class="edge-button" id="openDoctor" type="button" aria-controls="doctorDrawer" aria-expanded="false" aria-label="Apri EquaAI Doctor" title="EquaAI Doctor">✚</button>
       <button class="edge-button" id="textSize" type="button" aria-label="Aumenta dimensione del testo">A+</button>
     </div>
   </header>
@@ -80,6 +80,8 @@
       function hideDrawers(restoreFocus=true){
         drawers.forEach(d=>{d.classList.remove('open');d.setAttribute('aria-hidden','true');d.inert=true});
         activeDrawer=null;
+        document.getElementById('openSettings').setAttribute('aria-expanded','false');
+        document.getElementById('openDoctor').setAttribute('aria-expanded','false');
         backdrop.hidden=true;
         const target=returnFocus;
         returnFocus=null;
@@ -90,6 +92,7 @@
         hideDrawers(false);
         returnFocus=trigger || document.activeElement;
         activeDrawer=which;
+        document.getElementById(which.id==='settingsDrawer'?'openSettings':'openDoctor').setAttribute('aria-expanded','true');
         which.inert=false;
         which.classList.add('open');
         which.setAttribute('aria-hidden','false');

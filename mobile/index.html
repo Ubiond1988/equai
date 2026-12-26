@@ -45,8 +45,8 @@
     </section>
   </main>
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
-  <aside class="drawer" id="settingsDrawer" aria-label="Configurazioni" aria-hidden="true">
-    <div class="drawer-head"><div><p class="eyebrow">PERSONALIZZA</p><h2>Configurazioni</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
+  <aside class="drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-label="Configurazioni" aria-hidden="true">
+    <div class="drawer-head"><div><p class="eyebrow">PERSONALIZZA</p><h2 id="settingsTitle">Configurazioni</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
     <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="" placeholder="https://indirizzo-del-tuo-gateway" autocomplete="url" spellcheck="false">
     <label for="gatewayToken">Token di accesso</label><input id="gatewayToken" type="password" autocomplete="off" placeholder="Token Gateway">
     <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud.</label>
@@ -55,8 +55,8 @@
     <h3>Voce e visualizzazione</h3><p class="note">Microfono e sintesi vocale si attivano soltanto quando li scegli. Puoi usare EquaAI anche solo con testo.</p>
     <button id="textSizeReset" class="secondary wide" type="button">Ripristina dimensione testo</button>
   </aside>
-  <aside class="drawer" id="doctorDrawer" aria-label="EquaAI Doctor" aria-hidden="true">
-    <div class="drawer-head"><div><p class="eyebrow">CONTROLLO E SUPPORTO</p><h2>EquaAI Doctor</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
+  <aside class="drawer" id="doctorDrawer" role="dialog" aria-modal="true" aria-labelledby="doctorTitle" aria-label="EquaAI Doctor" aria-hidden="true">
+    <div class="drawer-head"><div><p class="eyebrow">CONTROLLO E SUPPORTO</p><h2 id="doctorTitle">EquaAI Doctor</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
     <p>Controlla le funzioni disponibili e ti spiega cosa richiede attenzione. Non modifica impostazioni o file senza conferma.</p>
     <div class="actions"><button id="runDoctor" class="primary" type="button">Esegui diagnosi</button><button id="doctorAi" class="secondary" type="button">Chiedi analisi IA</button></div>
     <div id="doctorResults" class="doctor-results" aria-live="polite"></div><p id="doctorStatus" class="status" role="status">Diagnosi locale pronta. L'analisi IA richiede Gateway configurato e consenso cloud.</p>
@@ -75,12 +75,42 @@
     (() => {
       const drawers = [document.getElementById('settingsDrawer'), document.getElementById('doctorDrawer')];
       const backdrop = document.getElementById('drawerBackdrop');
-      function closeDrawers(){drawers.forEach(d=>{d.classList.remove('open');d.setAttribute('aria-hidden','true')});backdrop.hidden=true}
-      function openDrawer(which){closeDrawers();which.classList.add('open');which.setAttribute('aria-hidden','false');backdrop.hidden=false}
-      document.getElementById('openSettings').addEventListener('click',()=>openDrawer(drawers[0]));
-      document.getElementById('openDoctor').addEventListener('click',()=>openDrawer(drawers[1]));
+      let activeDrawer=null;
+      let returnFocus=null;
+      function hideDrawers(restoreFocus=true){
+        drawers.forEach(d=>{d.classList.remove('open');d.setAttribute('aria-hidden','true');d.inert=true});
+        activeDrawer=null;
+        backdrop.hidden=true;
+        const target=returnFocus;
+        returnFocus=null;
+        if(restoreFocus && target && target.isConnected) target.focus();
+      }
+      function closeDrawers(){hideDrawers(true)}
+      function openDrawer(which,trigger){
+        hideDrawers(false);
+        returnFocus=trigger || document.activeElement;
+        activeDrawer=which;
+        which.inert=false;
+        which.classList.add('open');
+        which.setAttribute('aria-hidden','false');
+        backdrop.hidden=false;
+        which.querySelector('[data-close-drawer]')?.focus();
+      }
+      drawers.forEach(d=>{d.inert=true});
+      document.getElementById('openSettings').addEventListener('click',event=>openDrawer(drawers[0],event.currentTarget));
+      document.getElementById('openDoctor').addEventListener('click',event=>openDrawer(drawers[1],event.currentTarget));
       document.querySelectorAll('[data-close-drawer]').forEach(b=>b.addEventListener('click',closeDrawers));
       backdrop.addEventListener('click',closeDrawers);
+      document.addEventListener('keydown',event=>{
+        if(!activeDrawer) return;
+        if(event.key==='Escape'){event.preventDefault();closeDrawers();return}
+        if(event.key!=='Tab') return;
+        const focusable=[...activeDrawer.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])')];
+        if(!focusable.length){event.preventDefault();return}
+        const first=focusable[0],last=focusable[focusable.length-1];
+        if(event.shiftKey && (document.activeElement===first || !activeDrawer.contains(document.activeElement))){event.preventDefault();last.focus()}
+        else if(!event.shiftKey && (document.activeElement===last || !activeDrawer.contains(document.activeElement))){event.preventDefault();first.focus()}
+      });
       function isSafeRemoteGateway(value) {
         try {
           const url = new URL(value);

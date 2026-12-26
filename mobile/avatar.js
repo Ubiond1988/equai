@@ -12,9 +12,9 @@
   modeButton.addEventListener("click", () => {
     const hidden = panel.classList.toggle("is-hidden");
     modeButton.textContent = "◉";
-    modeButton.setAttribute("aria-label", hidden ? "Mostra volto" : "Nascondi volto");
+    modeButton.setAttribute("aria-label", "Nascondi o mostra il volto");
     modeButton.title = hidden ? "Mostra volto" : "Nascondi volto";
-    modeButton.setAttribute("aria-pressed", String(!hidden));
+    modeButton.setAttribute("aria-pressed", String(hidden));
     state.textContent = hidden
       ? "Volto nascosto. Tutte le funzioni restano disponibili in modalità testo."
       : "Volto visibile. Puoi continuare a usare testo e tecnologie assistive.";

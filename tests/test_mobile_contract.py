@@ -64,6 +64,19 @@ class MobileContractTests(unittest.TestCase):
                 self.assertIn(selector, source)
         self.assertIn("@media(max-width:760px)", source)
 
+
+    def test_mobile_layout_tracks_visible_viewport_and_keyboard(self):
+        stylesheet = (MOBILE / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("--app-viewport-height", stylesheet)
+        self.assertIn("body.keyboard-open .avatar-panel{display:none}", stylesheet)
+        self.assertIn("body.keyboard-open .conversation", stylesheet)
+        self.assertIn("@media(max-height:700px) and (max-width:760px)", stylesheet)
+        self.assertIn("min-height:0", stylesheet)
+
+        self.assertIn("interactive-widget=resizes-content", self.html)
+        self.assertIn("window.visualViewport", self.html)
+        self.assertIn('add("keyboard-open")', self.html)
+
     def test_android_chat_declares_remote_consent(self):
         source = (MOBILE / "app.js").read_text(encoding="utf-8")
         self.assertRegex(source, r"allow_remote\s*:\s*true")

@@ -66,6 +66,10 @@
     const token = document.getElementById("gatewayToken").value.trim();
     const consent = document.getElementById("cloudConsent").checked;
     if (!text || sendButton.disabled) return;
+    if (text.length > 8000) {
+      chatStatus.textContent = "Messaggio troppo lungo: massimo 8.000 caratteri. Dividilo in più messaggi.";
+      return;
+    }
     if (!base || !token) {
       chatStatus.textContent = "Inserisci l'indirizzo Gateway e il token di accesso.";
       return;
@@ -75,6 +79,7 @@
       return;
     }
     conversation.push({ role: "user", content: text });
+    if (conversation.length > 30) conversation.splice(0, conversation.length - 30);
     addMessage("user", text);
     chatInput.value = "";
     sendButton.disabled = true;
@@ -86,7 +91,7 @@
           "Content-Type": "application/json",
           "Authorization": "Bearer " + token
         },
-        body: JSON.stringify({ model: "auto", messages: conversation, stream: false })
+        body: JSON.stringify({ model: "auto", messages: conversation, stream: false, allow_remote: true })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error?.message || ("Errore HTTP " + response.status));

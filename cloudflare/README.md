@@ -4,19 +4,20 @@ This Worker is a private-preview adapter for the EquaAI mobile client. It is not
 
 ## Cloudflare Workers configuration
 
-For the separate Worker named `equai-mobile-gateway`, connect this repository and use:
+For the separate Worker named `equai-mobile-gateway`, use:
 
 - Production branch: `main`
 - Root directory: `cloudflare`
 - Build command: leave empty
 - Deploy command: `npx wrangler deploy`
 
-The `cloudflare/` directory is included on `main`. GitHub Pages serves the frontend; this is the only Cloudflare Worker required by the current mobile prototype.
+GitHub Pages serves the frontend; this is the only Cloudflare Worker required by the current mobile prototype.
 
 ## Routes
 
 - `GET /health`: health response without secrets.
-- `GET /v1/providers`: reports whether the configured provider is ready.
+- `GET /v1/models`: reads the live Groq model catalogue and returns only the active Free-plan chat models allowed by EquaAI.
+- `GET /v1/providers`: verifies the Groq key, selected model and provider catalogue before declaring the provider ready.
 - `POST /v1/chat/completions`: OpenAI-compatible chat endpoint.
 
 ## Required encrypted Worker secrets
@@ -26,15 +27,18 @@ Set these under **Workers & Pages → equai-mobile-gateway → Settings → Vari
 - `EQUAAI_GATEWAY_TOKEN`: a long, random access token.
 - `GROQ_API_KEY`: Groq API key.
 
-Set `GROQ_MODEL` as a Worker variable only after checking that the selected model is currently available to the account. Free model availability and quotas can change.
+`GROQ_MODEL` is optional. When it is absent, EquaAI uses `openai/gpt-oss-20b`. The only allowed chat models are `openai/gpt-oss-20b` and `openai/gpt-oss-120b`; a custom value outside this allowlist is rejected before any chat request is sent. This prevents accidental routing to models outside the project's current Free-first allowlist.
 
-Do not put any secret in this repository, in the mobile client source, or in a public page. Do not send the token in chat.
+The model list is discovered from Groq at runtime; it is not copied from the repository. If the selected model is not returned for the key, the Gateway reports that it is unavailable instead of silently switching to a different model.
 
-## Free-only safeguards
+Do not put any secret in this repository, in the mobile client source, or in a public page. Do not send the token or API key in chat.
+
+## Free-only safeguards and limits
 
 - No paid Cloudflare bindings, databases, storage, or add-ons are configured here.
 - Keep the Cloudflare account on its Free plan; do not enable paid add-ons.
-- Provider use is subject to Groq's own free-tier quotas and terms; it is not unlimited.
+- The allowlisted Groq model IDs are currently included in Groq's Free Plan rate-limit table. This is eligibility, not a guarantee of unlimited use. If the Groq organization is upgraded to a paid plan, provider billing terms may differ.
+- Groq model availability and Free Plan quotas can change. Recheck the official model and rate-limit pages before changing the allowlist.
 - The Worker never returns provider keys.
 - Browser CORS is limited to the EquaAI GitHub Pages origin.
 - Request size, message count, and message length are bounded.
@@ -46,6 +50,6 @@ This is a private-preview bridge, not the final anonymous public Gateway. Before
 
 ## Deployment and verification
 
-After deploying, test `/health` and `/v1/providers` before connecting the mobile client. Keep the Worker private-preview until authentication and abuse controls are improved.
+After deploying, open `/health`, then `/v1/models` and `/v1/providers`. The first route proves that the Worker responds; the latter two verify the provider account and current model availability. Then send one short test message through the authenticated mobile chat.
 
 No secrets are stored in this repository. No paid services are enabled by this configuration.

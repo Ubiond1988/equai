@@ -78,7 +78,6 @@ test("rejects oversized streamed body when Content-Length is absent", async () =
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
       "CF-Connecting-IP": "198.51.100.42"
     },
     body,
@@ -142,7 +141,7 @@ test("chat uses Workers AI without a third-party API key", async () => {
 });
 
 test("chat reports a missing AI binding clearly", async () => {
-  const response = await worker.fetch(chatRequest(), { EQUAAI_GATEWAY_TOKEN: token });
+  const response = await worker.fetch(chatRequest(), {});
   assert.equal(response.status, 503);
   const result = await response.json();
   assert.equal(result.error.code, "missing_ai_binding");
@@ -151,7 +150,6 @@ test("chat reports a missing AI binding clearly", async () => {
 test("chat returns a controlled error when Workers AI fails", async () => {
   const AI = { run: async () => { throw new Error("provider unavailable"); } };
   const response = await worker.fetch(chatRequest(), {
-    EQUAAI_GATEWAY_TOKEN: token,
     AI
   });
   assert.equal(response.status, 502);
@@ -161,7 +159,6 @@ test("chat returns a controlled error when Workers AI fails", async () => {
 
 test("chat rejects invalid message payloads", async () => {
   const response = await worker.fetch(chatRequest({ messages: [] }), {
-    EQUAAI_GATEWAY_TOKEN: token,
     AI: aiBinding()
   });
   assert.equal(response.status, 400);

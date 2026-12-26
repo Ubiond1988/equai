@@ -13,7 +13,8 @@
     add("Stili caricati", [...document.styleSheets].some((sheet) => { try { return !!sheet.cssRules.length; } catch (_) { return !!sheet.href; } }), "Verifica locale della presenza dei fogli di stile.", "Ricarica la pagina senza cache.");
     add("Connessione di rete", navigator.onLine, navigator.onLine ? "Il browser segnala una connessione disponibile; non è un test di velocità." : "Il browser segnala modalità offline.", "Verifica Wi-Fi o rete mobile e riprova.");
     add("Service Worker", "serviceWorker" in navigator, "Supporto API: " + ("serviceWorker" in navigator ? "disponibile" : "non disponibile"), "Usa un browser aggiornato e HTTPS per le funzioni PWA.");
-    add("Sintesi vocale", !!(window.speechSynthesis && window.SpeechSynthesisUtterance), "Supporto API: " + (window.speechSynthesis ? "disponibile" : "non disponibile"), "Usa la lettura schermo del dispositivo se la sintesi non è disponibile.");
+    const speechSupported = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+    add("Sintesi vocale", speechSupported, "Supporto API: " + (speechSupported ? "disponibile" : "non disponibile"), "Usa la lettura schermo del dispositivo se la sintesi non è disponibile.");
     add("Dettatura", !!(window.SpeechRecognition || window.webkitSpeechRecognition), "Supporto API: " + ((window.SpeechRecognition || window.webkitSpeechRecognition) ? "disponibile" : "non disponibile"), "La dettatura è facoltativa; puoi sempre scrivere il messaggio.");
     add("Vibrazione", "vibrate" in navigator, "Supporto API: " + ("vibrate" in navigator ? "disponibile" : "non disponibile"), "La vibrazione dipende da browser, sistema e impostazioni.");
     const gateway = $("gatewayUrl")?.value.trim() || "";

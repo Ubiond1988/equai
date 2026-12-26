@@ -43,6 +43,17 @@
   const sendButton = document.getElementById("sendChat");
   const conversation = [];
 
+  function safeGatewayUrl(value) {
+    try {
+      const url = new URL(value);
+      if (url.protocol !== "https:" || !url.hostname ||
+          url.username || url.password || url.search || url.hash) return "";
+      return url.href.replace(/\/+$/, "");
+    } catch (_) {
+      return "";
+    }
+  }
+
   function addMessage(role, text, meta = "") {
     const item = document.createElement("article");
     item.className = "chat-message " + role;
@@ -62,12 +73,20 @@
 
   sendButton.addEventListener("click", async () => {
     const text = chatInput.value.trim();
-    const base = document.getElementById("gatewayUrl").value.trim().replace(/\/+$/, "");
+    const base = safeGatewayUrl(document.getElementById("gatewayUrl").value.trim());
     const token = document.getElementById("gatewayToken").value.trim();
     const consent = document.getElementById("cloudConsent").checked;
     if (!text || sendButton.disabled) return;
-    if (!base || !token) {
-      chatStatus.textContent = "Inserisci l'indirizzo Gateway e il token di accesso.";
+    if (text.length > 8000) {
+      chatStatus.textContent = "Messaggio troppo lungo: massimo 8.000 caratteri. Dividilo in più messaggi.";
+      return;
+    }
+    if (!base) {
+      chatStatus.textContent = "Inserisci un Gateway HTTPS valido, senza credenziali o parametri nell'URL.";
+      return;
+    }
+    if (!token) {
+      chatStatus.textContent = "Inserisci il token Gateway. Non usare le chiavi API dei provider.";
       return;
     }
     if (!consent) {
@@ -75,6 +94,7 @@
       return;
     }
     conversation.push({ role: "user", content: text });
+    if (conversation.length > 30) conversation.splice(0, conversation.length - 30);
     addMessage("user", text);
     chatInput.value = "";
     sendButton.disabled = true;
@@ -86,7 +106,7 @@
           "Content-Type": "application/json",
           "Authorization": "Bearer " + token
         },
-        body: JSON.stringify({ model: "auto", messages: conversation, stream: false })
+        body: JSON.stringify({ model: "auto", messages: conversation, stream: false, allow_remote: true })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error?.message || ("Errore HTTP " + response.status));

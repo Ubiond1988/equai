@@ -2,12 +2,20 @@ name: Build EquaAI Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/android-pwa-and-apk
+  pull_request:
+    branches: [main]
     paths:
       - "mobile/**"
       - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.json"
+      - ".github/workflows/android-apk.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "package.json"
+      - "package-lock.json"
       - "capacitor.config.json"
       - ".github/workflows/android-apk.yml"
 
@@ -24,10 +32,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout Android integration branch
+      - name: Checkout requested revision
         uses: actions/checkout@v5
-        with:
-          ref: feature/android-pwa-and-apk
 
       - name: Set up Node.js
         uses: actions/setup-node@v6
@@ -48,10 +54,21 @@ jobs:
           test -f mobile/app.js
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: |
+          npm install --no-audit --no-fund --no-progress
+          npm ls --depth=0
 
       - name: Prepare web app
-        run: npm run build:web
+        run: |
+          npm run build:web
+          test -s www/index.html
+          test -s www/styles.css
+          test -s www/app.js
+          test -s www/avatar-3d.js
+          test -s www/doctor.js
+          test -s www/sw.js
+          test -s www/avatar-face.svg
+          test -s www/icon.svg
 
       - name: Add Android platform
         run: npx cap add android
@@ -68,10 +85,21 @@ jobs:
       - name: Verify APK exists
         run: test -s android/app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Upload Android build diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: equaai-android-build-diagnostics-${{ github.sha }}
+          path: |
+            android/app/build/outputs/logs/
+            android/build/reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: equaai-android-debug
+          name: equaai-android-debug-${{ github.sha }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

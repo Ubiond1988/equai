@@ -22,10 +22,14 @@
     try {
       const parsed = new URL(gateway);
       const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+      const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       const hasSensitiveUrlParts = !!(parsed.username || parsed.password || parsed.search || parsed.hash);
       gatewayValid = !!parsed.hostname && !hasSensitiveUrlParts &&
+        !(isMobileDevice && isLoopback) &&
         (parsed.protocol === "https:" || (parsed.protocol === "http:" && isLoopback));
-      if (hasSensitiveUrlParts) {
+      if (isMobileDevice && isLoopback) {
+        add("Indirizzo Gateway", false, "localhost e 127.0.0.1 indicano questo telefono, non il PC.", "Inserisci l'indirizzo HTTPS del Gateway raggiungibile dal telefono. Non esporre direttamente il prototipo locale.");
+      } else if (hasSensitiveUrlParts) {
         add("Indirizzo Gateway", false, "L'URL contiene credenziali, parametri o frammenti non ammessi.", "Rimuovi username, password, query e frammento dall'URL. Conserva il token soltanto nel campo dedicato.");
       } else if (parsed.protocol === "http:" && !isLoopback) {
         add("Indirizzo Gateway", false, "Un endpoint remoto HTTP non protegge il token durante il transito.", "Usa HTTPS per ogni Gateway remoto. HTTP è ammesso soltanto per un servizio loopback sullo stesso dispositivo.");
@@ -66,7 +70,7 @@
       const response = await fetch(base + "/v1/chat/completions", {
         method: "POST",
         headers: {"Content-Type":"application/json","Authorization":"Bearer " + token},
-        body: JSON.stringify({model:"auto",stream:false,messages:[
+        body: JSON.stringify({model:"auto",stream:false,allow_remote:true,messages:[
           {role:"system",content:"Sei EquaAI Doctor. Analizza un riepilogo tecnico minimizzato. Non chiedere segreti o dati personali. Non fingere di aver eseguito riparazioni o test di rete. Proponi solo passaggi reversibili, spiegando rischi e chiedendo conferma prima di ogni modifica. Distingui fatti, ipotesi e controlli non eseguiti. Rispondi in italiano."},
           {role:"user",content:"Analizza questi controlli locali EquaAI e suggerisci una procedura assistita:\n"+summary}
         ]})

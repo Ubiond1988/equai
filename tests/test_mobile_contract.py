@@ -1,6 +1,7 @@
 from pathlib import Path
 import re
 import unittest
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 MOBILE = ROOT / "mobile"
@@ -26,8 +27,27 @@ class MobileContractTests(unittest.TestCase):
         self.assertIsNotNone(match, "APP_SHELL list not found")
         paths = re.findall(r"""["'](\./[^"']+)["']""", match.group(1))
         self.assertTrue(paths, "APP_SHELL is empty")
-        missing = [item for item in paths if not (MOBILE / item.removeprefix("./")).is_file()]
+        missing = [
+            item for item in paths
+            if not (MOBILE / urlsplit(item).path.removeprefix("./")).is_file()
+        ]
         self.assertEqual([], missing, "Service worker precaches missing files")
+
+        stylesheet = re.search(
+            r'<link\\s+rel="stylesheet"\\s+href="([^"]+)"', self.html
+        )
+        self.assertIsNotNone(stylesheet, "Mobile stylesheet link not found")
+        self.assertIn(
+            stylesheet.group(1), paths,
+            "The exact versioned stylesheet URL must be precached for offline use",
+        )
+
+    def test_stylesheet_defines_the_mobile_interface(self):
+        source = (MOBILE / "styles.css").read_text(encoding="utf-8")
+        for selector in (".topbar", ".experience", ".avatar-stage", ".conversation", ".drawer"):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, source)
+        self.assertIn("@media(max-width:760px)", source)
 
     def test_android_chat_declares_remote_consent(self):
         source = (MOBILE / "app.js").read_text(encoding="utf-8")

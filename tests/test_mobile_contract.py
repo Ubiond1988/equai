@@ -37,8 +37,17 @@ class MobileContractTests(unittest.TestCase):
             r'<link\s+rel="stylesheet"\s+href="([^"]+)"', self.html
         )
         self.assertIsNotNone(stylesheet, "Mobile stylesheet link not found")
+        expected_css = urlsplit(stylesheet.group(1))
+        precache_urls = {
+            (urlsplit(item).path.removeprefix("./"), urlsplit(item).query)
+            for item in paths
+        }
+        expected_url = (
+            expected_css.path.removeprefix("./"),
+            expected_css.query,
+        )
         self.assertIn(
-            stylesheet.group(1), paths,
+            expected_url, precache_urls,
             "The exact versioned stylesheet URL must be precached for offline use",
         )
 

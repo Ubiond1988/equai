@@ -81,9 +81,33 @@
       document.getElementById('openDoctor').addEventListener('click',()=>openDrawer(drawers[1]));
       document.querySelectorAll('[data-close-drawer]').forEach(b=>b.addEventListener('click',closeDrawers));
       backdrop.addEventListener('click',closeDrawers);
-      document.getElementById('saveSettings').addEventListener('click',()=>{try{localStorage.setItem('equai.gatewayUrl',document.getElementById('gatewayUrl').value.trim());document.getElementById('chatStatus').textContent='Configurazione salvata su questo dispositivo.';closeDrawers()}catch(_){document.getElementById('chatStatus').textContent='Impossibile salvare la configurazione nel browser.'}});
+      function isSafeRemoteGateway(value) {
+        try {
+          const url = new URL(value);
+          return url.protocol === 'https:' && !!url.hostname &&
+            !url.username && !url.password && !url.search && !url.hash;
+        } catch (_) { return false; }
+      }
+      document.getElementById('saveSettings').addEventListener('click',()=>{
+        try {
+          const value=document.getElementById('gatewayUrl').value.trim();
+          if(value && !isSafeRemoteGateway(value)) {
+            document.getElementById('chatStatus').textContent='Usa un Gateway HTTPS valido, senza credenziali o parametri nell\'URL.';
+            return;
+          }
+          localStorage.setItem('equai.gatewayUrl',value);
+          document.getElementById('chatStatus').textContent='Configurazione salvata su questo dispositivo.';
+          closeDrawers();
+        } catch(_) {
+          document.getElementById('chatStatus').textContent='Impossibile salvare la configurazione nel browser.';
+        }
+      });
       document.getElementById('textSizeReset').addEventListener('click',()=>{document.documentElement.style.fontSize='';});
-      const saved=localStorage.getItem('equai.gatewayUrl');if(saved)document.getElementById('gatewayUrl').value=saved;
+      try {
+        const saved=localStorage.getItem('equai.gatewayUrl') || '';
+        if(saved && isSafeRemoteGateway(saved)) document.getElementById('gatewayUrl').value=saved;
+        else if(saved) localStorage.removeItem('equai.gatewayUrl');
+      } catch(_) { /* Storage can be unavailable in private browser contexts. */ }
     })();
   </script>
 </body>

@@ -12,7 +12,7 @@ def _bool(name: str, default: bool = False) -> bool:
 @dataclass(frozen=True)
 class Settings:
     ollama_url: str = os.getenv("EQUAAI_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
-    ollama_model: str = os.getenv("EQUAAI_OLLAMA_MODEL", "qwen2.5:3b")
+    ollama_model: str = os.getenv("EQUAAI_OLLAMA_MODEL", "qwen2.5:1.5b")
     allow_remote: bool = _bool("EQUAAI_ALLOW_REMOTE", False)
     remote_base_url: str = os.getenv("EQUAAI_REMOTE_BASE_URL", "").rstrip("/")
     remote_model: str = os.getenv("EQUAAI_REMOTE_MODEL", "")

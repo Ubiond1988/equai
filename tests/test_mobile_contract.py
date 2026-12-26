@@ -50,6 +50,12 @@ class MobileContractTests(unittest.TestCase):
             expected_url, precache_urls,
             "The exact versioned stylesheet URL must be precached for offline use",
         )
+        self.assertIn("STATIC_ASSET_PATHS", source)
+        self.assertIn(
+            "if (!STATIC_ASSET_PATHS.has(url.pathname) || request.headers.has(\"Authorization\")) return;",
+            source,
+            "The service worker must not cache API or authenticated responses",
+        )
 
     def test_stylesheet_defines_the_mobile_interface(self):
         source = (MOBILE / "styles.css").read_text(encoding="utf-8")

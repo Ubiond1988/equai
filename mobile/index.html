@@ -123,9 +123,47 @@
       document.getElementById('openControlCenter').addEventListener('click',()=>{openDrawer(drawers[2]);window.dispatchEvent(new Event('equai:control-center-open'))});
       document.querySelectorAll('[data-close-drawer]').forEach(b=>b.addEventListener('click',closeDrawers));
       backdrop.addEventListener('click',closeDrawers);
-      document.getElementById('saveSettings').addEventListener('click',()=>{try{localStorage.setItem('equai.gatewayUrl',document.getElementById('gatewayUrl').value.trim());localStorage.setItem('equai.ollamaUrl',document.getElementById('ollamaUrl').value.trim());localStorage.setItem('equai.ollamaModel',document.getElementById('ollamaModel').value.trim());localStorage.setItem('equai.localFirst',document.getElementById('localFirst').checked?'1':'0');document.getElementById('chatStatus').textContent='Configurazione salvata su questo dispositivo.';closeDrawers()}catch(_){document.getElementById('chatStatus').textContent='Impossibile salvare la configurazione nel browser.'}});
+      function isSafeEndpoint(value) {
+        if (!value) return true;
+        try {
+          const url = new URL(value);
+          const loopback = ['localhost','127.0.0.1','[::1]'].includes(url.hostname.toLowerCase());
+          const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+          return !!url.hostname && !url.username && !url.password && !url.search && !url.hash &&
+            (url.protocol === 'https:' || (url.protocol === 'http:' && loopback && !mobile)) &&
+            !(mobile && loopback);
+        } catch (_) { return false; }
+      }
+      document.getElementById('saveSettings').addEventListener('click',()=>{
+        try {
+          const gateway=document.getElementById('gatewayUrl').value.trim();
+          const ollama=document.getElementById('ollamaUrl').value.trim();
+          if(!isSafeEndpoint(gateway) || !isSafeEndpoint(ollama)) {
+            document.getElementById('chatStatus').textContent='Usa HTTPS per gli endpoint remoti. Su POCO localhost indica il telefono, non il PC.';
+            return;
+          }
+          localStorage.setItem('equai.gatewayUrl',gateway);
+          localStorage.setItem('equai.ollamaUrl',ollama);
+          localStorage.setItem('equai.ollamaModel',document.getElementById('ollamaModel').value.trim());
+          localStorage.setItem('equai.localFirst',document.getElementById('localFirst').checked?'1':'0');
+          document.getElementById('chatStatus').textContent='Configurazione salvata su questo dispositivo.';
+          closeDrawers();
+        } catch(_) {
+          document.getElementById('chatStatus').textContent='Impossibile salvare la configurazione nel browser.';
+        }
+      });
       document.getElementById('textSizeReset').addEventListener('click',()=>{document.documentElement.style.fontSize='';});
-      const saved=localStorage.getItem('equai.gatewayUrl');if(saved)document.getElementById('gatewayUrl').value=saved;const ollamaSaved=localStorage.getItem('equai.ollamaUrl');if(ollamaSaved)document.getElementById('ollamaUrl').value=ollamaSaved;const modelSaved=localStorage.getItem('equai.ollamaModel');if(modelSaved)document.getElementById('ollamaModel').value=modelSaved;document.getElementById('localFirst').checked=localStorage.getItem('equai.localFirst')!=='0';
+      try {
+        const saved=localStorage.getItem('equai.gatewayUrl') || '';
+        const ollamaSaved=localStorage.getItem('equai.ollamaUrl') || '';
+        if(isSafeEndpoint(saved)) document.getElementById('gatewayUrl').value=saved;
+        else if(saved) localStorage.removeItem('equai.gatewayUrl');
+        if(isSafeEndpoint(ollamaSaved)) document.getElementById('ollamaUrl').value=ollamaSaved;
+        else if(ollamaSaved) localStorage.removeItem('equai.ollamaUrl');
+        const modelSaved=localStorage.getItem('equai.ollamaModel');
+        if(modelSaved) document.getElementById('ollamaModel').value=modelSaved;
+        document.getElementById('localFirst').checked=localStorage.getItem('equai.localFirst')!=='0';
+      } catch(_) { /* Storage can be unavailable in private browser contexts. */ }
     })();
   </script>
 </body>

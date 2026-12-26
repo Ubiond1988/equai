@@ -70,11 +70,13 @@ function validMessages(messages) {
 
 function getChatModel(env) {
   const configured = typeof env.GROQ_MODEL === "string" ? env.GROQ_MODEL.trim() : "";
-  const model = configured || DEFAULT_CHAT_MODEL;
+  const configuredAllowed = configured && FREE_CHAT_MODELS.has(configured);
   return {
-    model,
-    allowed: FREE_CHAT_MODELS.has(model),
-    source: configured ? "worker-variable" : "safe-default"
+    model: configuredAllowed ? configured : DEFAULT_CHAT_MODEL,
+    allowed: true,
+    source: configuredAllowed ? "worker-variable" :
+      configured ? "safe-default-fallback" : "safe-default",
+    configuredModelIgnored: Boolean(configured && !configuredAllowed)
   };
 }
 
@@ -165,7 +167,8 @@ export default {
           ready: catalog.ok && selection.allowed && defaultAvailable,
           default_model: selection.allowed ? selection.model : null,
           default_model_source: selection.source,
-          default_model_available: selection.allowed && defaultAvailable,
+          default_model_available: defaultAvailable,
+          configured_model_ignored: selection.configuredModelIgnored,
           allowed_chat_models: [...FREE_CHAT_MODELS],
           pricing_note: "Modelli idonei al piano Free Groq; la gratuità vale solo se l'organizzazione resta sul piano Free e nei limiti previsti."
         }
@@ -179,12 +182,7 @@ export default {
         };
         return json(result, catalog.reason === "missing_api_key" ? 503 : 502, origin);
       }
-      if (!selection.allowed) {
-        result.error = {
-          message: "GROQ_MODEL non è nella lista dei modelli ammessi per il routing Free-first.",
-          code: "model_not_allowlisted"
-        };
-      } else if (!defaultAvailable) {
+      if (!defaultAvailable) {
         result.error = {
           message: "Il modello predefinito non risulta disponibile per questa chiave Groq.",
           code: "default_model_unavailable"
@@ -207,8 +205,8 @@ export default {
           model_source: selection.source
         }] : [],
         ready,
+        configured_model_ignored: selection.configuredModelIgnored,
         reason: !catalog.ok ? catalog.reason :
-          !selection.allowed ? "model_not_allowlisted" :
           !modelAvailable ? "default_model_unavailable" : null
       }, ready ? 200 : (catalog.reason === "missing_api_key" ? 503 : 200), origin);
     }
@@ -236,7 +234,7 @@ export default {
     if (!selection.allowed) {
       return json({
         error: {
-          message: "GROQ_MODEL non ammesso. Usa openai/gpt-oss-20b oppure openai/gpt-oss-120b per il routing Free-first.",
+          message: "Configurazione modello non valida. Il Gateway usa il modello predefinito Free-first.",
           code: "model_not_allowlisted"
         }
       }, 503, origin);

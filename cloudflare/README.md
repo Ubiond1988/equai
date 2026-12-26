@@ -1,4 +1,4 @@
-# EquaAI Cloudflare Gateway — private preview
+# EquaAI Cloudflare Gateway — public demo preview
 
 This Worker uses Cloudflare Workers AI directly. Groq and third-party API keys are not required.
 
@@ -22,7 +22,7 @@ The Wrangler configuration declares the Workers AI binding as `AI`. After deploy
 
 ## Required configuration
 
-- `EQUAAI_GATEWAY_TOKEN`: remains required to protect chat requests.
+- `EQUAAI_GATEWAY_TOKEN`: not required in this temporary public demo mode.
 - Workers AI binding named `AI`: required for inference.
 - `GROQ_API_KEY`: no longer required.
 - `GROQ_MODEL`: no longer used.
@@ -33,10 +33,10 @@ Default model: `@cf/openai/gpt-oss-20b`.
 
 Cloudflare documents a free allocation of 10,000 Neurons per day for Workers AI. On the Workers Free plan, requests stop when the daily allocation is exhausted; usage beyond it requires a Workers Paid plan. This is a limited free allowance, not unlimited inference. Check current Cloudflare pricing and model availability before launch.
 
-The Gateway keeps its bearer-token check, request-size limits, message limits, CORS allowlist, and temporary in-memory per-IP limiter. This remains a private preview, not a production-ready public multi-user service.
+The Gateway does not require a bearer token in this temporary public demo mode. It keeps request-size limits, message limits, a CORS allowlist (GitHub Pages and Hoppscotch), and a temporary in-memory per-IP limiter (12 requests/minute per Worker isolate). The in-memory limiter is best-effort and can be bypassed across isolates; anyone who discovers the endpoint can use the Cloudflare Workers AI allocation. Use only for a short, monitored demo, then restore authentication or add Cloudflare Rate Limiting/WAF controls before public launch.
 
 ## Deployment and verification
 
-After merging and deploying, open `/health`, then `/v1/models` and `/v1/providers`. Confirm that `equai.provider` is `cloudflare-workers-ai` and `ready` is true. Then send a short authenticated test message.
+After merging and deploying, open `/health`, then `/v1/models` and `/v1/providers`. Confirm that `equai.provider` is `cloudflare-workers-ai` and `ready` is true. Then send a short test message without an Authorization header.
 
 Do not put the gateway token in the public repository or send it in chat.

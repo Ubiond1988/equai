@@ -2,24 +2,30 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../worker.js";
 
-const freeModelsResponse = {
-  object: "list",
-  data: [
-    { id: "openai/gpt-oss-20b", object: "model", created: 1, owned_by: "OpenAI", active: true },
-    { id: "openai/gpt-oss-120b", object: "model", created: 2, owned_by: "OpenAI", active: true },
-    { id: "llama-3.1-8b-instant", object: "model", created: 3, owned_by: "Meta", active: true },
-    { id: "openai/gpt-oss-safeguard-20b", object: "model", created: 4, owned_by: "OpenAI", active: false }
-  ]
-};
+const token = "private-token";
+const origin = "https://ubiond1988.github.io";
+const messages = [{ role: "user", content: "Ciao" }];
 
-async function withMockedFetch(mock, action) {
-  const original = globalThis.fetch;
-  globalThis.fetch = mock;
-  try {
-    return await action();
-  } finally {
-    globalThis.fetch = original;
-  }
+function aiBinding(result = { response: "Ciao da Workers AI!" }) {
+  return {
+    run: async (model, payload) => {
+      assert.equal(model, "@cf/openai/gpt-oss-20b");
+      assert.deepEqual(payload.messages, messages);
+      return result;
+    }
+  };
+}
+
+function chatRequest(body = { messages }, ip = "198.51.100.10") {
+  return new Request("https://gateway.example/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      "CF-Connecting-IP": ip
+    },
+    body: JSON.stringify(body)
+  });
 }
 
 test("health endpoint returns safe status", async () => {
@@ -32,10 +38,10 @@ test("health endpoint returns safe status", async () => {
 
 test("allows the GitHub Pages app origin", async () => {
   const response = await worker.fetch(new Request("https://gateway.example/health", {
-    headers: { Origin: "https://ubiond1988.github.io" }
+    headers: { Origin: origin }
   }), {});
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("access-control-allow-origin"), "https://ubiond1988.github.io");
+  assert.equal(response.headers.get("access-control-allow-origin"), origin);
 });
 
 test("rejects the retired EquaAI frontend Worker origin", async () => {
@@ -56,8 +62,8 @@ test("chat endpoint requires gateway token", async () => {
   const response = await worker.fetch(new Request("https://gateway.example/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages: [{ role: "user", content: "Ciao" }] })
-  }), { EQUAAI_GATEWAY_TOKEN: "private-token", GROQ_API_KEY: "test" });
+    body: JSON.stringify({ messages })
+  }), { EQUAAI_GATEWAY_TOKEN: token, AI: aiBinding() });
   assert.equal(response.status, 401);
 });
 
@@ -72,115 +78,92 @@ test("rejects oversized streamed body when Content-Length is absent", async () =
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": "Bearer private-token",
+      Authorization: `Bearer ${token}`,
       "CF-Connecting-IP": "198.51.100.42"
     },
     body,
     duplex: "half"
-  }), {
-    EQUAAI_GATEWAY_TOKEN: "private-token",
-    GROQ_API_KEY: "test"
-  });
+  }), { EQUAAI_GATEWAY_TOKEN: token });
   assert.equal(response.status, 413);
 });
 
-test("models endpoint discovers only active Free-plan chat models from Groq", async () => {
-  await withMockedFetch(async (url, init) => {
-    assert.equal(String(url), "https://api.groq.com/openai/v1/models");
-    assert.equal(init.headers.authorization, "Bearer test-key");
-    return new Response(JSON.stringify(freeModelsResponse), { status: 200 });
-  }, async () => {
-    const response = await worker.fetch(new Request("https://gateway.example/v1/models"), {
-      GROQ_API_KEY: "test-key"
-    });
-    assert.equal(response.status, 200);
-    const result = await response.json();
-    assert.deepEqual(result.data.map((model) => model.id), [
-      "openai/gpt-oss-20b",
-      "openai/gpt-oss-120b"
-    ]);
-    assert.equal(result.equai.default_model, "openai/gpt-oss-20b");
-    assert.equal(result.equai.default_model_available, true);
-    assert.equal(result.equai.ready, true);
+test("models endpoint advertises the fixed Workers AI model and readiness", async () => {
+  const response = await worker.fetch(new Request("https://gateway.example/v1/models"), {
+    AI: aiBinding()
   });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.deepEqual(result.data.map((model) => model.id), ["@cf/openai/gpt-oss-20b"]);
+  assert.equal(result.equai.provider, "cloudflare-workers-ai");
+  assert.equal(result.equai.default_model_available, true);
+  assert.equal(result.equai.ready, true);
 });
 
-test("models endpoint explains when the Groq API key is missing", async () => {
+test("models endpoint explains that the AI binding is missing", async () => {
   const response = await worker.fetch(new Request("https://gateway.example/v1/models"), {});
   assert.equal(response.status, 503);
   const result = await response.json();
-  assert.deepEqual(result.data, []);
-  assert.equal(result.error.code, "missing_api_key");
+  assert.deepEqual(result.data.map((model) => model.id), ["@cf/openai/gpt-oss-20b"]);
+  assert.equal(result.error.code, "missing_ai_binding");
+  assert.equal(result.equai.ready, false);
 });
 
-test("models endpoint reports an unavailable configured model without silently switching", async () => {
-  await withMockedFetch(async () => new Response(JSON.stringify({
-    object: "list",
-    data: [{ id: "openai/gpt-oss-20b", active: true }]
-  }), { status: 200 }), async () => {
-    const response = await worker.fetch(new Request("https://gateway.example/v1/models"), {
-      GROQ_API_KEY: "test-key",
-      GROQ_MODEL: "openai/gpt-oss-120b"
-    });
-    const result = await response.json();
-    assert.equal(result.equai.default_model_available, false);
-    assert.equal(result.error.code, "default_model_unavailable");
+test("providers endpoint reports Workers AI as the automatic provider", async () => {
+  const response = await worker.fetch(new Request("https://gateway.example/v1/providers"), {
+    AI: aiBinding()
   });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.selection, "automatic");
+  assert.equal(result.providers[0].provider, "cloudflare-workers-ai");
+  assert.equal(result.ready, true);
 });
 
-test("chat uses the safe default Free-plan model when no model variable is set", async () => {
-  let sentPayload;
-  await withMockedFetch(async (url, init) => {
-    assert.equal(String(url), "https://api.groq.com/openai/v1/chat/completions");
-    sentPayload = JSON.parse(init.body);
-    return new Response(JSON.stringify({
-      choices: [{ message: { content: "Ciao da EquaAI!" } }]
-    }), { status: 200 });
-  }, async () => {
-    const response = await worker.fetch(new Request("https://gateway.example/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer private-token",
-        "CF-Connecting-IP": "198.51.100.43"
-      },
-      body: JSON.stringify({ messages: [{ role: "user", content: "Ciao" }] })
-    }), {
-      EQUAAI_GATEWAY_TOKEN: "private-token",
-      GROQ_API_KEY: "test-key"
-    });
-    assert.equal(response.status, 200);
-    const result = await response.json();
-    assert.equal(result.choices[0].message.content, "Ciao da EquaAI!");
-    assert.equal(sentPayload.model, "openai/gpt-oss-20b");
-    assert.equal(result.equai_routing.model, "openai/gpt-oss-20b");
+test("chat uses Workers AI without a third-party API key", async () => {
+  let called = false;
+  const AI = {
+    run: async (model, payload) => {
+      called = true;
+      assert.equal(model, "@cf/openai/gpt-oss-20b");
+      assert.deepEqual(payload.messages, messages);
+      assert.equal(payload.max_tokens, 1200);
+      return { response: "Ciao da Workers AI!" };
+    }
+  };
+  const response = await worker.fetch(chatRequest(), {
+    EQUAAI_GATEWAY_TOKEN: token,
+    AI
   });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(called, true);
+  assert.equal(result.choices[0].message.content, "Ciao da Workers AI!");
+  assert.equal(result.equai_routing.provider, "cloudflare-workers-ai");
+  assert.equal(result.equai_routing.model, "@cf/openai/gpt-oss-20b");
 });
 
-test("chat falls back to the safe default when a stale or non-allowlisted model is configured", async () => {
-  let sentPayload;
-  await withMockedFetch(async (_url, init) => {
-    sentPayload = JSON.parse(init.body);
-    return new Response(JSON.stringify({
-      choices: [{ message: { content: "Risposta di fallback" } }]
-    }), { status: 200 });
-  }, async () => {
-    const response = await worker.fetch(new Request("https://gateway.example/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer private-token",
-        "CF-Connecting-IP": "198.51.100.44"
-      },
-      body: JSON.stringify({ messages: [{ role: "user", content: "Ciao" }] })
-    }), {
-      EQUAAI_GATEWAY_TOKEN: "private-token",
-      GROQ_API_KEY: "test-key",
-      GROQ_MODEL: "some/paid-model"
-    });
-    assert.equal(response.status, 200);
-    const result = await response.json();
-    assert.equal(sentPayload.model, "openai/gpt-oss-20b");
-    assert.equal(result.equai_routing.model_source, "safe-default-fallback");
+test("chat reports a missing AI binding clearly", async () => {
+  const response = await worker.fetch(chatRequest(), { EQUAAI_GATEWAY_TOKEN: token });
+  assert.equal(response.status, 503);
+  const result = await response.json();
+  assert.equal(result.error.code, "missing_ai_binding");
+});
+
+test("chat returns a controlled error when Workers AI fails", async () => {
+  const AI = { run: async () => { throw new Error("provider unavailable"); } };
+  const response = await worker.fetch(chatRequest(), {
+    EQUAAI_GATEWAY_TOKEN: token,
+    AI
   });
+  assert.equal(response.status, 502);
+  const result = await response.json();
+  assert.equal(result.error.code, "workers_ai_request_failed");
+});
+
+test("chat rejects invalid message payloads", async () => {
+  const response = await worker.fetch(chatRequest({ messages: [] }), {
+    EQUAAI_GATEWAY_TOKEN: token,
+    AI: aiBinding()
+  });
+  assert.equal(response.status, 400);
 });

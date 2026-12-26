@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../worker.js";
 
-const token = "private-token";
 const origin = "https://ubiond1988.github.io";
 const messages = [{ role: "user", content: "Ciao" }];
 
@@ -21,7 +20,6 @@ function chatRequest(body = { messages }, ip = "198.51.100.10") {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
       "CF-Connecting-IP": ip
     },
     body: JSON.stringify(body)
@@ -32,7 +30,7 @@ test("health endpoint returns safe status", async () => {
   const response = await worker.fetch(new Request("https://gateway.example/health"), {});
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
-    ok: true, service: "EquaAI Gateway", mode: "private-preview"
+    ok: true, service: "EquaAI Gateway", mode: "public-demo", authentication: "disabled"
   });
 });
 
@@ -58,13 +56,15 @@ test("rejects unapproved browser origins", async () => {
   assert.equal(response.status, 403);
 });
 
-test("chat endpoint requires gateway token", async () => {
+test("chat endpoint accepts requests without authorization in public demo mode", async () => {
   const response = await worker.fetch(new Request("https://gateway.example/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ messages })
-  }), { EQUAAI_GATEWAY_TOKEN: token, AI: aiBinding() });
-  assert.equal(response.status, 401);
+  }), { AI: aiBinding() });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.choices[0].message.content, "Ciao da Workers AI!");
 });
 
 test("rejects oversized streamed body when Content-Length is absent", async () => {
@@ -78,12 +78,11 @@ test("rejects oversized streamed body when Content-Length is absent", async () =
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
       "CF-Connecting-IP": "198.51.100.42"
     },
     body,
     duplex: "half"
-  }), { EQUAAI_GATEWAY_TOKEN: token });
+  }), {});
   assert.equal(response.status, 413);
 });
 
@@ -131,7 +130,6 @@ test("chat uses Workers AI without a third-party API key", async () => {
     }
   };
   const response = await worker.fetch(chatRequest(), {
-    EQUAAI_GATEWAY_TOKEN: token,
     AI
   });
   assert.equal(response.status, 200);
@@ -143,7 +141,7 @@ test("chat uses Workers AI without a third-party API key", async () => {
 });
 
 test("chat reports a missing AI binding clearly", async () => {
-  const response = await worker.fetch(chatRequest(), { EQUAAI_GATEWAY_TOKEN: token });
+  const response = await worker.fetch(chatRequest(), {});
   assert.equal(response.status, 503);
   const result = await response.json();
   assert.equal(result.error.code, "missing_ai_binding");
@@ -152,7 +150,6 @@ test("chat reports a missing AI binding clearly", async () => {
 test("chat returns a controlled error when Workers AI fails", async () => {
   const AI = { run: async () => { throw new Error("provider unavailable"); } };
   const response = await worker.fetch(chatRequest(), {
-    EQUAAI_GATEWAY_TOKEN: token,
     AI
   });
   assert.equal(response.status, 502);
@@ -162,7 +159,6 @@ test("chat returns a controlled error when Workers AI fails", async () => {
 
 test("chat rejects invalid message payloads", async () => {
   const response = await worker.fetch(chatRequest({ messages: [] }), {
-    EQUAAI_GATEWAY_TOKEN: token,
     AI: aiBinding()
   });
   assert.equal(response.status, 400);

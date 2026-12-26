@@ -17,5 +17,3 @@ You may participate using a public pseudonym. Do not include personal data unles
 
 Before submitting code or other creative work, make sure you have the right to contribute it. The contribution and licensing policy is published in [CONTRIBUTOR_POLICY.md](CONTRIBUTOR_POLICY.md). Contributors retain copyright; accepted code follows the inbound=outbound AGPL-3.0-only terms described there. See [CHARTER.md](CHARTER.md).
 
-
-For the formal rules on copyright, pseudonymous participation and the licence applying to accepted code, read [CONTRIBUTOR_POLICY.md](CONTRIBUTOR_POLICY.md). The project currently uses an inbound=outbound model: contributors retain copyright and license accepted code under AGPL-3.0-only; no blanket copyright assignment is requested.

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050b08">
   <meta name="description" content="EquaAI: parla con la tua intelligenza artificiale, in modo accessibile e inclusivo.">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=center-controls-1">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
   <title>EquaAI</title>
 </head>
@@ -20,7 +20,6 @@
       <button class="edge-button" id="textSize" type="button" aria-label="Aumenta dimensione del testo">A+</button>
     </div>
   </header>
-
   <main id="home" class="experience">
     <section class="assistant-scene avatar-panel" aria-label="Assistente EquaAI">
       <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -28,7 +27,7 @@
       <div class="avatar-stage" id="avatarStage">
         <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
         <div class="matrix-particles" aria-hidden="true">01 · 10 · AI · 11 · 00 · 01 · EQUA · 10 · 01 · 11 · AI</div>
-        <canvas id="avatar3d" class="avatar-3d-canvas" role="img" aria-label="Volto femminile realistico tridimensionale. Il busto ruota delicatamente e segue il movimento del puntatore."></canvas>
+        <img id="avatarFallback" class="avatar-fallback-face" src="avatar-face.svg" alt="Volto EquaAI interattivo" /><canvas id="avatar3d" class="avatar-3d-canvas" role="img" aria-label="Volto femminile realistico tridimensionale. Il busto ruota delicatamente e segue il movimento del puntatore."></canvas>
         <div class="voice-rings" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
       <div class="assistant-caption"><strong>EquaAI</strong><span>Pronta ad ascoltarti</span></div>
@@ -39,45 +38,31 @@
         <button id="avatarMode" class="round-tool" type="button" aria-pressed="false" aria-label="Nascondi o mostra avatar" title="Mostra o nascondi avatar">◉</button>
       </div>
     </section>
-
     <section class="conversation" id="chat" aria-label="Conversazione con EquaAI">
-      <div id="chatMessages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions">
-        <p class="chat-system">Ciao! Sono EquaAI. Scrivimi oppure premi il microfono per parlare.</p>
-      </div>
-      <div class="composer">
-        <label class="sr-only" for="chatInput">Il tuo messaggio</label>
-        <textarea id="chatInput" rows="1" maxlength="12000" placeholder="Scrivi o chiedimi qualcosa…"></textarea>
-        <button id="sendChat" class="send-button" type="button" aria-label="Invia messaggio">➤</button>
-      </div>
-      <p id="chatStatus" class="chat-status" role="status">Chat pronta · configura il collegamento dalle impostazioni.</p>
+      <div id="chatMessages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions"><p class="chat-system">Ciao! Sono EquaAI. Scrivimi oppure premi il microfono per parlare.</p></div>
+      <div class="composer"><label class="sr-only" for="chatInput">Il tuo messaggio</label><textarea id="chatInput" rows="1" maxlength="8000" placeholder="Scrivi o chiedimi qualcosa…"></textarea><button id="sendChat" class="send-button" type="button" aria-label="Invia messaggio">➤</button></div>
+      <p id="chatStatus" class="chat-status" role="status">Chat pronta · configura un Gateway raggiungibile da questo telefono.</p>
     </section>
   </main>
-
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
   <aside class="drawer" id="settingsDrawer" aria-label="Configurazioni" aria-hidden="true">
     <div class="drawer-head"><div><p class="eyebrow">PERSONALIZZA</p><h2>Configurazioni</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
-    <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="" placeholder="https://indirizzo-gateway.example" autocomplete="url" spellcheck="false">
+    <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="" placeholder="https://indirizzo-del-tuo-gateway" autocomplete="url" spellcheck="false">
     <label for="gatewayToken">Token di accesso</label><input id="gatewayToken" type="password" autocomplete="off" placeholder="Token Gateway">
     <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud.</label>
-    <p class="note">Non inserire qui le chiavi API dei provider. Su POCO, localhost o 127.0.0.1 indica il telefono, non il PC. Per un Gateway remoto usa soltanto un endpoint HTTPS privato e autenticato. Il Gateway prototipo non va esposto direttamente su Internet.</p>
-    <button class="primary wide" id="saveSettings" type="button">Salva configurazione</button>
-    <hr>
-    <h3>Voce e visualizzazione</h3>
-    <p class="note">Microfono e sintesi vocale si attivano soltanto quando li scegli. Puoi usare EquaAI anche solo con testo.</p>
+    <p class="note">Su Android, 127.0.0.1 indica il telefono, non il PC. Inserisci solo l’indirizzo HTTPS di un Gateway raggiungibile e protetto. Non esporre il prototipo locale su Internet.</p>
+    <button class="primary wide" id="saveSettings" type="button">Salva configurazione</button><hr>
+    <h3>Voce e visualizzazione</h3><p class="note">Microfono e sintesi vocale si attivano soltanto quando li scegli. Puoi usare EquaAI anche solo con testo.</p>
     <button id="textSizeReset" class="secondary wide" type="button">Ripristina dimensione testo</button>
   </aside>
-
   <aside class="drawer" id="doctorDrawer" aria-label="EquaAI Doctor" aria-hidden="true">
     <div class="drawer-head"><div><p class="eyebrow">CONTROLLO E SUPPORTO</p><h2>EquaAI Doctor</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
     <p>Controlla le funzioni disponibili e ti spiega cosa richiede attenzione. Non modifica impostazioni o file senza conferma.</p>
     <div class="actions"><button id="runDoctor" class="primary" type="button">Esegui diagnosi</button><button id="doctorAi" class="secondary" type="button">Chiedi analisi IA</button></div>
-    <div id="doctorResults" class="doctor-results" aria-live="polite"></div>
-    <p id="doctorStatus" class="status" role="status">Diagnosi locale pronta. L'analisi IA richiede Gateway configurato e consenso cloud.</p>
+    <div id="doctorResults" class="doctor-results" aria-live="polite"></div><p id="doctorStatus" class="status" role="status">Diagnosi locale pronta. L'analisi IA richiede Gateway configurato e consenso cloud.</p>
     <p class="note">L'analisi invia solo il riepilogo tecnico dopo il tuo consenso. Nessuna riparazione automatica viene applicata.</p>
-    <button id="doctorResetText" class="secondary wide" type="button">Ripristina testo</button>
-    <button id="doctorReload" class="quiet wide" type="button">Ricarica pagina</button>
+    <button id="doctorResetText" class="secondary wide" type="button">Ripristina testo</button><button id="doctorReload" class="quiet wide" type="button">Ricarica pagina</button>
   </aside>
-
   <details class="more-tools">
     <summary>Strumenti di accessibilità e test</summary>
     <section class="tool-section" id="braille"><h2>Anteprima Braille</h2><label for="brailleInput">Testo da convertire</label><textarea id="brailleInput" rows="2">Ciao EquaAI</textarea><button id="convert" class="secondary" type="button">Mostra Braille</button><div class="braille-output" id="brailleOutput" aria-live="polite">⠉⠊⠁⠕ ⠑⠟⠥⠁⠠⠁⠊</div><p class="note" id="brailleNote">Anteprima dimostrativa, non trascrizione italiana certificata.</p></section>
@@ -85,9 +70,7 @@
     <section class="tool-section" id="lis"><h2>LIS e LIST</h2><p>La LIS è una lingua naturale; la LIST è una modalità tattile distinta. Nessuna traduzione sarà presentata come affidabile senza validazione qualificata.</p></section>
   </details>
   <footer>EquaAI · Prototipo in evoluzione · Privacy e controllo nelle tue mani.</footer>
-
-  <script type="module" src="avatar-3d.js"></script>
-  <script src="app.js" defer></script><script src="avatar.js" defer></script><script src="doctor.js" defer></script>
+  <script type="module" src="avatar-3d.js"></script><script src="app.js" defer></script><script src="avatar.js" defer></script><script src="doctor.js" defer></script>
   <script>
     (() => {
       const drawers = [document.getElementById('settingsDrawer'), document.getElementById('doctorDrawer')];

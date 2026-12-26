@@ -11,7 +11,7 @@ For the separate Worker named `equai-mobile-gateway`, connect this repository an
 - Build command: leave empty
 - Deploy command: `npx wrangler deploy`
 
-The `cloudflare/` directory is included on `main`. Keep this Gateway separate from the frontend Worker named `equai`.
+The `cloudflare/` directory is included on `main`. GitHub Pages serves the frontend; this is the only Cloudflare Worker required by the current mobile prototype.
 
 ## Routes
 
@@ -36,7 +36,7 @@ Do not put any secret in this repository, in the mobile client source, or in a p
 - Keep the Cloudflare account on its Free plan; do not enable paid add-ons.
 - Provider use is subject to Groq's own free-tier quotas and terms; it is not unlimited.
 - The Worker never returns provider keys.
-- Browser CORS is limited to the EquaAI GitHub Pages origin and the known EquaAI frontend Worker origin.
+- Browser CORS is limited to the EquaAI GitHub Pages origin.
 - Request size, message count, and message length are bounded.
 - A small in-memory per-IP limiter is included as a temporary preview safeguard. It is not persistent or globally consistent and is NOT sufficient for public launch.
 

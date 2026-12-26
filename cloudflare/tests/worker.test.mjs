@@ -65,3 +65,21 @@ test("rejects oversized streamed body when Content-Length is absent", async () =
   });
   assert.equal(response.status, 413);
 });
+
+test("models endpoint lists the configured provider model", async () => {
+  const response = await worker.fetch(new Request("https://gateway.example/v1/models"), {
+    GROQ_API_KEY: "test-key",
+    GROQ_MODEL: "test-model"
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    object: "list",
+    data: [{ id: "test-model", object: "model", created: 0, owned_by: "groq" }]
+  });
+});
+
+test("models endpoint returns an empty list when no provider is configured", async () => {
+  const response = await worker.fetch(new Request("https://gateway.example/v1/models"), {});
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { object: "list", data: [] });
+});

@@ -8,14 +8,9 @@ const MAX_MESSAGE_CHARS = 8_000;
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 12;
 
-// Only models currently listed in Groq's Free Plan rate-limit table are
-// eligible for automatic chat routing. This allowlist must be reviewed when
-// Groq changes its model catalogue or plan terms.
-const FREE_CHAT_MODELS = new Set([
-  "openai/gpt-oss-20b",
-  "openai/gpt-oss-120b"
-]);
-const DEFAULT_CHAT_MODEL = "openai/gpt-oss-20b";
+// Cloudflare Workers AI model: no third-party API key is required.
+// Free allocation is limited by Cloudflare's daily Neurons quota.
+const DEFAULT_CHAT_MODEL = "@cf/openai/gpt-oss-20b";
 
 // Best-effort preview limiter only: isolate-local and not suitable for public multi-user launch.
 const requests = new Map();
@@ -68,42 +63,12 @@ function validMessages(messages) {
       typeof item.content === "string" && item.content.length <= MAX_MESSAGE_CHARS);
 }
 
-function getChatModel(env) {
-  const configured = typeof env.GROQ_MODEL === "string" ? env.GROQ_MODEL.trim() : "";
-  const configuredAllowed = configured && FREE_CHAT_MODELS.has(configured);
-  return {
-    model: configuredAllowed ? configured : DEFAULT_CHAT_MODEL,
-    allowed: true,
-    source: configuredAllowed ? "worker-variable" :
-      configured ? "safe-default-fallback" : "safe-default",
-    configuredModelIgnored: Boolean(configured && !configuredAllowed)
-  };
+function getChatModel() {
+  return { model: DEFAULT_CHAT_MODEL, allowed: true, source: "cloudflare-workers-ai" };
 }
 
-async function getFreeGroqModels(env) {
-  if (!env.GROQ_API_KEY) {
-    return { ok: false, reason: "missing_api_key", models: [] };
-  }
-  try {
-    const upstream = await fetch("https://api.groq.com/openai/v1/models", {
-      method: "GET",
-      headers: { "authorization": "Bearer " + env.GROQ_API_KEY }
-    });
-    if (!upstream.ok) {
-      return { ok: false, reason: "provider_http_" + upstream.status, models: [] };
-    }
-    const payload = await upstream.json();
-    if (!payload || !Array.isArray(payload.data)) {
-      return { ok: false, reason: "invalid_provider_response", models: [] };
-    }
-    const models = payload.data.filter((model) =>
-      model && typeof model.id === "string" &&
-      FREE_CHAT_MODELS.has(model.id) && model.active !== false
-    );
-    return { ok: true, reason: null, models };
-  } catch {
-    return { ok: false, reason: "provider_unreachable", models: [] };
-  }
+function aiReady(env) {
+  return Boolean(env.AI && typeof env.AI.run === "function");
 }
 
 // Enforce the body limit while reading, even if Content-Length is absent or false.
@@ -156,59 +121,42 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/v1/models") {
-      const catalog = await getFreeGroqModels(env);
-      const selection = getChatModel(env);
-      const defaultAvailable = catalog.models.some((model) => model.id === selection.model);
-      const result = {
+      const ready = aiReady(env);
+      return json({
         object: "list",
-        data: catalog.models,
+        data: [{
+          id: DEFAULT_CHAT_MODEL,
+          object: "model",
+          created: 0,
+          owned_by: "cloudflare"
+        }],
         equai: {
-          provider: "groq",
-          ready: catalog.ok && selection.allowed && defaultAvailable,
-          default_model: selection.allowed ? selection.model : null,
-          default_model_source: selection.source,
-          default_model_available: defaultAvailable,
-          configured_model_ignored: selection.configuredModelIgnored,
-          allowed_chat_models: [...FREE_CHAT_MODELS],
-          pricing_note: "Modelli idonei al piano Free Groq; la gratuità vale solo se l'organizzazione resta sul piano Free e nei limiti previsti."
-        }
-      };
-      if (!catalog.ok) {
-        result.error = {
-          message: catalog.reason === "missing_api_key"
-            ? "Manca il secret GROQ_API_KEY nel Worker Cloudflare."
-            : "Non è stato possibile leggere il catalogo modelli Groq.",
-          code: catalog.reason
-        };
-        return json(result, catalog.reason === "missing_api_key" ? 503 : 502, origin);
-      }
-      if (!defaultAvailable) {
-        result.error = {
-          message: "Il modello predefinito non risulta disponibile per questa chiave Groq.",
-          code: "default_model_unavailable"
-        };
-      }
-      return json(result, 200, origin);
+          provider: "cloudflare-workers-ai",
+          ready,
+          default_model: DEFAULT_CHAT_MODEL,
+          default_model_source: "worker-binding",
+          default_model_available: ready,
+          configured_model_ignored: false,
+          allowed_chat_models: [DEFAULT_CHAT_MODEL],
+          pricing_note: "Workers AI include una quota gratuita giornaliera di 10.000 Neurons; oltre la quota le richieste vengono bloccate sul piano Free. Verificare sempre limiti e condizioni Cloudflare."
+        },
+        ...(!ready ? { error: { message: "Binding AI non configurato nel Worker Cloudflare.", code: "missing_ai_binding" } } : {})
+      }, ready ? 200 : 503, origin);
     }
 
     if (request.method === "GET" && url.pathname === "/v1/providers") {
-      const catalog = await getFreeGroqModels(env);
-      const selection = getChatModel(env);
-      const modelAvailable = catalog.models.some((model) => model.id === selection.model);
-      const ready = catalog.ok && selection.allowed && modelAvailable;
+      const ready = aiReady(env);
       return json({
         selection: "automatic",
         providers: ready ? [{
-          provider: "groq",
-          model: selection.model,
-          pricing_class: "free-plan-eligible",
-          model_source: selection.source
+          provider: "cloudflare-workers-ai",
+          model: DEFAULT_CHAT_MODEL,
+          pricing_class: "free-allocation",
+          model_source: "worker-binding"
         }] : [],
         ready,
-        configured_model_ignored: selection.configuredModelIgnored,
-        reason: !catalog.ok ? catalog.reason :
-          !modelAvailable ? "default_model_unavailable" : null
-      }, ready ? 200 : (catalog.reason === "missing_api_key" ? 503 : 200), origin);
+        reason: ready ? null : "missing_ai_binding"
+      }, ready ? 200 : 503, origin);
     }
 
     if (request.method !== "POST" || url.pathname !== "/v1/chat/completions") {
@@ -226,20 +174,11 @@ export default {
       return json({ error: { message: "Gateway token missing or invalid" } }, 401, origin);
     }
 
-    if (!env.GROQ_API_KEY) {
-      return json({ error: { message: "Manca il secret GROQ_API_KEY nel Worker Cloudflare." } }, 503, origin);
+    if (!aiReady(env)) {
+      return json({ error: { message: "Binding Workers AI (AI) non configurato nel Worker Cloudflare.", code: "missing_ai_binding" } }, 503, origin);
     }
 
-    const selection = getChatModel(env);
-    if (!selection.allowed) {
-      return json({
-        error: {
-          message: "Configurazione modello non valida. Il Gateway usa il modello predefinito Free-first.",
-          code: "model_not_allowlisted"
-        }
-      }, 503, origin);
-    }
-
+    const selection = getChatModel();
     const lengthHeader = request.headers.get("Content-Length");
     if (lengthHeader !== null && Number(lengthHeader) > MAX_BODY_BYTES) {
       return json({ error: { message: "Request too large" } }, 413, origin);
@@ -259,51 +198,55 @@ export default {
 
     const wantsStream = payload.stream === true;
     try {
-      const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "authorization": "Bearer " + env.GROQ_API_KEY
-        },
-        body: JSON.stringify({
-          model: selection.model,
-          messages: payload.messages,
-          stream: wantsStream,
-          max_tokens: 1200
-        })
+      const result = await env.AI.run(selection.model, {
+        messages: payload.messages,
+        max_tokens: 1200,
+        stream: wantsStream
       });
-      if (!upstream.ok) {
-        if (upstream.status === 429) {
-          return json({ error: { message: "Limite di richieste o token Groq raggiunto. Riprova dopo il ripristino della quota.", code: "provider_rate_limited" } }, 429, origin);
-        }
-        if (upstream.status === 401 || upstream.status === 403) {
-          return json({ error: { message: "Groq ha rifiutato la chiave o l'accesso al modello selezionato. Verifica la chiave e il piano dell'account.", code: "provider_auth_or_model_denied" } }, 502, origin);
-        }
-        return json({ error: { message: "Il provider Groq non è disponibile o non ha accettato la richiesta.", code: "provider_request_failed" } }, 502, origin);
-      }
 
       if (wantsStream) {
-        const headers = corsHeaders(origin);
-        headers["content-type"] = upstream.headers.get("content-type") || "text/event-stream; charset=utf-8";
-        headers["cache-control"] = "no-cache, no-transform";
-        headers["x-accel-buffering"] = "no";
-        return new Response(upstream.body, { status: upstream.status, headers });
+        return new Response(result, {
+          status: 200,
+          headers: {
+            ...corsHeaders(origin),
+            "content-type": "text/event-stream; charset=utf-8",
+            "cache-control": "no-cache, no-transform",
+            "x-accel-buffering": "no"
+          }
+        });
       }
 
-      const data = await upstream.json();
-      if (!data || !Array.isArray(data.choices) || !data.choices[0]?.message?.content) {
-        return json({ error: { message: "Risposta del provider non valida" } }, 502, origin);
+      const content = result?.choices?.[0]?.message?.content ??
+        result?.response ?? result?.output_text ?? null;
+      if (typeof content !== "string" || !content.trim()) {
+        return json({ error: { message: "Risposta Workers AI non valida", code: "invalid_ai_response" } }, 502, origin);
       }
-      data.equai_routing = {
-        selection: "automatic",
-        provider: "groq",
+      return json({
+        id: result.id || "equai-workers-ai",
+        object: "chat.completion",
+        created: result.created || Math.floor(Date.now() / 1000),
         model: selection.model,
-        pricing_class: "free-plan-eligible",
-        model_source: selection.source
-      };
-      return json(data, 200, origin);
-    } catch {
-      return json({ error: { message: "Connessione al provider non riuscita" } }, 502, origin);
+        choices: [{
+          index: 0,
+          message: { role: "assistant", content },
+          finish_reason: "stop"
+        }],
+        usage: result.usage || undefined,
+        equai_routing: {
+          selection: "automatic",
+          provider: "cloudflare-workers-ai",
+          model: selection.model,
+          pricing_class: "free-allocation",
+          model_source: selection.source
+        }
+      }, 200, origin);
+    } catch (error) {
+      return json({
+        error: {
+          message: "Workers AI non ha completato la richiesta. Controlla quota giornaliera, disponibilità del modello e binding AI.",
+          code: "workers_ai_request_failed"
+        }
+      }, 502, origin);
     }
   }
 };

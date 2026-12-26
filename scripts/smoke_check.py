@@ -25,25 +25,27 @@ class PageParser(HTMLParser):
                 if tag in ("script", "link", "img") or key == "src":
                     self.local_assets.append(value.split("?", 1)[0].split("#", 1)[0])
 
-page = ROOT / "mobile/index.html"
-if not page.is_file():
-    errors.append("Missing mobile/index.html")
-else:
+for relative_page in ("mobile/index.html", "avatar-lab/index.html"):
+    page = ROOT / relative_page
+    if not page.is_file():
+        errors.append(f"Missing {relative_page}")
+        continue
     parser = PageParser()
     parser.feed(page.read_text(encoding="utf-8"))
     duplicates = sorted({item for item in parser.ids if parser.ids.count(item) > 1})
     if duplicates:
-        errors.append("Duplicate HTML ids: " + ", ".join(duplicates))
+        errors.append(f"Duplicate HTML ids in {relative_page}: " + ", ".join(duplicates))
     for asset in parser.local_assets:
-        if asset.startswith(("/", "./")):
+        if asset.startswith(("/", "./", "../")):
             candidate = (page.parent / asset).resolve()
             if not candidate.is_file():
-                errors.append(f"Missing local asset referenced by mobile/index.html: {asset}")
+                errors.append(f"Missing local asset referenced by {relative_page}: {asset}")
 
 
 # Mobile Gateway configuration must not ship a localhost default or persist unsafe URLs.
-if page.is_file():
-    html = page.read_text(encoding="utf-8")
+mobile_page = ROOT / "mobile/index.html"
+if mobile_page.is_file():
+    html = mobile_page.read_text(encoding="utf-8")
     app_js = (ROOT / "mobile/app.js").read_text(encoding="utf-8")
     doctor_js = (ROOT / "mobile/doctor.js").read_text(encoding="utf-8")
     gateway_match = re.search(r'<input[^>]*id="gatewayUrl"[^>]*value="([^"]*)"', html)
@@ -65,4 +67,4 @@ for filename in ("mobile/manifest.webmanifest", "docs/technology-catalog.json"):
 if errors:
     print("\n".join("ERROR: " + item for item in errors))
     sys.exit(1)
-print("EquaAI smoke checks passed: HTML IDs, local assets and JSON files.")
+print("EquaAI smoke checks passed: mobile and Avatar Lab HTML, assets, Gateway safety and JSON files.")

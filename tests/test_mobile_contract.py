@@ -51,6 +51,7 @@ class MobileContractTests(unittest.TestCase):
             "The exact versioned stylesheet URL must be precached for offline use",
         )
         self.assertIn("STATIC_ASSET_PATHS", source)
+        self.assertIn('const CACHE = "equai-mobile-v6";', source)
         self.assertIn(
             "if (!STATIC_ASSET_PATHS.has(url.pathname) || request.headers.has(\"Authorization\")) return;",
             source,

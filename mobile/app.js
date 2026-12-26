@@ -43,6 +43,17 @@
   const sendButton = document.getElementById("sendChat");
   const conversation = [];
 
+  function safeGatewayUrl(value) {
+    try {
+      const url = new URL(value);
+      if (url.protocol !== "https:" || !url.hostname ||
+          url.username || url.password || url.search || url.hash) return "";
+      return url.href.replace(/\\/+$/, "");
+    } catch (_) {
+      return "";
+    }
+  }
+
   function addMessage(role, text, meta = "") {
     const item = document.createElement("article");
     item.className = "chat-message " + role;
@@ -62,7 +73,7 @@
 
   sendButton.addEventListener("click", async () => {
     const text = chatInput.value.trim();
-    const base = document.getElementById("gatewayUrl").value.trim().replace(/\/+$/, "");
+    const base = safeGatewayUrl(document.getElementById("gatewayUrl").value.trim());
     const token = document.getElementById("gatewayToken").value.trim();
     const consent = document.getElementById("cloudConsent").checked;
     if (!text || sendButton.disabled) return;
@@ -70,8 +81,12 @@
       chatStatus.textContent = "Messaggio troppo lungo: massimo 8.000 caratteri. Dividilo in più messaggi.";
       return;
     }
-    if (!base || !token) {
-      chatStatus.textContent = "Inserisci l'indirizzo Gateway e il token di accesso.";
+    if (!base) {
+      chatStatus.textContent = "Inserisci un Gateway HTTPS valido, senza credenziali o parametri nell'URL.";
+      return;
+    }
+    if (!token) {
+      chatStatus.textContent = "Inserisci il token Gateway. Non usare le chiavi API dei provider.";
       return;
     }
     if (!consent) {

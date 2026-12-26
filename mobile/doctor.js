@@ -21,11 +21,16 @@
     let gatewayValid = false;
     try {
       const parsed = new URL(gateway);
-      gatewayValid = ["http:", "https:"].includes(parsed.protocol);
-      if (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost") {
-        add("Indirizzo Gateway", false, "L'indirizzo punta al dispositivo che sta aprendo la pagina.", "Su POCO, localhost indica il POCO stesso, non il PC. Configura un Gateway HTTPS raggiungibile in modo sicuro.");
+      const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+      const hasSensitiveUrlParts = !!(parsed.username || parsed.password || parsed.search || parsed.hash);
+      gatewayValid = !!parsed.hostname && !hasSensitiveUrlParts &&
+        (parsed.protocol === "https:" || (parsed.protocol === "http:" && isLoopback));
+      if (hasSensitiveUrlParts) {
+        add("Indirizzo Gateway", false, "L'URL contiene credenziali, parametri o frammenti non ammessi.", "Rimuovi username, password, query e frammento dall'URL. Conserva il token soltanto nel campo dedicato.");
+      } else if (parsed.protocol === "http:" && !isLoopback) {
+        add("Indirizzo Gateway", false, "Un endpoint remoto HTTP non protegge il token durante il transito.", "Usa HTTPS per ogni Gateway remoto. HTTP è ammesso soltanto per un servizio loopback sullo stesso dispositivo.");
       } else {
-        add("Indirizzo Gateway", gatewayValid, gatewayValid ? "Formato URL valido; il servizio non è ancora stato contattato." : "Formato URL non valido.", "Controlla indirizzo e protocollo HTTPS.");
+        add("Indirizzo Gateway", gatewayValid, gatewayValid ? "Formato sicuro; il servizio non è ancora stato contattato." : "URL assente o non valido.", "Controlla indirizzo e protocollo. Per endpoint remoti usa HTTPS.");
       }
     } catch (_) { add("Indirizzo Gateway", false, "Indirizzo assente o non valido.", "Inserisci un URL Gateway valido solo se disponi di un server autorizzato."); }
     add("Token Gateway", tokenPresent, tokenPresent ? "È presente un token; il suo valore non viene mostrato né incluso nel report." : "Token non configurato.", "Non incollare mai chiavi API dei provider nell'app. Usa solo il token Gateway.");

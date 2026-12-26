@@ -157,11 +157,13 @@ test("chat uses the safe default Free-plan model when no model variable is set",
   });
 });
 
-test("chat blocks models outside the Free-first allowlist", async () => {
-  let called = false;
-  await withMockedFetch(async () => {
-    called = true;
-    return new Response("{}", { status: 200 });
+test("chat falls back to the safe default when a stale or non-allowlisted model is configured", async () => {
+  let sentPayload;
+  await withMockedFetch(async (_url, init) => {
+    sentPayload = JSON.parse(init.body);
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: "Risposta di fallback" } }]
+    }), { status: 200 });
   }, async () => {
     const response = await worker.fetch(new Request("https://gateway.example/v1/chat/completions", {
       method: "POST",
@@ -176,8 +178,9 @@ test("chat blocks models outside the Free-first allowlist", async () => {
       GROQ_API_KEY: "test-key",
       GROQ_MODEL: "some/paid-model"
     });
-    assert.equal(response.status, 503);
-    assert.equal((await response.json()).error.code, "model_not_allowlisted");
-    assert.equal(called, false);
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(sentPayload.model, "openai/gpt-oss-20b");
+    assert.equal(result.equai_routing.model_source, "safe-default-fallback");
   });
 });

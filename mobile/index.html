@@ -50,8 +50,8 @@
     <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="" placeholder="https://indirizzo-del-tuo-gateway" autocomplete="url" spellcheck="false">
     <label for="gatewayToken">Token di accesso</label><input id="gatewayToken" type="password" autocomplete="off" placeholder="Token Gateway">
     <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud.</label>
-    <p class="note">Su Android, 127.0.0.1 indica il telefono, non il PC. Inserisci solo l’indirizzo HTTPS di un Gateway raggiungibile e protetto. Non esporre il prototipo locale su Internet.</p>
-    <button class="primary wide" id="saveSettings" type="button">Salva configurazione</button><hr>
+    <p class="note">Su Android, 127.0.0.1 indica il telefono, non il PC. Inserisci solo l’indirizzo HTTPS di un Gateway raggiungibile e protetto. Non esporre il prototipo locale su Internet. Per sicurezza, viene salvato soltanto l’indirizzo: token e consenso cloud restano temporanei e vanno reinseriti/riattivati nella sessione successiva.</p>
+    <button class="primary wide" id="saveSettings" type="button">Salva indirizzo Gateway</button><hr>
     <h3>Voce e visualizzazione</h3><p class="note">Microfono e sintesi vocale si attivano soltanto quando li scegli. Puoi usare EquaAI anche solo con testo.</p>
     <button id="textSizeReset" class="secondary wide" type="button">Ripristina dimensione testo</button>
   </aside>
@@ -129,7 +129,7 @@
             return;
           }
           localStorage.setItem('equai.gatewayUrl',value);
-          document.getElementById('chatStatus').textContent='Configurazione salvata su questo dispositivo.';
+          document.getElementById('chatStatus').textContent='Indirizzo Gateway salvato su questo dispositivo. Il token resta soltanto in memoria per questa sessione.';
           closeDrawers();
         } catch(_) {
           document.getElementById('chatStatus').textContent='Impossibile salvare la configurazione nel browser.';

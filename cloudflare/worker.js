@@ -108,6 +108,17 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ ok: true, service: "EquaAI Gateway", mode: "private-preview" }, 200, origin);
     }
+    if (request.method === "GET" && url.pathname === "/v1/models") {
+      const models = env.GROQ_API_KEY && env.GROQ_MODEL
+        ? [{
+            id: env.GROQ_MODEL,
+            object: "model",
+            created: 0,
+            owned_by: "groq"
+          }]
+        : [];
+      return json({ object: "list", data: models }, 200, origin);
+    }
     if (request.method === "GET" && url.pathname === "/v1/providers") {
       const ready = Boolean(env.GROQ_API_KEY && env.GROQ_MODEL);
       return json({

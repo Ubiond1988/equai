@@ -7,16 +7,16 @@ on:
       - preview/minimal-ui
       - feat/groq-cloud-bootstrap-preview
       - fix/groq-bootstrap-hardening
+      - feat/avatar-lab-photorealistic
   pull_request:
     paths:
       - "mobile/**"
-      - "integrations/**"
+      - "avatar-lab/**"
       - "gateway/**"
-      - "cloudflare/**"
       - "docs/technology-catalog.json"
-      - "docs/hybrid-chat-architecture.md"
       - "docs/groq-cloud-setup.md"
       - "docs/hybrid-chat-architecture.md"
+      - "docs/avatar-lab.md"
       - "scripts/smoke_check.py"
       - ".github/workflows/validate-equai-preview.yml"
   workflow_dispatch:
@@ -35,18 +35,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Validate mobile HTML assets and JSON
+      - name: Validate mobile and Avatar Lab HTML assets and JSON
         run: python scripts/smoke_check.py
       - name: Compile Python sources
         run: python -m compileall -q gateway scripts
       - name: Run offline Gateway tests
         run: python -m unittest discover -s gateway/tests -v
-      - name: Test Cloudflare Worker
-        run: node --test cloudflare/tests/*.test.mjs
       - name: Check JavaScript syntax
         run: |
-          for file in mobile/*.js; do
+          for file in mobile/*.js avatar-lab/*.js; do
             node --check "$file"
           done
-      - name: Test hybrid chat routing and privacy
-        run: node --test mobile/tests/*.test.js

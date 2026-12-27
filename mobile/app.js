@@ -101,6 +101,23 @@
     event.currentTarget.setAttribute("aria-label", next >= 22 ? "Ripristina dimensione del testo" : "Aumenta dimensione del testo");
   });
 
+  $("newConversation")?.addEventListener("click", () => {
+    if (sendButton?.disabled) {
+      setStatus("Attendi che la risposta corrente sia terminata prima di iniziare una nuova conversazione.");
+      return;
+    }
+    conversation.length = 0;
+    chatMessages?.replaceChildren();
+    const greeting = document.createElement("p");
+    greeting.className = "chat-system";
+    greeting.textContent = "Nuova conversazione. Ciao! Sono EquaAI: cosa vuoi sapere?";
+    chatMessages?.append(greeting);
+    if (chatInput) chatInput.value = "";
+    window.dispatchEvent(new CustomEvent("equai:stop-voice"));
+    setStatus("Nuova conversazione pronta.");
+    chatInput?.focus();
+  });
+
   function trimConversation() {
     while (conversation.length > 30) {
       conversation.shift();

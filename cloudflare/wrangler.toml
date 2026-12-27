@@ -6,5 +6,21 @@ compatibility_date = "2026-12-25"
 [ai]
 binding = "AI"
 
-# Required by `npx wrangler preview`; this Worker currently uses top-level settings only.
-previews = {}
+# Required by Wrangler preview deployments.
+[previews.observability]
+enabled = false
+head_sampling_rate = 1
+
+[previews.observability.issues]
+enabled = true
+
+[previews.observability.logs]
+enabled = false
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[previews.observability.traces]
+enabled = false
+head_sampling_rate = 1
+persist = true

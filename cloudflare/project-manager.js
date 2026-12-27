@@ -29,11 +29,40 @@ function base64url(value) {
   return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
+function derLength(length) {
+  if (length < 128) return Uint8Array.of(length);
+  const bytes = [];
+  let value = length;
+  while (value > 0) { bytes.unshift(value & 255); value >>>= 8; }
+  return Uint8Array.of(0x80 | bytes.length, ...bytes);
+}
+
 function pemBytes(pem) {
-  const body = String(pem || "").replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const text = String(pem || "");
+  const isPkcs1 = text.includes("BEGIN RSA PRIVATE KEY");
+  const body = text.replace(/-----BEGIN (?:RSA )?PRIVATE KEY-----|-----END (?:RSA )?PRIVATE KEY-----|\s/g, "");
   if (!body) throw new Error("missing_app_private_key");
   const binary = atob(body);
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  const raw = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  if (!isPkcs1) return raw;
+
+  // GitHub downloads PKCS#1 RSA keys. WebCrypto expects PKCS#8, so wrap
+  // the RSA private-key sequence in a PrivateKeyInfo structure.
+  const algorithm = Uint8Array.from([0x30,0x0d,0x06,0x09,0x2a,0x86,0x48,0x86,0xf7,0x0d,0x01,0x01,0x01,0x05,0x00]);
+  const version = Uint8Array.from([0x02,0x01,0x00]);
+  const octetLength = derLength(raw.length);
+  const octetHeader = Uint8Array.from([0x04, ...octetLength]);
+  const inner = new Uint8Array(version.length + algorithm.length + octetHeader.length + raw.length);
+  inner.set(version, 0);
+  inner.set(algorithm, version.length);
+  inner.set(octetHeader, version.length + algorithm.length);
+  inner.set(raw, version.length + algorithm.length + octetHeader.length);
+  const sequenceLength = derLength(inner.length);
+  const result = new Uint8Array(1 + sequenceLength.length + inner.length);
+  result[0] = 0x30;
+  result.set(sequenceLength, 1);
+  result.set(inner, 1 + sequenceLength.length);
+  return result;
 }
 
 async function createAppJwt(env) {
@@ -125,10 +154,30 @@ function validatePayload(payload) {
   return total <= 75_000 ? "" : "changes_too_large";
 }
 
+const pmRequests = new Map();
+
+function projectManagerRateLimited(ip) {
+  const now = Date.now();
+  const recent = (pmRequests.get(ip) || []).filter((time) => now - time < 60_000);
+  if (recent.length >= 5) { pmRequests.set(ip, recent); return true; }
+  recent.push(now);
+  pmRequests.set(ip, recent);
+  if (pmRequests.size > 1000) {
+    for (const [key, values] of pmRequests) {
+      if (!values.length || now - values[values.length - 1] >= 60_000) pmRequests.delete(key);
+    }
+  }
+  return false;
+}
+
 export async function handleProjectManagerRequest(request, env, origin = "") {
   const url = new URL(request.url);
   if (url.pathname !== "/v1/project-manager/draft-pr") return null;
   if (request.method !== "POST") return json({ error: { code: "method_not_allowed" } }, 405, origin);
+  const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (projectManagerRateLimited(clientIp)) {
+    return json({ error: { code: "rate_limited", message: "Troppe richieste Project Manager. Riprova tra un minuto." } }, 429, origin);
+  }
 
   // The write API stays disabled until all server-side secrets are configured.
   if (!env.EQUAAI_PM_TOKEN || String(env.EQUAAI_PM_TOKEN).length < 32 ||

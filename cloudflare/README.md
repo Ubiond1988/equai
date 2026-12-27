@@ -50,3 +50,18 @@ Do not put the gateway token in the public repository or send it in chat.
 Il Gateway può creare una PR draft tramite `POST /v1/project-manager/draft-pr`. Per abilitarlo configurare i secrets `EQUAAI_PM_TOKEN`, `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID` e `GITHUB_APP_PRIVATE_KEY` sul Worker. Installare la GitHub App esclusivamente sul repository EquaAI con permessi Contents (read/write) e Pull requests (read/write). Non abilitare permessi amministrativi, Actions o Secrets.
 
 L'endpoint accetta solo modifiche a file sotto `mobile/`, `docs/` e `cloudflare/`; crea branch `pm/*` e PR draft verso `main`. Nessun merge o deploy viene eseguito. Senza configurazione completa risponde 503.
+
+
+## Privacy, prompt safety e limiti delle richieste
+
+Il Gateway aggiunge una politica di sicurezza server-side alle istruzioni del client. Le richieste esplicite di re-identificazione, estrazione di dati personali/sanitari e divulgazione di segreti vengono trasformate in risposte sicure. Per le richieste di anonimizzazione, un filtro supplementare rimuove alcune corrispondenze esatte di identificativi presenti nel contesto. Questo filtro a pattern non garantisce anonimizzazione completa e non sostituisce controlli di accesso o una revisione della risposta.
+
+Per evitare risposte troncate o rifiuti generici, il Gateway restituisce limiti espliciti:
+- Corpo HTTP massimo: 256.000 byte.
+- Massimo 30 messaggi.
+- Massimo 8.000 caratteri per messaggio.
+- Massimo 48.000 caratteri complessivi nei contenuti.
+
+Gli errori distinguono i casi (`messages_required`, `too_many_messages`, `invalid_message`, `message_too_large`, `conversation_too_large`) e includono i limiti applicati. Le richieste soggette a controlli privacy non supportano streaming perché il filtro deve verificare la risposta completa prima di restituirla.
+
+Per il registro di evidenze, limitazioni e test da ripetere consultare `docs/SECURITY_PRIVACY_REMEDIATION.md`.

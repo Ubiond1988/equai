@@ -188,3 +188,9 @@ footer{padding:18px;text-align:center;color:#789783;font-size:.78rem}
   .web-sources{padding:10px}
   .search-engine-links a{min-height:44px;padding:8px 12px}
 }
+
+
+/* The avatar toggle hides the 3D stage without disabling the chat controls. */
+.avatar-panel.is-hidden .avatar-stage{display:none}
+.avatar-panel.is-hidden .assistant-caption span{display:none}
+.avatar-panel.is-hidden{min-height:180px}

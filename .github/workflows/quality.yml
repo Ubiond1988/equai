@@ -50,8 +50,10 @@ jobs:
       - name: Check mobile JavaScript syntax
         run: |
           node --check mobile/app.js
+          node --check mobile/core.mjs
           node --check mobile/avatar.js
           node --check mobile/native-voice.js
+          node --test mobile/core.test.mjs
           node --check mobile/avatar-3d.js
           node --check mobile/doctor.js
           node --check mobile/sw.js
@@ -66,6 +68,7 @@ jobs:
           test -s www/index.html
           test -s www/styles.css
           test -s www/app.js
+          test -s www/core.mjs
           test -s www/avatar-3d.js
           test -s www/native-voice.js
           test -s www/doctor.js

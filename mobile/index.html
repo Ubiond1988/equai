@@ -93,6 +93,12 @@
             !url.username && !url.password && !url.search && !url.hash;
         } catch (_) { return false; }
       }
+      try {
+        const savedGateway = localStorage.getItem('equai.gatewayUrl') || '';
+        if(savedGateway && isSafeRemoteGateway(savedGateway)) document.getElementById('gatewayUrl').value=savedGateway;
+        else if(savedGateway) localStorage.removeItem('equai.gatewayUrl');
+        document.getElementById('cloudConsent').checked = localStorage.getItem('equai.cloudConsent') === 'yes';
+      } catch(_) { /* Storage can be unavailable in private browser contexts. */ }
       document.getElementById('saveSettings').addEventListener('click',()=>{
         try {
           const value=document.getElementById('gatewayUrl').value.trim();

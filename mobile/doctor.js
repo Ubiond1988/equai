@@ -10,6 +10,9 @@
     checks.length = 0;
     add("Connessione sicura", window.isSecureContext, window.isSecureContext ? "Contesto HTTPS o localhost." : "La pagina non è in un contesto sicuro.", "Apri EquaAI tramite HTTPS. Alcune API del browser non funzionano su HTTP.");
     add("Interfaccia principale", !!$("chatInput") && !!$("sendChat") && !!$("chatMessages"), "Controllo dei componenti essenziali della chat.", "Ricarica la pagina; se il problema continua, invia il report.");
+    const coreCapabilities = window.EquaAICore?.getCapabilities?.() || [];
+    const coreReady = coreCapabilities.length > 0;
+    add("EquaAI Core", coreReady, coreReady ? coreCapabilities.filter((item) => item.available).length + " di " + coreCapabilities.length + " capacità collegate all'interfaccia." : "Motore centrale non caricato.", "Se non è caricato, aggiorna la pagina e controlla che core.mjs sia incluso nella build.");
     add("Stili caricati", [...document.styleSheets].some((sheet) => { try { return !!sheet.cssRules.length; } catch (_) { return !!sheet.href; } }), "Verifica locale della presenza dei fogli di stile.", "Ricarica la pagina senza cache.");
     add("Connessione di rete", navigator.onLine, navigator.onLine ? "Il browser segnala una connessione disponibile; non è un test di velocità." : "Il browser segnala modalità offline.", "Verifica Wi-Fi o rete mobile e riprova.");
     add("Service Worker", "serviceWorker" in navigator, "Supporto API: " + ("serviceWorker" in navigator ? "disponibile" : "non disponibile"), "Usa un browser aggiornato e HTTPS per le funzioni PWA.");

@@ -18,6 +18,10 @@ For PWA installation on a phone, deploy the folder over HTTPS. Installation and 
 
 - Responsive Matrix interface with an interactive avatar and accessible chat controls.
 - Chat connected to the EquaAI Cloudflare Workers AI public demo Gateway.
+- Automatic web search on each message using DuckDuckGo without an API key, with search snippets and source URLs passed to the AI as context.
+- Optional Brave Search API integration on the Gateway through the `BRAVE_SEARCH_API_KEY` secret; the mobile app never receives the secret.
+- Direct source-opening links in each AI answer, plus quick searches through Google, Bing, DuckDuckGo and Brave Search.
+- Automatic Italian speech for each new AI answer (enabled by default), with a setting to disable it and a Stop control.
 - Gateway address preconfigured; no bearer token or third-party provider API key is required for the current public demo.
 - Gateway/model readiness checked automatically when the app opens and when the device reconnects.
 - One-time, explicit cloud-consent action remembered on the current browser/device; it can be revoked in Settings.

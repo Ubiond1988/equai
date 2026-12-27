@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/project-manager-preview
+      - feat/project-manager-write-workflow
     paths:
       - "mobile/**"
       - ".github/workflows/deploy-project-manager-preview.yml"
@@ -36,7 +37,7 @@ jobs:
       - name: Checkout Project Manager candidate
         uses: actions/checkout@v4
         with:
-          ref: feat/project-manager-preview
+          ref: feat/project-manager-write-workflow
           path: source-project-manager
       - name: Configure Pages
         uses: actions/configure-pages@v5

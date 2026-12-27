@@ -72,3 +72,8 @@ A human maintainer must explicitly approve the proposed change before merge to `
 ## Current status
 
 This document defines the initial design only. It does not claim that an in-app Project Manager, autonomous code execution, or approval workflow has already been implemented.
+## Stato implementazione
+
+La preview MVP iniziale era sola lettura. È in corso l'aggiunta del primo percorso di scrittura controllata: endpoint Gateway con autenticazione PM dedicata, GitHub App server-side, branch `pm/*` e Pull Request draft. Il percorso non include merge, deploy o release automatici. La funzione resta fail-closed finché i secrets Cloudflare e i permessi minimi della GitHub App non sono configurati.
+
+La UI richiede revisione esplicita dei file prima dell'invio. I contenuti vengono applicati solo su un branch dedicato; la PR resta in bozza in attesa della decisione del maintainer.

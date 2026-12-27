@@ -16,3 +16,11 @@
 .pm-actions button{width:100%}
 #pmAnalyze:disabled,#pmRefresh:disabled,#pmCopy:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:380px){.pm-metrics{gap:5px}.pm-metric{padding:8px 6px}.pm-metric strong{font-size:.82rem}}
+
+.pm-write{margin:18px 0;padding:12px;border:1px solid #326344;border-radius:13px;background:#0a1a10}
+.pm-write label{display:block;margin:10px 0 5px}
+.pm-write input,.pm-write textarea{box-sizing:border-box;width:100%;max-width:100%;min-height:44px;padding:11px;border:1px solid #326344;border-radius:10px;background:#07140c;color:var(--text);font:inherit}
+.pm-write .pm-code-input{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem;line-height:1.45}
+.pm-status{margin:10px 0;color:var(--green-soft);font-size:.82rem;line-height:1.5;overflow-wrap:anywhere}
+.pm-status a{display:inline-block;margin-top:5px;color:#b5edc7;font-weight:700;text-decoration:underline}
+#pmCreatePr:disabled{opacity:.55;cursor:not-allowed}

@@ -173,7 +173,7 @@
         const row = document.createElement("li");
         const link = document.createElement("a");
         link.href = url;
-        link.target = "_blank";
+        link.target = "_self";
         link.rel = "noopener noreferrer";
         link.textContent = "[" + (index + 1) + "] " + source.title;
         row.append(link);

@@ -201,7 +201,7 @@
       engines.forEach(([name, href]) => {
         const link = document.createElement("a");
         link.href = href;
-        link.target = "_blank";
+        link.target = "_self";
         link.rel = "noopener noreferrer";
         link.textContent = name;
         quickLinks.append(link);

@@ -172,3 +172,25 @@ footer{padding:18px;text-align:center;color:#789783;font-size:.78rem}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* Evidence and direct-opening links returned by the web-search layer. */
+.web-sources{margin-top:12px;padding:12px;border:1px solid #28553a;border-radius:13px;background:#07160d}
+.web-sources-title{display:block;color:var(--green-soft);font-size:.82rem;margin-bottom:8px}
+.web-sources ol{margin:0;padding-left:22px}
+.web-sources li{margin:8px 0;padding-left:2px}
+.web-sources li a{display:inline-block;min-height:28px;color:#a8ffc6;font-weight:650;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.web-sources li small{display:block;color:var(--muted);font-size:.74rem;line-height:1.45;margin-top:2px}
+.search-engine-links{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px;padding-top:10px;border-top:1px solid #244632}
+.search-engine-links span{width:100%;color:var(--muted);font-size:.76rem}
+.search-engine-links a{display:inline-flex;align-items:center;min-height:40px;padding:7px 11px;border:1px solid #386447;border-radius:10px;background:#102319;color:var(--green-soft);font-size:.78rem;text-decoration:none}
+.search-engine-links a:hover{border-color:var(--green);background:#173622}
+@media(max-width:760px){
+  .web-sources{padding:10px}
+  .search-engine-links a{min-height:44px;padding:8px 12px}
+}
+
+
+/* The avatar toggle hides the 3D stage without disabling the chat controls. */
+.avatar-panel.is-hidden .avatar-stage{display:none}
+.avatar-panel.is-hidden .assistant-caption span{display:none}
+.avatar-panel.is-hidden{min-height:180px}

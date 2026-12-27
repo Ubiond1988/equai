@@ -57,6 +57,142 @@ function rateLimited(ip) {
   return false;
 }
 
+
+
+const searchRequests = new Map();
+const MAX_SEARCH_QUERY_CHARS = 400;
+const MAX_SEARCH_RESULTS = 8;
+
+function decodeHtml(value) {
+  return String(value || "")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#(\d+);/g, (_, code) => {
+      const point = Number(code);
+      return Number.isFinite(point) && point >= 0 && point <= 0x10ffff ? String.fromCodePoint(point) : "";
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => {
+      const point = Number.parseInt(code, 16);
+      return Number.isFinite(point) && point >= 0 && point <= 0x10ffff ? String.fromCodePoint(point) : "";
+    });
+}
+
+function htmlToText(value) {
+  return decodeHtml(String(value || "")
+    .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]*>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function safeResultUrl(rawUrl) {
+  try {
+    let candidate = decodeHtml(rawUrl).trim();
+    let parsed = new URL(candidate, "https://html.duckduckgo.com/");
+    if ((parsed.hostname === "duckduckgo.com" || parsed.hostname.endsWith(".duckduckgo.com")) && parsed.searchParams.has("uddg")) {
+      candidate = parsed.searchParams.get("uddg") || "";
+      parsed = new URL(candidate);
+    }
+    if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) return "";
+    return parsed.href;
+  } catch (_) {
+    return "";
+  }
+}
+
+function parseDuckDuckGo(html, limit) {
+  const results = [];
+  const seen = new Set();
+  const anchorPattern = /<a\b([^>]*\bclass=["'][^"']*\bresult__a\b[^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi;
+  let match;
+  while ((match = anchorPattern.exec(html)) && results.length < limit) {
+    const hrefMatch = match[1].match(/\bhref=["']([^"']+)["']/i);
+    const url = safeResultUrl(hrefMatch?.[1] || "");
+    const title = htmlToText(match[2]);
+    if (!url || !title || seen.has(url)) continue;
+    seen.add(url);
+    const nearby = html.slice(anchorPattern.lastIndex, anchorPattern.lastIndex + 2200);
+    const snippetMatch = nearby.match(/<(?:a|div|span)\b[^>]*\bclass=["'][^"']*\bresult__snippet\b[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|div|span)>/i);
+    const domain = new URL(url).hostname.replace(/^www\./, "");
+    results.push({
+      title: title.slice(0, 240),
+      url,
+      snippet: htmlToText(snippetMatch?.[1] || "").slice(0, 600),
+      domain,
+      source: "DuckDuckGo"
+    });
+  }
+  return results;
+}
+
+function searchRateLimited(ip) {
+  const now = Date.now();
+  const recent = (searchRequests.get(ip) || []).filter((time) => now - time < WINDOW_MS);
+  if (recent.length >= 8) {
+    searchRequests.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  searchRequests.set(ip, recent);
+  if (searchRequests.size > 2000) {
+    for (const [key, values] of searchRequests) {
+      if (!values.length || now - values[values.length - 1] >= WINDOW_MS) searchRequests.delete(key);
+    }
+  }
+  return false;
+}
+
+async function searchWithBrave(query, env, limit) {
+  if (!env.BRAVE_SEARCH_API_KEY) return [];
+  const endpoint = new URL("https://api.search.brave.com/res/v1/web/search");
+  endpoint.searchParams.set("q", query);
+  endpoint.searchParams.set("count", String(limit));
+  endpoint.searchParams.set("country", "IT");
+  endpoint.searchParams.set("search_lang", "it");
+  endpoint.searchParams.set("safesearch", "moderate");
+  const response = await fetch(endpoint, {
+    headers: { "Accept": "application/json", "X-Subscription-Token": env.BRAVE_SEARCH_API_KEY },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) return [];
+  const data = await response.json();
+  return (data?.web?.results || []).slice(0, limit).map((item) => {
+    const url = safeResultUrl(item.url || "");
+    if (!url) return null;
+    return {
+      title: String(item.title || "").slice(0, 240),
+      url,
+      snippet: String(item.description || "").slice(0, 600),
+      domain: new URL(url).hostname.replace(/^www\./, ""),
+      source: "Brave Search"
+    };
+  }).filter((item) => item && item.title);
+}
+
+async function searchWithDuckDuckGo(query, limit) {
+  const endpoint = new URL("https://html.duckduckgo.com/html/");
+  endpoint.searchParams.set("q", query);
+  endpoint.searchParams.set("kl", "it-it");
+  endpoint.searchParams.set("kp", "1");
+  const response = await fetch(endpoint, {
+    headers: {
+      "Accept": "text/html,application/xhtml+xml",
+      "Accept-Language": "it-IT,it;q=0.9,en;q=0.7",
+      "User-Agent": "Mozilla/5.0 (compatible; EquaAI/1.0; +https://ubiond1988.github.io/)",
+      "Referer": "https://html.duckduckgo.com/"
+    },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error("search_provider_unavailable");
+  const html = await response.text();
+  return parseDuckDuckGo(html.slice(0, 700_000), limit);
+}
+
 function validMessages(messages) {
   return Array.isArray(messages) && messages.length > 0 && messages.length <= MAX_MESSAGES &&
     messages.every((item) => item && typeof item === "object" &&
@@ -158,6 +294,63 @@ export default {
         ready,
         reason: ready ? null : "missing_ai_binding"
       }, ready ? 200 : 503, origin);
+    }
+
+    if (request.method === "POST" && url.pathname === "/v1/search") {
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (searchRateLimited(clientIp)) {
+        return json({ error: { message: "Ricerca temporaneamente limitata. Riprova tra un minuto." } }, 429, origin);
+      }
+      const lengthHeader = request.headers.get("Content-Length");
+      if (lengthHeader !== null && Number(lengthHeader) > MAX_BODY_BYTES) {
+        return json({ error: { message: "Request too large" } }, 413, origin);
+      }
+      let payload;
+      try {
+        payload = await readJsonLimited(request);
+      } catch (error) {
+        const tooLarge = error?.message === "too_large";
+        return json({ error: { message: tooLarge ? "Request too large" : "Invalid JSON" } }, tooLarge ? 413 : 400, origin);
+      }
+      const query = typeof payload?.query === "string" ? payload.query.trim() : "";
+      if (!query || query.length > MAX_SEARCH_QUERY_CHARS) {
+        return json({ error: { message: "La ricerca deve contenere da 1 a 400 caratteri." } }, 400, origin);
+      }
+      const requestedLimit = Number(payload.limit);
+      const limit = Number.isInteger(requestedLimit) ? Math.max(1, Math.min(MAX_SEARCH_RESULTS, requestedLimit)) : 6;
+      let results = [];
+      let provider = "DuckDuckGo";
+      try {
+        if (env.BRAVE_SEARCH_API_KEY) {
+          try {
+            results = await searchWithBrave(query, env, limit);
+            if (results.length) provider = "Brave Search";
+          } catch (_) {
+            results = [];
+          }
+        }
+        if (!results.length) {
+          results = await searchWithDuckDuckGo(query, limit);
+          provider = "DuckDuckGo";
+        }
+      } catch (_) {
+        return json({
+          error: {
+            message: "La ricerca web non è momentaneamente disponibile. Puoi aprire la stessa ricerca con Google, Bing, DuckDuckGo o Brave.",
+            code: "web_search_unavailable"
+          },
+          query,
+          results: [],
+          search_page_url: "https://duckduckgo.com/?q=" + encodeURIComponent(query)
+        }, 502, origin);
+      }
+      return json({
+        query,
+        provider,
+        results,
+        count: results.length,
+        search_page_url: "https://duckduckgo.com/?q=" + encodeURIComponent(query)
+      }, 200, origin);
     }
 
     if (request.method !== "POST" || url.pathname !== "/v1/chat/completions") {

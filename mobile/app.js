@@ -1,5 +1,10 @@
+import { EquaAICore } from "./core.mjs";
+
 (() => {
   "use strict";
+
+  const assistantCore = new EquaAICore();
+  window.EquaAICore = assistantCore;
 
   const DEFAULT_GATEWAY_URL = "https://equai-mobile-gateway.ubiond1988.workers.dev";
   const MAX_MESSAGE_CHARS = 8000;
@@ -101,6 +106,23 @@
     event.currentTarget.setAttribute("aria-label", next >= 22 ? "Ripristina dimensione del testo" : "Aumenta dimensione del testo");
   });
 
+  $("newConversation")?.addEventListener("click", () => {
+    if (sendButton?.disabled) {
+      setStatus("Attendi che la risposta corrente sia terminata prima di iniziare una nuova conversazione.");
+      return;
+    }
+    conversation.length = 0;
+    chatMessages?.replaceChildren();
+    const greeting = document.createElement("p");
+    greeting.className = "chat-system";
+    greeting.textContent = "Nuova conversazione. Ciao! Sono EquaAI: cosa vuoi sapere?";
+    chatMessages?.append(greeting);
+    if (chatInput) chatInput.value = "";
+    window.dispatchEvent(new CustomEvent("equai:stop-voice"));
+    setStatus("Nuova conversazione pronta.");
+    chatInput?.focus();
+  });
+
   function trimConversation() {
     while (conversation.length > 30) {
       conversation.shift();
@@ -108,7 +130,7 @@
     }
   }
 
-  function addMessage(role, text, meta = "") {
+  function addMessage(role, text, meta = "", sources = [], searchQuery = "") {
     const item = document.createElement("article");
     item.className = "chat-message " + role;
     const heading = document.createElement("strong");
@@ -121,9 +143,96 @@
       detail.textContent = meta;
       item.append(detail);
     }
+    if (role === "assistant") addWebSources(item, sources, searchQuery);
     chatMessages.append(item);
     item.scrollIntoView({ block: "nearest" });
     return item;
+  }
+
+
+  function safeExternalUrl(value) {
+    try {
+      const url = new URL(value);
+      return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password ? url.href : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function addWebSources(item, sources, searchQuery) {
+    if (!sources.length && !searchQuery) return;
+    const section = document.createElement("section");
+    section.className = "web-sources";
+    section.setAttribute("aria-label", "Fonti della ricerca web");
+
+    if (sources.length) {
+      const title = document.createElement("strong");
+      title.className = "web-sources-title";
+      title.textContent = "Fonti web consultate";
+      section.append(title);
+
+      const list = document.createElement("ol");
+      sources.slice(0, 6).forEach((source, index) => {
+        const url = safeExternalUrl(source.url);
+        if (!url || !source.title) return;
+        const row = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = url;
+        link.target = "_self";
+        link.rel = "noopener noreferrer";
+        link.textContent = "[" + (index + 1) + "] " + source.title;
+        row.append(link);
+        const description = document.createElement("small");
+        description.textContent = [source.domain || new URL(url).hostname, source.snippet || ""].filter(Boolean).join(" · ");
+        row.append(description);
+        list.append(row);
+      });
+      section.append(list);
+    }
+
+    if (searchQuery) {
+      const quickLinks = document.createElement("div");
+      quickLinks.className = "search-engine-links";
+      const label = document.createElement("span");
+      label.textContent = "Apri la ricerca anche con:";
+      quickLinks.append(label);
+      const encoded = encodeURIComponent(searchQuery);
+      const engines = [
+        ["Google", "https://www.google.com/search?q=" + encoded],
+        ["Bing", "https://www.bing.com/search?q=" + encoded],
+        ["DuckDuckGo", "https://duckduckgo.com/?q=" + encoded],
+        ["Brave", "https://search.brave.com/search?q=" + encoded]
+      ];
+      engines.forEach(([name, href]) => {
+        const link = document.createElement("a");
+        link.href = href;
+        link.target = "_self";
+        link.rel = "noopener noreferrer";
+        link.textContent = name;
+        quickLinks.append(link);
+      });
+      section.append(quickLinks);
+    }
+    item.append(section);
+  }
+
+  async function searchWeb(base, query, headers, signal) {
+    const response = await fetch(base + "/v1/search", {
+      method: "POST",
+      headers,
+      credentials: "omit",
+      cache: "no-store",
+      signal,
+      body: JSON.stringify({ query: query.slice(0, 400), limit: 6 })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data?.error?.message || ("Ricerca web non disponibile (HTTP " + response.status + ")."));
+    }
+    const results = Array.isArray(data.results) ? data.results.filter((item) =>
+      item && typeof item.title === "string" && safeExternalUrl(item.url)
+    ) : [];
+    return { provider: data.provider || "Ricerca web", results };
   }
 
   function responseError(status, data) {
@@ -201,6 +310,18 @@
     const token = tokenInput?.value.trim() || "";
 
     if (!text || sendButton.disabled) return;
+
+    // Explicit app commands run locally and do not require cloud consent or an AI request.
+    const localAction = assistantCore.executeLocalCommand(text);
+    if (localAction) {
+      addMessage("user", text);
+      addMessage("assistant", localAction.message, localAction.handled ? "Comando locale · " + localAction.action : "Funzione non disponibile");
+      chatInput.value = "";
+      setStatus(localAction.handled ? "Comando eseguito sul dispositivo." : localAction.message);
+      if (localAction.handled) window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: localAction.message } }));
+      return;
+    }
+
     if (text.length > MAX_MESSAGE_CHARS) {
       setStatus("Messaggio troppo lungo: massimo 8.000 caratteri. Dividilo in più messaggi.");
       return;
@@ -228,6 +349,27 @@
     try {
       const headers = { "Content-Type": "application/json" };
       if (token) headers.Authorization = "Bearer " + token;
+      setStatus("Cerco sul web e preparo la risposta…");
+      let webResults = [];
+      let webProvider = "";
+      let webSearchFailed = false;
+      try {
+        const search = await searchWeb(base, text, headers, controller.signal);
+        webResults = search.results;
+        webProvider = search.provider;
+      } catch (_) {
+        webSearchFailed = true;
+      }
+
+      const task = assistantCore.classify(text);
+      const webInstructions = assistantCore.buildSystemPrompt({ task, webResults });
+      const chatHistory = conversation.slice(-29);
+      if (chatHistory[0]?.role === "assistant") chatHistory.shift();
+      const requestMessages = [{ role: "system", content: webInstructions }, ...chatHistory];
+
+      setStatus(webResults.length
+        ? "Ho trovato " + webResults.length + " fonti. Sto preparando la risposta…"
+        : "Ricerca web non disponibile in questo momento. Preparo comunque la risposta AI…");
       const response = await fetch(base + "/v1/chat/completions", {
         method: "POST",
         headers,
@@ -236,7 +378,7 @@
         signal: controller.signal,
         body: JSON.stringify({
           model: "auto",
-          messages: conversation,
+          messages: requestMessages,
           stream: false,
           allow_remote: true
         })
@@ -251,11 +393,16 @@
       conversation.push({ role: "assistant", content: answer });
       trimConversation();
       const route = data.equai_routing || {};
-      const meta = route.provider
-        ? "Instradata automaticamente: " + route.provider + " · " + (route.model || "modello") + " · " + (route.pricing_class || "classe non indicata")
-        : "Risposta ricevuta dal Gateway.";
-      addMessage("assistant", answer, meta);
-      setStatus("Risposta ricevuta. Puoi continuare la conversazione.");
+      const metaParts = [];
+      if (route.provider) metaParts.push("IA: " + route.provider + " · " + (route.model || "modello"));
+      metaParts.push(webResults.length
+        ? "Ricerca web: " + webProvider + " · " + webResults.length + " fonti"
+        : webSearchFailed ? "Ricerca web non disponibile" : "Nessuna fonte web trovata");
+      addMessage("assistant", answer, metaParts.join(" · "), webResults, text);
+      window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: answer } }));
+      setStatus(webResults.length
+        ? "Risposta pronta · consultate " + webResults.length + " fonti web. Puoi aprire i collegamenti qui sotto."
+        : "Risposta pronta. La ricerca web non ha fornito fonti in questo turno.");
     } catch (error) {
       conversation.pop();
       userMessage.remove();

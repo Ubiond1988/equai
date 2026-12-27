@@ -52,6 +52,8 @@ jobs:
           test -f capacitor.config.json
           test -f mobile/index.html
           test -f mobile/app.js
+          test -f mobile/core.mjs
+          test -f mobile/native-voice.js
 
       - name: Install dependencies
         run: |
@@ -64,7 +66,9 @@ jobs:
           test -s www/index.html
           test -s www/styles.css
           test -s www/app.js
+          test -s www/core.mjs
           test -s www/avatar-3d.js
+          test -s www/native-voice.js
           test -s www/doctor.js
           test -s www/sw.js
           test -s www/avatar-face.svg

@@ -163,3 +163,66 @@ test("chat rejects invalid message payloads", async () => {
   });
   assert.equal(response.status, 400);
 });
+
+
+function searchRequest(body, ip = "198.51.100.90") {
+  return new Request("https://gateway.example/v1/search", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": ip,
+      Origin: origin
+    },
+    body: JSON.stringify(body)
+  });
+}
+
+test("web search returns safe clickable DuckDuckGo result records", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    assert.equal(url.hostname, "html.duckduckgo.com");
+    assert.equal(url.searchParams.get("q"), "EquaAI accessibile");
+    return new Response(
+      '<div class="result"><a class="result__a" href="https://example.org/risorsa?a=1&amp;b=2">Risorsa &amp; guida</a><a class="result__snippet">Estratto utile dalla pagina.</a></div>',
+      { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
+    );
+  };
+  try {
+    const response = await worker.fetch(searchRequest({ query: "EquaAI accessibile", limit: 6 }), {});
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("access-control-allow-origin"), origin);
+    const result = await response.json();
+    assert.equal(result.provider, "DuckDuckGo");
+    assert.equal(result.count, 1);
+    assert.equal(result.results[0].title, "Risorsa & guida");
+    assert.equal(result.results[0].url, "https://example.org/risorsa?a=1&b=2");
+    assert.equal(result.results[0].snippet, "Estratto utile dalla pagina.");
+    assert.equal(result.results[0].domain, "example.org");
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("web search rejects empty or overly long queries", async () => {
+  const empty = await worker.fetch(searchRequest({ query: " " }, "198.51.100.91"), {});
+  assert.equal(empty.status, 400);
+  const long = await worker.fetch(searchRequest({ query: "x".repeat(401) }, "198.51.100.92"), {});
+  assert.equal(long.status, 400);
+});
+
+test("web search rate-limits repeated requests per IP", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("", { status: 200 });
+  try {
+    const ip = "198.51.100.93";
+    for (let i = 0; i < 8; i++) {
+      const response = await worker.fetch(searchRequest({ query: "test" }, ip), {});
+      assert.equal(response.status, 200);
+    }
+    const limited = await worker.fetch(searchRequest({ query: "test" }, ip), {});
+    assert.equal(limited.status, 429);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});

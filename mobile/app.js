@@ -356,18 +356,39 @@ import { EquaAICore } from "./core.mjs";
       setStatus("Cerco sul web e preparo la risposta…");
       let webResults = [];
       let webProvider = "";
+      let webProvidersTried = [];
       let webSearchFailed = false;
       let webSearchError = "";
       try {
         const search = await searchWeb(base, text, headers, controller.signal);
         webResults = search.results;
         webProvider = search.provider;
+        webProvidersTried = search.providersTried;
       } catch (error) {
         webSearchFailed = true;
         webSearchError = error?.message || "Errore di connessione ai motori di ricerca.";
+        webProvidersTried = Array.isArray(error?.providersTried) ? error.providersTried : [];
       }
 
       const task = assistantCore.classify(text);
+
+      // A web-search request must never silently fall back to the model's stale
+      // training knowledge when live search returned no usable sources.
+      if (task === "web-search" && webResults.length === 0) {
+        const tried = webProvidersTried.length
+          ? " Motori contattati: " + webProvidersTried.join(", ") + "."
+          : "";
+        const detail = webSearchFailed
+          ? " Dettaglio tecnico: " + webSearchError
+          : " I motori hanno risposto, ma non hanno restituito risultati utilizzabili.";
+        const message = "Non ho recuperato fonti web verificabili, quindi non ti fornirò notizie non aggiornate spacciandole per attuali." + tried + detail + " Puoi riprovare oppure aprire direttamente uno dei motori qui sotto.";
+        addMessage("assistant", message, "Ricerca web non completata · nessuna fonte verificata", [], text);
+        setStatus(webSearchFailed
+          ? "Ricerca web non riuscita. Consulta il dettaglio e i collegamenti alternativi."
+          : "Ricerca web completata senza risultati utilizzabili. Puoi provare un altro motore.");
+        return;
+      }
+
       const webInstructions = assistantCore.buildSystemPrompt({ task, webResults });
       const chatHistory = conversation.slice(-29);
       if (chatHistory[0]?.role === "assistant") chatHistory.shift();

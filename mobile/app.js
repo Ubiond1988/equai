@@ -232,7 +232,11 @@ import { EquaAICore } from "./core.mjs";
     const results = Array.isArray(data.results) ? data.results.filter((item) =>
       item && typeof item.title === "string" && safeExternalUrl(item.url)
     ) : [];
-    return { provider: data.provider || "Ricerca web", results };
+    return {
+      provider: data.provider || "Ricerca web",
+      providersTried: Array.isArray(data.providers_tried) ? data.providers_tried : [],
+      results
+    };
   }
 
   function responseError(status, data) {
@@ -353,12 +357,14 @@ import { EquaAICore } from "./core.mjs";
       let webResults = [];
       let webProvider = "";
       let webSearchFailed = false;
+      let webSearchError = "";
       try {
         const search = await searchWeb(base, text, headers, controller.signal);
         webResults = search.results;
         webProvider = search.provider;
-      } catch (_) {
+      } catch (error) {
         webSearchFailed = true;
+        webSearchError = error?.message || "Errore di connessione ai motori di ricerca.";
       }
 
       const task = assistantCore.classify(text);
@@ -368,8 +374,10 @@ import { EquaAICore } from "./core.mjs";
       const requestMessages = [{ role: "system", content: webInstructions }, ...chatHistory];
 
       setStatus(webResults.length
-        ? "Ho trovato " + webResults.length + " fonti. Sto preparando la risposta…"
-        : "Ricerca web non disponibile in questo momento. Preparo comunque la risposta AI…");
+        ? "Ho trovato " + webResults.length + " fonti con " + webProvider + ". Sto preparando la risposta…"
+        : webSearchFailed
+          ? "Ricerca web non riuscita: " + webSearchError + " Preparo comunque la risposta AI…"
+          : "I motori hanno risposto ma non hanno trovato risultati. Preparo comunque la risposta AI…");
       const response = await fetch(base + "/v1/chat/completions", {
         method: "POST",
         headers,
@@ -397,12 +405,16 @@ import { EquaAICore } from "./core.mjs";
       if (route.provider) metaParts.push("IA: " + route.provider + " · " + (route.model || "modello"));
       metaParts.push(webResults.length
         ? "Ricerca web: " + webProvider + " · " + webResults.length + " fonti"
-        : webSearchFailed ? "Ricerca web non disponibile" : "Nessuna fonte web trovata");
+        : webSearchFailed
+          ? "Ricerca web non riuscita: " + webSearchError
+          : "Ricerca web: nessun risultato dai motori disponibili");
       addMessage("assistant", answer, metaParts.join(" · "), webResults, text);
       window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: answer } }));
       setStatus(webResults.length
-        ? "Risposta pronta · consultate " + webResults.length + " fonti web. Puoi aprire i collegamenti qui sotto."
-        : "Risposta pronta. La ricerca web non ha fornito fonti in questo turno.");
+        ? "Risposta pronta · consultate " + webResults.length + " fonti web (" + webProvider + "). Apri i collegamenti qui sotto."
+        : webSearchFailed
+          ? "Risposta pronta, ma ricerca web fallita: " + webSearchError
+          : "Risposta pronta. I motori disponibili non hanno restituito fonti per questa domanda.");
     } catch (error) {
       conversation.pop();
       userMessage.remove();

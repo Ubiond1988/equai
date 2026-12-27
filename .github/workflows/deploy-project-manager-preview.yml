@@ -1,0 +1,67 @@
+name: Deploy EquaAI Project Manager isolated preview
+
+on:
+  push:
+    branches:
+      - feat/project-manager-preview
+    paths:
+      - "mobile/**"
+      - ".github/workflows/deploy-project-manager-preview.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy-project-manager-preview:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}preview/project-manager/mobile/
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout published main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source-main
+      - name: Checkout existing UI preview
+        uses: actions/checkout@v4
+        with:
+          ref: preview/minimal-ui
+          path: source-ui-preview
+      - name: Checkout Project Manager candidate
+        uses: actions/checkout@v4
+        with:
+          ref: feat/project-manager-preview
+          path: source-project-manager
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Prepare site and preserve existing pages
+        run: |
+          mkdir -p site/mobile site/preview/mobile site/preview/project-manager/mobile
+          cp -R source-main/tester-kit/. site/
+          cp -R source-main/mobile/. site/mobile/
+          cp -R source-ui-preview/mobile/. site/preview/mobile/
+          cp -R source-project-manager/mobile/. site/preview/project-manager/mobile/
+          cat > site/preview/index.html <<'EOF'
+          <!doctype html>
+          <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0;url=./mobile/index.html"><title>EquaAI Preview</title></head>
+          <body><p>Anteprima EquaAI. <a href="./mobile/index.html">Apri l'anteprima UI</a> · <a href="./project-manager/mobile/index.html">Apri Project Manager</a>.</p></body></html>
+          EOF
+          cat > site/preview/project-manager/index.html <<'EOF'
+          <!doctype html>
+          <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0;url=./mobile/index.html"><title>EquaAI Project Manager Preview</title></head>
+          <body><p>Anteprima Project Manager. <a href="./mobile/index.html">Apri EquaAI Project Manager</a>.</p></body></html>
+          EOF
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+      - name: Deploy isolated preview
+        id: deployment
+        uses: actions/deploy-pages@v4

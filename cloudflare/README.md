@@ -19,6 +19,7 @@ The Wrangler configuration declares the Workers AI binding as `AI`. After deploy
 - `GET /v1/models`: returns the configured Cloudflare Workers AI model.
 - `GET /v1/providers`: checks whether the AI binding exists.
 - `POST /v1/chat/completions`: OpenAI-compatible chat endpoint.
+- `POST /v1/search`: web search results with safe external URLs; DuckDuckGo is the no-key default, and Brave Search is used when `BRAVE_SEARCH_API_KEY` is configured.
 
 ## Required configuration
 
@@ -26,12 +27,15 @@ The Wrangler configuration declares the Workers AI binding as `AI`. After deploy
 - Workers AI binding named `AI`: required for inference.
 - `GROQ_API_KEY`: no longer required.
 - `GROQ_MODEL`: no longer used.
+- `BRAVE_SEARCH_API_KEY`: optional Cloudflare Worker secret for Brave's structured web-search API. Without it, search uses DuckDuckGo and requires no key or paid account.
 
 Default model: `@cf/openai/gpt-oss-20b`.
 
 ## Free allocation and safeguards
 
 Cloudflare documents a free allocation of 10,000 Neurons per day for Workers AI. On the Workers Free plan, requests stop when the daily allocation is exhausted; usage beyond it requires a Workers Paid plan. This is a limited free allowance, not unlimited inference. Check current Cloudflare pricing and model availability before launch.
+
+The mobile client automatically searches the web for each message and passes up to six result titles/snippets/URLs to the AI as untrusted source context. It displays the sources as direct links and offers quick links to Google, Bing, DuckDuckGo and Brave Search. Search is best-effort: a provider can rate-limit or change its HTML, and the quick links remain available as a fallback. It does not crawl the entire internet or guarantee access to every site.
 
 The Gateway does not require a bearer token in this temporary public demo mode. It keeps request-size limits, message limits, a CORS allowlist (GitHub Pages and Hoppscotch), and a temporary in-memory per-IP limiter (12 requests/minute per Worker isolate). The in-memory limiter is best-effort and can be bypassed across isolates; anyone who discovers the endpoint can use the Cloudflare Workers AI allocation. Use only for a short, monitored demo, then restore authentication or add Cloudflare Rate Limiting/WAF controls before public launch.
 

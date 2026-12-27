@@ -94,7 +94,7 @@ function safeResultUrl(rawUrl) {
   try {
     let candidate = decodeHtml(rawUrl).trim();
     let parsed = new URL(candidate, "https://html.duckduckgo.com/");
-    if (parsed.hostname.endsWith("duckduckgo.com") && parsed.searchParams.has("uddg")) {
+    if ((parsed.hostname === "duckduckgo.com" || parsed.hostname.endsWith(".duckduckgo.com")) && parsed.searchParams.has("uddg")) {
       candidate = parsed.searchParams.get("uddg") || "";
       parsed = new URL(candidate);
     }

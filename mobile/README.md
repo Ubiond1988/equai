@@ -6,27 +6,34 @@ This folder contains the responsive mobile web client used by the PWA and the Ca
 
 From the repository root:
 
-```bash
+\`\`\`bash
 python -m http.server 8000
-```
+\`\`\`
 
-Open `http://localhost:8000/mobile/`.
+Open \`http://localhost:8000/mobile/\`.
 
 For PWA installation on a phone, deploy the folder over HTTPS. Installation and offline behaviour vary by browser and operating system.
 
-## Current prototype features
+## Current preview features
 
-- Responsive interface and adjustable text size.
+- Responsive Matrix interface with an interactive avatar and accessible chat controls.
+- Chat connected to the EquaAI Cloudflare Workers AI public demo Gateway.
+- Gateway address preconfigured; no bearer token or third-party provider API key is required for the current public demo.
+- Gateway/model readiness checked automatically when the app opens and when the device reconnects.
+- One-time, explicit cloud-consent action remembered on the current browser/device; it can be revoked in Settings.
+- Conversation context retained in memory for the current page session only.
 - Basic Latin-to-Unicode-Braille preview (not certified Italian Braille transcription).
 - Optional, user-triggered vibration sample when supported by the browser/device.
 - Explanatory sections for LIS/LIST, Malossi and Lorm, with explicit limitations.
-- Chat UI prepared to call the Universal AI Gateway using an administrator-provided URL and access token, with explicit cloud-consent checkbox.
 
 ## Important limitations
 
-- The mobile chat requires a reachable, HTTPS Gateway deployment and valid access token. The repository Gateway is a local development prototype and is not a public service.
-- Do not expose the development Gateway directly to the Internet or put provider API keys in the mobile client.
-- Native Android APK generation is handled by the repository GitHub Actions workflow; the APK must still pass a successful build and device test before being considered ready.
+- This is a public preview, not a production multi-user service. The Gateway uses a temporary in-memory per-IP limiter and a limited Cloudflare Workers AI allocation; availability and free quotas are not guaranteed.
+- The public preview does not require a token. Do not put provider API keys, passwords, health information or other sensitive data into the chat.
+- Cloud processing starts only after the user activates the consent control. Consent is stored locally in the browser and can be revoked from Settings.
+- A browser refresh clears the in-memory chat history. Persistent accounts and synced conversations are not implemented.
+- The mobile client requires an available HTTPS connection to the deployed Gateway for AI replies. The UI shell can be cached, but chat is not available offline.
+- Native Android APK generation is handled by the repository GitHub Actions workflow; any APK must pass a successful build and device test before being considered ready.
 - No iOS native package is provided yet.
 - Full Italian Braille transcription, real-time LIS/LIST translation, signing avatars, and Malossi/Lorm hardware output are not implemented.
 - Haptic output is not guaranteed on every browser/device.

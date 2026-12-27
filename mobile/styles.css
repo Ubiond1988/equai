@@ -83,6 +83,11 @@ a{color:var(--green-soft)}
 .chat-message strong{display:block;margin-bottom:4px;color:var(--green-soft);font-size:.82rem}
 .chat-message p{margin:0;white-space:pre-wrap}
 .chat-message small{display:block;margin-top:8px;color:var(--muted);font-size:.72rem}
+.cloud-consent-prompt{margin:0 0 12px;padding:13px 14px;border:1px solid #477b56;
+ border-radius:14px;background:#0b2113}
+.cloud-consent-prompt strong{display:block;color:var(--green-soft);font-size:.9rem}
+.cloud-consent-prompt p{margin:5px 0 10px;color:var(--muted);font-size:.78rem;line-height:1.45}
+.cloud-consent-prompt button{width:100%;min-height:48px}
 .composer{display:flex;align-items:flex-end;gap:10px;padding:10px;border:1px solid #315b3d;
  border-radius:18px;background:#07110a}
 .composer textarea{flex:1;min-width:0;max-height:150px;min-height:48px;resize:vertical;padding:12px;
@@ -141,6 +146,7 @@ footer{padding:18px;text-align:center;color:#789783;font-size:.78rem}
  .round-tool{width:54px;height:54px;min-width:54px;min-height:54px}
  .conversation{min-height:420px;padding:12px}
  .chat-messages{min-height:230px;max-height:45svh}
+ .cloud-consent-prompt{padding:12px;margin-bottom:10px}
  .drawer{left:12px;right:12px;top:12px;bottom:12px;width:auto;height:auto;
   border:1px solid #326344;border-radius:20px}
  .drawer-head{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:10px;text-align:left}

@@ -1,4 +1,12 @@
 (() => {
+  "use strict";
+
+  const DEFAULT_GATEWAY_URL = "https://equai-mobile-gateway.ubiond1988.workers.dev";
+  const MAX_MESSAGE_CHARS = 8000;
+  const REQUEST_TIMEOUT_MS = 60000;
+  const CONSENT_KEY = "equai.cloudConsent";
+  const GATEWAY_KEY = "equai.gatewayUrl";
+
   const braille = {
     a:"⠁",b:"⠃",c:"⠉",d:"⠙",e:"⠑",f:"⠋",g:"⠛",h:"⠓",i:"⠊",j:"⠚",
     k:"⠅",l:"⠇",m:"⠍",n:"⠝",o:"⠕",p:"⠏",q:"⠟",r:"⠗",s:"⠎",t:"⠞",
@@ -6,13 +14,70 @@
     ",":"⠂",";":"⠆",":":"⠒",".":"⠲","?":"⠦","!":"⠖","-":"⠤","'":"⠄"
   };
   const digit = { "1":"⠁","2":"⠃","3":"⠉","4":"⠙","5":"⠑","6":"⠋","7":"⠛","8":"⠓","9":"⠊","0":"⠚" };
-  const input = document.getElementById("brailleInput");
-  const output = document.getElementById("brailleOutput");
-  const note = document.getElementById("brailleNote");
-  const status = document.getElementById("hapticStatus");
+
+  const $ = (id) => document.getElementById(id);
+  const input = $("brailleInput");
+  const output = $("brailleOutput");
+  const note = $("brailleNote");
+  const hapticStatus = $("hapticStatus");
+  const chatInput = $("chatInput");
+  const chatMessages = $("chatMessages");
+  const chatStatus = $("chatStatus");
+  const sendButton = $("sendChat");
+  const gatewayInput = $("gatewayUrl");
+  const tokenInput = $("gatewayToken");
+  const cloudConsent = $("cloudConsent");
+  const consentPrompt = $("cloudConsentPrompt");
+  const enableCloudButton = $("enableCloud");
+  const conversation = [];
+
+  function storageGet(key) {
+    try { return window.localStorage.getItem(key) || ""; }
+    catch (_) { return ""; }
+  }
+
+  function storageSet(key, value) {
+    try { window.localStorage.setItem(key, value); return true; }
+    catch (_) { return false; }
+  }
+
+  function safeGatewayUrl(value) {
+    try {
+      const url = new URL(value);
+      if (url.protocol !== "https:" || !url.hostname ||
+          url.username || url.password || url.search || url.hash) return "";
+      return url.href.replace(/\/+$/, "");
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function setStatus(message) {
+    if (chatStatus) chatStatus.textContent = message;
+  }
+
+  function hasCloudConsent() {
+    return !!(consentGranted && cloudConsent && cloudConsent.checked);
+  }
+
+  let consentGranted = !!(cloudConsent && cloudConsent.checked);
+
+  function syncConsentPrompt() {
+    if (consentPrompt) consentPrompt.hidden = hasCloudConsent();
+  }
+
+  if (gatewayInput) {
+    const savedGateway = safeGatewayUrl(storageGet(GATEWAY_KEY));
+    gatewayInput.value = savedGateway || safeGatewayUrl(gatewayInput.value) || DEFAULT_GATEWAY_URL;
+  }
+
+  if (cloudConsent) cloudConsent.checked = storageGet(CONSENT_KEY) === "yes";
+  consentGranted = !!(cloudConsent && cloudConsent.checked);
+  syncConsentPrompt();
 
   function toBraille(value) {
-    let result = "", unsupported = [];
+    let result = "";
+    const unsupported = [];
     for (const char of value) {
       const lower = char.toLowerCase();
       if (char === " ") result += " ";
@@ -26,39 +91,21 @@
     return result;
   }
 
-  document.getElementById("convert").addEventListener("click", () => {
-    output.textContent = toBraille(input.value);
+  $("convert")?.addEventListener("click", () => {
+    if (output && input && note) output.textContent = toBraille(input.value);
   });
 
-  document.getElementById("textSize").addEventListener("click", (event) => {
+  $("textSize")?.addEventListener("click", (event) => {
     const current = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const next = current >= 22 ? 16 : current + 2;
     document.documentElement.style.fontSize = next + "px";
     event.currentTarget.setAttribute("aria-label", next >= 22 ? "Ripristina dimensione del testo" : "Aumenta dimensione del testo");
   });
 
-  const chatInput = document.getElementById("chatInput");
-  const chatMessages = document.getElementById("chatMessages");
-  const chatStatus = document.getElementById("chatStatus");
-  const sendButton = document.getElementById("sendChat");
-  const conversation = [];
-
   function trimConversation() {
-    // Keep at most 30 messages and discard complete oldest turns only.
     while (conversation.length > 30) {
       conversation.shift();
       if (conversation[0]?.role === "assistant") conversation.shift();
-    }
-  }
-
-  function safeGatewayUrl(value) {
-    try {
-      const url = new URL(value);
-      if (url.protocol !== "https:" || !url.hostname ||
-          url.username || url.password || url.search || url.hash) return "";
-      return url.href.replace(/\/+$/, "");
-    } catch (_) {
-      return "";
     }
   }
 
@@ -77,88 +124,186 @@
     }
     chatMessages.append(item);
     item.scrollIntoView({ block: "nearest" });
+    return item;
   }
 
-  sendButton.addEventListener("click", async () => {
-    const text = chatInput.value.trim();
-    const base = safeGatewayUrl(document.getElementById("gatewayUrl").value.trim());
-    const token = document.getElementById("gatewayToken").value.trim();
-    const consent = document.getElementById("cloudConsent").checked;
+  function responseError(status, data) {
+    if (status === 429) return "La demo è momentaneamente occupata. Attendi circa un minuto e riprova.";
+    if (status === 403) return "Il Gateway ha rifiutato la richiesta. Verifica che la pagina EquaAI provenga dal dominio GitHub Pages autorizzato.";
+    if (status === 401) return "Il Gateway richiede un token. La demo pubblica dovrebbe funzionare senza token: controlliamo la configurazione del Worker.";
+    if (status === 503) return "Gateway raggiungibile, ma l'IA non è pronta o la quota gratuita è esaurita. Riprova più tardi.";
+    if (status === 502) return "Il Gateway è online ma il modello IA non ha completato la risposta. Riprova tra poco.";
+    return data?.error?.message || ("Errore HTTP " + status);
+  }
+
+  async function checkGateway() {
+    const base = safeGatewayUrl(gatewayInput?.value.trim() || "");
+    if (!base) {
+      setStatus("Indirizzo Gateway non valido. Apri Configurazioni e controlla l'indirizzo HTTPS.");
+      return false;
+    }
+
+    setStatus("Verifico il Gateway e la disponibilità dell'IA…");
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 9000);
+    try {
+      const response = await fetch(base + "/v1/models", {
+        method: "GET",
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller.signal
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.equai?.ready !== true) {
+        setStatus(response.status === 503
+          ? "Gateway raggiungibile, ma Workers AI non è pronta. Verifica il binding AI o la quota Cloudflare."
+          : "Gateway raggiungibile, ma non riesco a confermare la disponibilità del modello IA.");
+        return false;
+      }
+      setStatus(hasCloudConsent()
+        ? "Gateway online · IA disponibile · demo senza token pronta."
+        : "Gateway online · IA disponibile. Attiva una sola volta la connessione cloud per iniziare a parlare.");
+      return true;
+    } catch (error) {
+      setStatus(error?.name === "AbortError"
+        ? "Verifica Gateway scaduta. Controlla la rete e riprova."
+        : "Non riesco a raggiungere il Gateway. Controlla la connessione o apri EquaAI Doctor.");
+      return false;
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  }
+
+  enableCloudButton?.addEventListener("click", () => {
+    if (!safeGatewayUrl(gatewayInput?.value.trim() || "")) {
+      setStatus("Indirizzo Gateway non valido. Apri Configurazioni e controllalo prima di attivare la connessione.");
+      return;
+    }
+    consentGranted = true;
+    if (cloudConsent) cloudConsent.checked = true;
+    storageSet(CONSENT_KEY, "yes");
+    storageSet(GATEWAY_KEY, safeGatewayUrl(gatewayInput.value.trim()));
+    syncConsentPrompt();
+    setStatus("Connessione cloud attivata su questo dispositivo. Puoi iniziare a scrivere a EquaAI.");
+    chatInput?.focus();
+  });
+
+  $("saveSettings")?.addEventListener("click", () => {
+    window.setTimeout(() => {
+      consentGranted = !!(cloudConsent && cloudConsent.checked);
+      syncConsentPrompt();
+      void checkGateway();
+    }, 0);
+  });
+
+  $("sendChat")?.addEventListener("click", async () => {
+    const text = chatInput?.value.trim() || "";
+    const base = safeGatewayUrl(gatewayInput?.value.trim() || "");
+    const token = tokenInput?.value.trim() || "";
+
     if (!text || sendButton.disabled) return;
-    if (text.length > 8000) {
-      chatStatus.textContent = "Messaggio troppo lungo: massimo 8.000 caratteri. Dividilo in più messaggi.";
+    if (text.length > MAX_MESSAGE_CHARS) {
+      setStatus("Messaggio troppo lungo: massimo 8.000 caratteri. Dividilo in più messaggi.");
       return;
     }
     if (!base) {
-      chatStatus.textContent = "Inserisci un Gateway HTTPS valido, senza credenziali o parametri nell'URL.";
+      setStatus("Indirizzo Gateway non valido. Apri Configurazioni e controlla l'indirizzo HTTPS.");
       return;
     }
-    // Token is optional for the temporary public demo; protected gateways may still require it.
-    if (!consent) {
-      chatStatus.textContent = "Per inviare al cloud devi prima prestare il consenso esplicito.";
+    if (!hasCloudConsent()) {
+      if (consentPrompt) consentPrompt.hidden = false;
+      setStatus("Prima di inviare messaggi al servizio cloud, attiva una sola volta la connessione qui sopra.");
+      enableCloudButton?.focus();
       return;
     }
+
+    const userMessage = addMessage("user", text);
     conversation.push({ role: "user", content: text });
     trimConversation();
-    addMessage("user", text);
     chatInput.value = "";
     sendButton.disabled = true;
-    chatStatus.textContent = token ? "Connessione al Gateway protetto..." : "Connessione al Gateway demo senza token...";
+    setStatus(token ? "Invio al Gateway protetto…" : "Invio al Gateway demo senza token…");
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers.Authorization = "Bearer " + token;
       const response = await fetch(base + "/v1/chat/completions", {
         method: "POST",
-        headers: (() => {
-          const headers = { "Content-Type": "application/json" };
-          if (token) headers.Authorization = "Bearer " + token;
-          return headers;
-        })(),
-        body: JSON.stringify({ model: "auto", messages: conversation, stream: false, allow_remote: true })
+        headers,
+        credentials: "omit",
+        cache: "no-store",
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: "auto",
+          messages: conversation,
+          stream: false,
+          allow_remote: true
+        })
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data?.error?.message || ("Errore HTTP " + response.status));
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(responseError(response.status, data));
       const answer = data?.choices?.[0]?.message?.content;
-      if (typeof answer !== "string" || !answer) throw new Error("Il Gateway ha restituito una risposta vuota.");
+      if (typeof answer !== "string" || !answer.trim()) {
+        throw new Error("Il Gateway ha restituito una risposta vuota. Riprova.");
+      }
+
       conversation.push({ role: "assistant", content: answer });
+      trimConversation();
       const route = data.equai_routing || {};
       const meta = route.provider
         ? "Instradata automaticamente: " + route.provider + " · " + (route.model || "modello") + " · " + (route.pricing_class || "classe non indicata")
         : "Risposta ricevuta dal Gateway.";
       addMessage("assistant", answer, meta);
-      chatStatus.textContent = "Risposta ricevuta.";
+      setStatus("Risposta ricevuta. Puoi continuare la conversazione.");
     } catch (error) {
       conversation.pop();
-      chatStatus.textContent = "Errore Gateway: " + (error?.message || "connessione non riuscita");
+      userMessage.remove();
+      if (!chatInput.value.trim()) chatInput.value = text;
+      setStatus(error?.name === "AbortError"
+        ? "La richiesta ha impiegato troppo tempo. Il testo è rimasto nella casella: puoi riprovare."
+        : "Invio non riuscito: " + (error?.message || "connessione non riuscita") + " Il testo è rimasto nella casella.");
     } finally {
+      window.clearTimeout(timeoutId);
       sendButton.disabled = false;
-      chatInput.focus();
+      chatInput?.focus();
     }
   });
 
-  chatInput.addEventListener("keydown", (event) => {
+  chatInput?.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      sendButton.click();
+      sendButton?.click();
     }
   });
 
   function vibrate(pattern) {
     if (!("vibrate" in navigator)) {
-      status.textContent = "Questo browser o dispositivo non espone la funzione di vibrazione. Nessun segnale è stato inviato.";
+      if (hapticStatus) hapticStatus.textContent = "Questo browser o dispositivo non espone la funzione di vibrazione. Nessun segnale è stato inviato.";
       return;
     }
     const ok = navigator.vibrate(pattern);
-    status.textContent = ok
-      ? "Richiesta di vibrazione inviata. La risposta effettiva dipende dal dispositivo e dalle impostazioni."
-      : "Il dispositivo non ha accettato la richiesta di vibrazione.";
+    if (hapticStatus) {
+      hapticStatus.textContent = ok
+        ? "Richiesta di vibrazione inviata. La risposta effettiva dipende dal dispositivo e dalle impostazioni."
+        : "Il dispositivo non ha accettato la richiesta di vibrazione.";
+    }
   }
-  document.getElementById("shortVibe").addEventListener("click", () => vibrate(100));
-  document.getElementById("rhythmVibe").addEventListener("click", () => vibrate([100,80,100,80,250]));
-  document.getElementById("stopVibe").addEventListener("click", () => {
+
+  $("shortVibe")?.addEventListener("click", () => vibrate(100));
+  $("rhythmVibe")?.addEventListener("click", () => vibrate([100,80,100,80,250]));
+  $("stopVibe")?.addEventListener("click", () => {
     if ("vibrate" in navigator) navigator.vibrate(0);
-    status.textContent = "Richiesta di arresto inviata.";
+    if (hapticStatus) hapticStatus.textContent = "Richiesta di arresto inviata.";
   });
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
   }
+
+  void checkGateway();
+  window.addEventListener("online", () => { void checkGateway(); });
 })();

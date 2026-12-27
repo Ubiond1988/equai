@@ -168,6 +168,15 @@
         "Non chiedere né esporre token, password o chiavi. Non proporre di inserirli nel codice o nell'APK.",
         "Concludi con una sezione 'Prossima azione verificabile'."
       ].join("\n");
+      const evidenceText = JSON.stringify(evidence);
+      const evidenceMessages = [];
+      for (let offset = 0; offset < evidenceText.length; offset += 7000) {
+        const part = Math.floor(offset / 7000) + 1;
+        evidenceMessages.push({
+          role: "user",
+          content: "EVIDENZE PUBBLICHE DEL REPOSITORY (parte " + part + "):\n" + evidenceText.slice(offset, offset + 7000)
+        });
+      }
       const headers = { "Content-Type": "application/json" };
       if (token) headers.Authorization = "Bearer " + token;
       const response = await fetch(base + "/v1/chat/completions", {
@@ -177,7 +186,8 @@
           model: "auto", stream: false, allow_remote: true,
           messages: [
             { role: "system", content: system },
-            { role: "user", content: "OBIETTIVO RICHIESTO:\n" + goal + "\n\nEVIDENZE DEL REPOSITORY:\n" + JSON.stringify(evidence) }
+            { role: "user", content: "OBIETTIVO RICHIESTO:\n" + goal },
+            ...evidenceMessages
           ]
         })
       });

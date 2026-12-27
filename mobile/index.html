@@ -97,7 +97,7 @@
         try {
           const value=document.getElementById('gatewayUrl').value.trim();
           if(value && !isSafeRemoteGateway(value)) {
-            document.getElementById('chatStatus').textContent='Usa un Gateway HTTPS valido, senza credenziali o parametri nell\\'URL.';
+            document.getElementById('chatStatus').textContent="Usa un Gateway HTTPS valido, senza credenziali o parametri nell'URL.";
             return;
           }
           localStorage.setItem('equai.gatewayUrl',value);

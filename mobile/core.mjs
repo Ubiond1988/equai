@@ -72,9 +72,9 @@ export class EquaAICore {
       { pattern: /^(apri|mostra) (le )?(impostazioni|configurazioni)$/, id: "openSettings", message: "Apro le configurazioni." },
       { pattern: /^(apri|esegui|avvia) (equai )?(doctor|diagnostica|diagnosi)$/, id: "openDoctorFromSettings", fallback: "openSettings", message: "Apro EquaAI Doctor." },
       { pattern: /^(nuova conversazione|nuova chat|ricomincia)$/, id: "newConversation", message: "Avvio una nuova conversazione." },
-      { pattern: /^(aumenta|ingrandisci) (il )?(testo|carattere|caratteri)$/, id: "textSize", message: "Aumento la dimensione del testo." },
+      { { pattern: /^(aumenta|ingrandisci) (la )?(dimensione del )?(testo|carattere|caratteri)$/, id: "textSize", message: "Aumento la dimensione del testo." },
       { pattern: /^(ferma|interrompi) (la )?(voce|lettura|ascolto)$/, id: "stopSpeech", message: "Interrompo voce e ascolto." },
-      { pattern: /^(leggi|ripeti|ascolta) (l'ultima )?(risposta|messaggio)$/, id: "readReply", message: "Leggo l'ultima risposta." },
+      { { pattern: /^(leggi|ripeti|ascolta) (la |l'ultima )?(risposta|messaggio)$/, id: "readReply", message: "Leggo l'ultima risposta." },
       { pattern: /^(attiva|avvia) (il )?(microfono|dettatura)$/, id: "dictate", message: "Avvio il microfono. Se richiesto, concedi il permesso ad Android." },
       { pattern: /^(apri|mostra) (gli )?(strumenti di )?accessibilit[aà]$/, id: "accessibilityTools", message: "Apro gli strumenti di accessibilità." }
     ];

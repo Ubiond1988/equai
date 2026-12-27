@@ -7,7 +7,7 @@
   <meta name="description" content="EquaAI: parla con la tua intelligenza artificiale, in modo accessibile e inclusivo.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css?v=matrix-mobile-2">
-  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","@capacitor/core":"https://esm.sh/@capacitor/core@7.4.3","@capacitor-community/speech-recognition":"https://esm.sh/@capacitor-community/speech-recognition@7.0.1?external=@capacitor/core","@capacitor-community/text-to-speech":"https://esm.sh/@capacitor-community/text-to-speech@6.1.0?external=@capacitor/core"}}</script>
   <title>EquaAI</title>
 </head>
 <body>
@@ -16,7 +16,7 @@
     <a class="brand" href="#home" aria-label="EquaAI home"><span class="brand-mark">E</span><span><strong>EquaAI</strong><small>La tua intelligenza artificiale</small></span></a>
     <div class="edge-controls">
       <button class="edge-button" id="openSettings" type="button" aria-label="Apri configurazioni" title="Configurazioni">⚙</button>
-      <button class="edge-button" id="openDoctor" type="button" aria-label="Apri EquaAI Doctor" title="EquaAI Doctor">✚</button>
+      <button class="edge-button" id="newConversation" type="button" aria-label="Nuova conversazione" title="Nuova conversazione">＋</button>
       <button class="edge-button" id="textSize" type="button" aria-label="Aumenta dimensione del testo">A+</button>
     </div>
   </header>
@@ -32,9 +32,9 @@
       </div>
       <div class="assistant-caption"><strong>EquaAI</strong><span>Pronta ad ascoltarti</span></div>
       <div class="avatar-tools">
-        <button id="dictate" class="round-tool" type="button" aria-label="Attiva dettatura" title="Parla">🎙</button>
+        <button id="dictate" class="round-tool" type="button" aria-label="Parla con EquaAI" title="Parla">🎙</button>
         <button id="readReply" class="round-tool" type="button" aria-label="Ascolta l'ultima risposta" title="Ascolta">◖))</button>
-        <button id="stopSpeech" class="round-tool" type="button" aria-label="Ferma la voce" title="Ferma voce">■</button>
+        <button id="stopSpeech" class="round-tool" type="button" aria-label="Ferma voce o ascolto" title="Ferma voce o ascolto">■</button>
         <button id="avatarMode" class="round-tool" type="button" aria-pressed="false" aria-label="Nascondi o mostra avatar" title="Mostra o nascondi avatar">◉</button>
       </div>
     </section>
@@ -56,7 +56,8 @@
     <label for="gatewayToken">Token di accesso (facoltativo per la demo)</label><input id="gatewayToken" type="password" autocomplete="off" placeholder="Token Gateway, solo se richiesto">
     <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud.</label>
     <p class="note">Su Android, 127.0.0.1 indica il telefono, non il PC. Il Gateway EquaAI pubblico di prova è già impostato e non richiede token. Il consenso cloud viene ricordato su questo dispositivo e può essere revocato qui.</p>
-    <button class="primary wide" id="saveSettings" type="button">Salva configurazione</button><hr>
+    <button class="primary wide" id="saveSettings" type="button">Salva configurazione</button>
+    <button class="secondary wide" id="openDoctorFromSettings" type="button">Apri EquaAI Doctor</button><hr>
     <h3>Voce e visualizzazione</h3>
     <label class="consent"><input id="autoSpeak" type="checkbox" checked> Leggi automaticamente ogni risposta di EquaAI</label>
     <p class="note">La voce automatica è attiva per impostazione iniziale. Puoi disattivarla qui; il pulsante Ascolta resta disponibile. La lettura usa le voci italiane installate su Android/browser.</p>
@@ -77,7 +78,7 @@
     <section class="tool-section" id="lis"><h2>LIS e LIST</h2><p>La LIS è una lingua naturale; la LIST è una modalità tattile distinta. Nessuna traduzione sarà presentata come affidabile senza validazione qualificata.</p></section>
   </details>
   <footer>EquaAI · Anteprima pubblica in evoluzione · Privacy e controllo nelle tue mani.</footer>
-  <script type="module" src="avatar-3d.js"></script><script src="app.js" defer></script><script src="avatar.js" defer></script><script src="doctor.js" defer></script>
+  <script type="module" src="avatar-3d.js"></script><script src="app.js" defer></script><script type="module" src="avatar.js"></script><script src="doctor.js" defer></script>
   <script>
     (() => {
       const drawers = [document.getElementById('settingsDrawer'), document.getElementById('doctorDrawer')];
@@ -85,7 +86,7 @@
       function closeDrawers(){drawers.forEach(d=>{d.classList.remove('open');d.setAttribute('aria-hidden','true')});backdrop.hidden=true}
       function openDrawer(which){closeDrawers();which.classList.add('open');which.setAttribute('aria-hidden','false');backdrop.hidden=false}
       document.getElementById('openSettings').addEventListener('click',()=>openDrawer(drawers[0]));
-      document.getElementById('openDoctor').addEventListener('click',()=>openDrawer(drawers[1]));
+      document.getElementById('openDoctorFromSettings').addEventListener('click',()=>openDrawer(drawers[1]));
       document.querySelectorAll('[data-close-drawer]').forEach(b=>b.addEventListener('click',closeDrawers));
       backdrop.addEventListener('click',closeDrawers);
       function isSafeRemoteGateway(value) {

@@ -56,6 +56,7 @@ jobs:
           node --test mobile/core.test.mjs
           node --check mobile/avatar-3d.js
           node --check mobile/doctor.js
+          node --check mobile/project-manager.js
           node --check mobile/sw.js
 
       - name: Build mobile web bundle
@@ -72,6 +73,8 @@ jobs:
           test -s www/avatar-3d.js
           test -s www/native-voice.js
           test -s www/doctor.js
+          test -s www/project-manager.js
+          test -s www/project-manager.css
           test -s www/sw.js
           test -s www/avatar-face.svg
           test -s www/icon.svg

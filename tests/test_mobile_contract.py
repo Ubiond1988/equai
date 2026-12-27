@@ -42,6 +42,14 @@ class MobileContractTests(unittest.TestCase):
         self.assertIn("isMobileDevice", doctor_source)
         self.assertIn("localhost e 127.0.0.1 indicano questo telefono", doctor_source)
 
+    def test_public_demo_chat_does_not_require_gateway_token(self):
+        app_source = (MOBILE / "app.js").read_text(encoding="utf-8")
+        doctor_source = (MOBILE / "doctor.js").read_text(encoding="utf-8")
+        self.assertNotIn('if (!token)', app_source)
+        self.assertIn('if (token) headers.Authorization = "Bearer " + token;', app_source)
+        self.assertIn("demo pubblica può funzionare senza token", doctor_source)
+        self.assertIn("Token di accesso (facoltativo per la demo)", self.html)
+
     def test_insecure_gateway_url_is_not_restored_from_storage(self):
         self.assertIn("isSafeRemoteGateway", self.html)
         self.assertIn("localStorage.removeItem('equai.gatewayUrl')", self.html)

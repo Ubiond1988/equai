@@ -21,7 +21,7 @@ export class EquaAICore {
     if (/\b(traduci|traduzione|tradurre|in inglese|in italiano)\b/.test(value)) return "translation";
     if (/\b(diagnosi|diagnostica|problema|non funziona|controlla|doctor)\b/.test(value)) return "diagnostics";
     if (/\b(microfono|ascolta|parla|voce|pronuncia|leggi|ripeti)\b/.test(value)) return "voice";
-    if (/\b(accessibilit|braille|vibrazione|testo più grande|caratteri più grandi)\b/.test(value)) return "accessibility";
+    if (/\b(accessibilit|braille|vibrazione|dimensione del testo|testo più grande|caratteri più grandi)\b/.test(value)) return "accessibility";
     if (/\b(impostazioni|configurazione|gateway|preferenze)\b/.test(value)) return "settings";
     return "general";
   }

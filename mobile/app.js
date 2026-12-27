@@ -44,8 +44,7 @@
   function safeGatewayUrl(value) {
     try {
       const url = new URL(value);
-      if (url.protocol !== "https:" || !url.hostname ||
-          url.username || url.password || url.search || url.hash) return "";
+      if (url.protocol !== "https:" || !url.hostname || url.username || url.password || url.search || url.hash) return "";
       return url.href.replace(/\/+$/, "");
     } catch (_) {
       return "";

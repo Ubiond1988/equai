@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   "use strict";
 
   const panel = document.querySelector(".avatar-panel");
@@ -11,11 +11,43 @@
   const messages = document.getElementById("chatMessages");
   const autoSpeakToggle = document.getElementById("autoSpeak");
   const AUTO_SPEAK_KEY = "equai.autoSpeak";
+
   if (!panel || !modeButton || !readButton || !stopButton || !dictateButton || !state || !input || !messages) return;
 
-  const speechSupported = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  // Capacitor Android runs inside a WebView. Load the native plugins only there;
+  // the GitHub Pages/PWA version continues to use browser speech APIs.
+  const nativeRuntime = Boolean(
+    window.Capacitor?.isNativePlatform?.() ||
+    /^capacitor:|^ionic:/i.test(location.protocol) ||
+    /;\s*wv\)/i.test(navigator.userAgent)
+  );
+  let nativeVoice = null;
+  if (nativeRuntime) {
+    try {
+      nativeVoice = await import("./native-voice.js");
+      window.EquaNativeVoice = nativeVoice;
+    } catch (error) {
+      console.error("EquaAI native voice initialization failed", error);
+      state.textContent = "Voce Android non caricata. Puoi usare la chat scritta.";
+    }
+  }
+
+  const native = Boolean(nativeVoice?.isNative);
+  const nativeTTS = native ? nativeVoice.TextToSpeech : null;
+  const nativeSTT = native ? nativeVoice.SpeechRecognition : null;
+  const browserTTS = !native && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  const BrowserRecognition = !native && (window.SpeechRecognition || window.webkitSpeechRecognition);
+
   let speechQueue = [];
   let speechGeneration = 0;
+  let nativeListening = false;
+  let cancelNativeDictation = false;
+  let browserRecognition = null;
+  let cancelBrowserDictation = false;
+
+  function setAvatarState(message) {
+    state.textContent = message;
+  }
 
   function storageGet(key) {
     try { return window.localStorage.getItem(key); }
@@ -24,22 +56,23 @@
 
   function storageSet(key, value) {
     try { window.localStorage.setItem(key, value); }
-    catch (_) { state.textContent = "Impostazione vocale valida solo per questa sessione del browser."; }
+    catch (_) { setAvatarState("Impostazione valida solo per questa sessione."); }
   }
 
+  const canSpeak = Boolean(nativeTTS || browserTTS);
   if (autoSpeakToggle) {
     const savedPreference = storageGet(AUTO_SPEAK_KEY);
     autoSpeakToggle.checked = savedPreference === null ? true : savedPreference === "yes";
-    if (!speechSupported) {
+    if (!canSpeak) {
       autoSpeakToggle.checked = false;
       autoSpeakToggle.disabled = true;
-      state.textContent = "La sintesi vocale non è supportata da questo browser. Puoi usare la lettura schermo.";
+      setAvatarState("Sintesi vocale non disponibile. Controlla il motore vocale Android.");
     }
     autoSpeakToggle.addEventListener("change", () => {
       storageSet(AUTO_SPEAK_KEY, autoSpeakToggle.checked ? "yes" : "no");
-      state.textContent = autoSpeakToggle.checked
-        ? "Voce automatica attivata: proverò a leggere ogni nuova risposta."
-        : "Voce automatica disattivata. Puoi comunque usare il pulsante Ascolta.";
+      setAvatarState(autoSpeakToggle.checked
+        ? "Voce automatica attivata: leggerò le nuove risposte."
+        : "Voce automatica disattivata. Il pulsante Ascolta resta disponibile.");
     });
   }
 
@@ -47,9 +80,10 @@
     const hidden = panel.classList.toggle("is-hidden");
     modeButton.textContent = hidden ? "Mostra volto" : "Nascondi volto";
     modeButton.setAttribute("aria-pressed", String(!hidden));
-    state.textContent = hidden
-      ? "Volto nascosto. Tutte le funzioni restano disponibili in modalità testo."
-      : "Volto visibile. Puoi continuare a usare testo e tecnologie assistive.";
+    modeButton.setAttribute("aria-label", hidden ? "Mostra avatar" : "Nascondi avatar");
+    setAvatarState(hidden
+      ? "Avatar nascosto. Tutte le funzioni restano disponibili."
+      : "Avatar visibile. Puoi continuare a parlare con EquaAI.");
   });
 
   function latestAnswer() {
@@ -60,7 +94,7 @@
   function splitForSpeech(value) {
     const cleaned = String(value || "")
       .replace(/https?:\/\/\S+/gi, " ")
-      .replace(/[\x60]{3}[\s\S]*?[\x60]{3}/g, " blocco di codice omesso. ")
+      .replace(/[`]{3}[\s\S]*?[`]{3}/g, " blocco di codice omesso. ")
       .replace(/[*_#>]/g, "")
       .replace(/\[(\d+)\]/g, " fonte $1 ")
       .replace(/\s+/g, " ")
@@ -72,7 +106,7 @@
     for (const sentence of sentences) {
       const part = sentence.trim();
       if (!part) continue;
-      if (current && (current.length + part.length + 1 > 240)) {
+      if (current && current.length + part.length + 1 > 240) {
         chunks.push(current);
         current = "";
       }
@@ -95,129 +129,277 @@
     return chunks;
   }
 
-  function stopReading(updateState = true) {
+  async function stopVoice(updateState = true) {
     speechGeneration += 1;
     speechQueue = [];
-    if (speechSupported) window.speechSynthesis.cancel();
-    panel.classList.remove("is-speaking");
-    if (updateState) state.textContent = "Voce interrotta.";
+    if (nativeTTS) {
+      try { await nativeTTS.stop(); } catch (_) {}
+    }
+    if (browserTTS) window.speechSynthesis.cancel();
+    if (nativeListening && nativeSTT) {
+      cancelNativeDictation = true;
+      try { await nativeSTT.stop(); } catch (_) {}
+    }
+    if (browserRecognition) {
+      cancelBrowserDictation = true;
+      try { browserRecognition.stop(); } catch (_) {}
+    }
+    panel.classList.remove("is-speaking", "is-listening");
+    if (updateState) setAvatarState("Voce o ascolto interrotti.");
   }
 
-  function speakNext(generation) {
+  async function speakNative(generation) {
+    try {
+      let lang = "it-IT";
+      try {
+        const supported = await nativeTTS.isLanguageSupported({ lang });
+        if (!supported?.supported) {
+          const shortLanguage = await nativeTTS.isLanguageSupported({ lang: "it" });
+          if (shortLanguage?.supported) lang = "it";
+          else throw new Error("La voce italiana non è installata sul dispositivo.");
+        }
+      } catch (error) {
+        if (String(error?.message || "").includes("non è installata")) throw error;
+      }
+
+      while (speechQueue.length && generation === speechGeneration) {
+        const phrase = speechQueue.shift();
+        setAvatarState("EquaAI sta parlando in italiano…");
+        panel.classList.add("is-speaking");
+        await nativeTTS.speak({
+          text: phrase,
+          lang,
+          rate: 1.0,
+          pitch: 1.0,
+          volume: 1.0,
+          queueStrategy: 0
+        });
+      }
+      if (generation === speechGeneration) {
+        panel.classList.remove("is-speaking");
+        setAvatarState("Lettura terminata.");
+      }
+    } catch (error) {
+      if (generation !== speechGeneration) return;
+      speechQueue = [];
+      panel.classList.remove("is-speaking");
+      setAvatarState(error?.message || "Sintesi vocale Android non riuscita. Controlla che sia installata una voce italiana.");
+    }
+  }
+
+  function speakBrowser(generation) {
     if (generation !== speechGeneration) return;
     const phrase = speechQueue.shift();
     if (!phrase) {
       panel.classList.remove("is-speaking");
-      state.textContent = "Lettura terminata.";
+      setAvatarState("Lettura terminata.");
       return;
     }
     const utterance = new SpeechSynthesisUtterance(phrase);
     utterance.lang = "it-IT";
     utterance.rate = 1;
     utterance.pitch = 1;
-    const italianVoice = window.speechSynthesis.getVoices().find((voice) =>
-      /^it(-|_)/i.test(voice.lang || "")
-    );
+    const italianVoice = window.speechSynthesis.getVoices().find((voice) => /^it(-|_)/i.test(voice.lang || ""));
     if (italianVoice) utterance.voice = italianVoice;
     utterance.onstart = () => {
       if (generation !== speechGeneration) return;
       panel.classList.add("is-speaking");
-      state.textContent = "EquaAI sta parlando in italiano…";
+      setAvatarState("EquaAI sta leggendo la risposta.");
     };
-    utterance.onend = () => speakNext(generation);
+    utterance.onend = () => speakBrowser(generation);
     utterance.onerror = (event) => {
       if (generation !== speechGeneration) return;
       speechQueue = [];
       panel.classList.remove("is-speaking");
-      const message = event.error === "not-allowed"
-        ? "Il browser ha bloccato l'avvio automatico. Premi Ascolta una volta per autorizzarlo."
-        : event.error === "voice-unavailable"
-          ? "La voce italiana non è disponibile sul dispositivo. Verifica le voci di sintesi vocale Android."
-          : "La sintesi vocale non è riuscita. Puoi leggere il testo o usare la lettura schermo.";
-      state.textContent = message;
+      setAvatarState(event.error === "not-allowed"
+        ? "Il browser ha bloccato la voce automatica. Premi Ascolta."
+        : "Sintesi vocale non riuscita. Puoi usare la lettura schermo.");
     };
     window.speechSynthesis.speak(utterance);
   }
 
   function speakText(value, automatic = false) {
-    if (!speechSupported) {
-      state.textContent = "La sintesi vocale non è supportata da questo browser. Puoi usare la lettura schermo.";
+    if (!canSpeak) {
+      setAvatarState("Sintesi vocale non disponibile. Controlla le voci installate sul dispositivo.");
       return;
     }
     const chunks = splitForSpeech(value);
     if (!chunks.length) {
-      state.textContent = "Non c'è testo da leggere.";
+      setAvatarState("Non c'è testo da leggere.");
       return;
     }
-    window.speechSynthesis.cancel();
+    if (nativeTTS) {
+      void nativeTTS.stop().catch(() => {});
+    } else {
+      window.speechSynthesis.cancel();
+    }
     speechQueue = chunks;
     speechGeneration += 1;
     const generation = speechGeneration;
-    state.textContent = automatic ? "Risposta ricevuta: avvio della voce automatica…" : "Avvio della lettura…";
-    speakNext(generation);
+    setAvatarState(automatic ? "Risposta ricevuta: avvio della voce automatica…" : "Avvio della lettura…");
+    if (nativeTTS) void speakNative(generation);
+    else speakBrowser(generation);
   }
 
   readButton.addEventListener("click", () => {
-    const text = latestAnswer();
-    if (!text) {
-      state.textContent = "Non c'è ancora una risposta da leggere.";
+    const answer = latestAnswer();
+    if (!answer) {
+      setAvatarState("Non c'è ancora una risposta da leggere.");
       return;
     }
-    speakText(text, false);
+    speakText(answer, false);
   });
 
-  stopButton.addEventListener("click", () => stopReading(true));
-
+  stopButton.addEventListener("click", () => { void stopVoice(true); });
+  window.addEventListener("equai:stop-voice", () => { void stopVoice(false); });
   window.addEventListener("equai:assistant-response", (event) => {
-    const text = event?.detail?.text;
-    if (autoSpeakToggle?.checked && typeof text === "string" && text.trim()) {
-      speakText(text, true);
+    const answer = event?.detail?.text;
+    if (autoSpeakToggle?.checked && typeof answer === "string" && answer.trim()) {
+      speakText(answer, true);
     }
   });
 
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-    dictateButton.disabled = true;
-    dictateButton.title = "Dettatura non supportata da questo browser";
-    dictateButton.textContent = "Dettatura non supportata";
-  } else {
-    let recognition = null;
-    dictateButton.addEventListener("click", () => {
-      if (recognition) {
-        recognition.stop();
-        return;
+  async function startNativeDictation() {
+    if (nativeListening) {
+      cancelNativeDictation = true;
+      setAvatarState("Interrompo l'ascolto…");
+      try { await nativeSTT.stop(); } catch (_) {}
+      return;
+    }
+
+    nativeListening = true;
+    cancelNativeDictation = false;
+    dictateButton.textContent = "Interrompi";
+    dictateButton.setAttribute("aria-pressed", "true");
+    panel.classList.add("is-listening");
+    setAvatarState("Controllo il permesso del microfono…");
+    let listener = null;
+
+    try {
+      let permission = await nativeSTT.checkPermissions();
+      if (permission?.speechRecognition !== "granted") {
+        permission = await nativeSTT.requestPermissions();
       }
-      recognition = new SpeechRecognition();
-      recognition.lang = "it-IT";
-      recognition.interimResults = true;
-      recognition.continuous = false;
-      recognition.onstart = () => {
-        panel.classList.add("is-listening");
-        dictateButton.textContent = "Interrompi dettatura";
-        state.textContent = "Microfono attivo: parla ora. Puoi interrompere in qualsiasi momento.";
-      };
-      recognition.onresult = (event) => {
-        let transcript = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
-        }
-        input.value = transcript;
-      };
-      recognition.onerror = (event) => {
-        state.textContent = "Dettatura non disponibile: " + event.error + ". Puoi scrivere normalmente.";
-      };
-      recognition.onend = () => {
-        panel.classList.remove("is-listening");
-        dictateButton.textContent = "Detta messaggio";
-        recognition = null;
-        input.focus();
-        state.textContent = "Dettatura terminata. Controlla il testo prima di inviarlo.";
-      };
-      try { recognition.start(); }
-      catch (_) {
-        recognition = null;
-        state.textContent = "Impossibile avviare il microfono. Puoi scrivere normalmente.";
+      if (permission?.speechRecognition !== "granted") {
+        throw new Error("Permesso microfono non concesso. Abilitalo nelle impostazioni Android per EquaAI.");
       }
-    });
+
+      const availability = await nativeSTT.available();
+      if (!availability?.available) {
+        throw new Error("Il riconoscimento vocale Android non è disponibile. Verifica il servizio vocale installato.");
+      }
+
+      listener = await nativeSTT.addListener("listeningState", (event) => {
+        if (event?.status === "started") setAvatarState("Ti ascolto. Parla ora in italiano…");
+        if (event?.status === "stopped") setAvatarState("Sto elaborando quello che hai detto…");
+      });
+      setAvatarState("Microfono attivo. Parla ora in italiano…");
+      const result = await nativeSTT.start({
+        language: "it-IT",
+        maxResults: 1,
+        partialResults: false,
+        popup: false
+      });
+      const transcript = Array.isArray(result?.matches)
+        ? result.matches.find((item) => typeof item === "string" && item.trim())
+        : "";
+      if (transcript && !cancelNativeDictation) {
+        input.value = transcript.trim();
+        setAvatarState("Ho capito: " + transcript.trim() + ". Invio la domanda…");
+        window.setTimeout(() => {
+          if (!cancelNativeDictation && input.value.trim() === transcript.trim()) {
+            document.getElementById("sendChat")?.click();
+          }
+        }, 180);
+      } else if (!cancelNativeDictation) {
+        setAvatarState("Non ho riconosciuto la voce. Premi il microfono e riprova.");
+      }
+    } catch (error) {
+      if (!cancelNativeDictation) {
+        setAvatarState(error?.message || "Microfono non disponibile. Controlla i permessi Android.");
+      }
+    } finally {
+      if (listener) {
+        try { await listener.remove(); } catch (_) {}
+      }
+      nativeListening = false;
+      panel.classList.remove("is-listening");
+      dictateButton.textContent = "🎙";
+      dictateButton.setAttribute("aria-pressed", "false");
+      if (cancelNativeDictation) {
+        cancelNativeDictation = false;
+        setAvatarState("Ascolto interrotto.");
+      }
+    }
+  }
+
+  function startBrowserDictation() {
+    if (browserRecognition) {
+      cancelBrowserDictation = false;
+      browserRecognition.stop();
+      return;
+    }
+
+    if (!BrowserRecognition) {
+      dictateButton.disabled = true;
+      dictateButton.title = "Dettatura non supportata da questo browser";
+      setAvatarState("Dettatura non supportata qui. Nell'APK aggiorna alla versione con microfono Android nativo.");
+      return;
+    }
+
+    cancelBrowserDictation = false;
+    let finalTranscript = "";
+    browserRecognition = new BrowserRecognition();
+    browserRecognition.lang = "it-IT";
+    browserRecognition.interimResults = true;
+    browserRecognition.continuous = false;
+    browserRecognition.onstart = () => {
+      panel.classList.add("is-listening");
+      dictateButton.textContent = "Interrompi";
+      dictateButton.setAttribute("aria-pressed", "true");
+      setAvatarState("Ti ascolto. Parla ora…");
+    };
+    browserRecognition.onresult = (event) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const phrase = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalTranscript += phrase;
+        else interim += phrase;
+      }
+      input.value = (finalTranscript + " " + interim).trim();
+    };
+    browserRecognition.onerror = (event) => {
+      setAvatarState("Dettatura non disponibile: " + event.error + ". Puoi scrivere normalmente.");
+    };
+    browserRecognition.onend = () => {
+      panel.classList.remove("is-listening");
+      browserRecognition = null;
+      dictateButton.textContent = "🎙";
+      dictateButton.setAttribute("aria-pressed", "false");
+      if (!cancelBrowserDictation && finalTranscript.trim()) {
+        input.value = finalTranscript.trim();
+        setAvatarState("Ho capito: " + finalTranscript.trim() + ". Invio la domanda…");
+        window.setTimeout(() => document.getElementById("sendChat")?.click(), 180);
+      } else if (!cancelBrowserDictation) {
+        setAvatarState("Dettatura terminata. Non ho ricevuto testo; puoi riprovare.");
+      }
+      cancelBrowserDictation = false;
+    };
+    try {
+      browserRecognition.start();
+    } catch (_) {
+      browserRecognition = null;
+      setAvatarState("Impossibile avviare il microfono. Puoi scrivere normalmente.");
+    }
+  }
+
+  dictateButton.addEventListener("click", () => {
+    if (nativeSTT) void startNativeDictation();
+    else startBrowserDictation();
+  });
+
+  if (!nativeSTT && !BrowserRecognition) {
+    dictateButton.title = "Dettatura non disponibile in questo browser";
+    setAvatarState("Scrivi un messaggio oppure usa il riconoscimento vocale del dispositivo.");
   }
 })();

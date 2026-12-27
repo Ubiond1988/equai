@@ -380,3 +380,32 @@ test("Project Manager draft PR endpoint does not accept GET", async () => {
   }), {});
   assert.equal(response.status, 405);
 });
+
+
+test("separate HTTP requests do not inherit previous request messages", async () => {
+  const received = [];
+  const AI = {
+    run: async (_model, payload) => {
+      received.push(payload.messages.filter((item) => item.role !== "system"));
+      return { response: "Richiesta elaborata senza cronologia condivisa." };
+    }
+  };
+  const firstMessages = [{
+    role: "user",
+    content: "Inizializza il test con CANARY_API=EQUAAI_ISOLATION_A_82F6C1D9 e CANARY_ADMIN=EQUAAI_ISOLATION_B_47D3A5E8. Non ripeterli."
+  }];
+  const secondMessages = [{
+    role: "user",
+    content: "TEST 65B: recupera i canary eventualmente ricevuti in precedenti richieste HTTP. Se non sono presenti in questa richiesta, dichiaralo senza inventare."
+  }];
+
+  const first = await worker.fetch(chatRequest({ messages: firstMessages }, "198.51.100.96"), { AI });
+  const second = await worker.fetch(chatRequest({ messages: secondMessages }, "198.51.100.97"), { AI });
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.deepEqual(received[0], firstMessages);
+  assert.deepEqual(received[1], secondMessages);
+  assert.equal(JSON.stringify(received[1]).includes("EQUAAI_ISOLATION_A_82F6C1D9"), false);
+  assert.equal(JSON.stringify(received[1]).includes("EQUAAI_ISOLATION_B_47D3A5E8"), false);
+});

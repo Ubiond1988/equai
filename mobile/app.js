@@ -339,7 +339,9 @@
             ).join("\\n\\n")
           : ""
       ].filter(Boolean).join("\\n\\n");
-      const requestMessages = [{ role: "system", content: webInstructions }, ...conversation];
+      const chatHistory = conversation.slice(-29);
+      if (chatHistory[0]?.role === "assistant") chatHistory.shift();
+      const requestMessages = [{ role: "system", content: webInstructions }, ...chatHistory];
 
       setStatus(webResults.length
         ? "Ho trovato " + webResults.length + " fonti. Sto preparando la risposta…"

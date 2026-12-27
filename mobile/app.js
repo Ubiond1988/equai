@@ -43,6 +43,14 @@
   const sendButton = document.getElementById("sendChat");
   const conversation = [];
 
+  function trimConversation() {
+    // Keep at most 30 messages and discard complete oldest turns only.
+    while (conversation.length > 30) {
+      conversation.shift();
+      if (conversation[0]?.role === "assistant") conversation.shift();
+    }
+  }
+
   function safeGatewayUrl(value) {
     try {
       const url = new URL(value);
@@ -85,27 +93,25 @@
       chatStatus.textContent = "Inserisci un Gateway HTTPS valido, senza credenziali o parametri nell'URL.";
       return;
     }
-    if (!token) {
-      chatStatus.textContent = "Inserisci il token Gateway. Non usare le chiavi API dei provider.";
-      return;
-    }
+    // Token is optional for the temporary public demo; protected gateways may still require it.
     if (!consent) {
       chatStatus.textContent = "Per inviare al cloud devi prima prestare il consenso esplicito.";
       return;
     }
     conversation.push({ role: "user", content: text });
-    if (conversation.length > 30) conversation.splice(0, conversation.length - 30);
+    trimConversation();
     addMessage("user", text);
     chatInput.value = "";
     sendButton.disabled = true;
-    chatStatus.textContent = "Connessione al Gateway e selezione automatica del provider...";
+    chatStatus.textContent = token ? "Connessione al Gateway protetto..." : "Connessione al Gateway demo senza token...";
     try {
       const response = await fetch(base + "/v1/chat/completions", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + token
-        },
+        headers: (() => {
+          const headers = { "Content-Type": "application/json" };
+          if (token) headers.Authorization = "Bearer " + token;
+          return headers;
+        })(),
         body: JSON.stringify({ model: "auto", messages: conversation, stream: false, allow_remote: true })
       });
       const data = await response.json();

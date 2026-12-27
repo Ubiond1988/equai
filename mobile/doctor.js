@@ -37,7 +37,7 @@
         add("Indirizzo Gateway", gatewayValid, gatewayValid ? "Formato sicuro; il servizio non è ancora stato contattato." : "URL assente o non valido.", "Controlla indirizzo e protocollo. Per endpoint remoti usa HTTPS.");
       }
     } catch (_) { add("Indirizzo Gateway", false, "Indirizzo assente o non valido.", "Inserisci un URL Gateway valido solo se disponi di un server autorizzato."); }
-    add("Token Gateway", tokenPresent, tokenPresent ? "È presente un token; il suo valore non viene mostrato né incluso nel report." : "Token non configurato.", "Non incollare mai chiavi API dei provider nell'app. Usa solo il token Gateway.");
+    add("Token Gateway", true, tokenPresent ? "È presente un token; il suo valore non viene mostrato né incluso nel report." : "Nessun token inserito: la demo pubblica può funzionare senza token; un Gateway protetto può richiederlo.", "Il token è facoltativo per la demo pubblica. Non incollare mai chiavi API dei provider.");
     add("Consenso cloud", !!$("cloudConsent")?.checked, $("cloudConsent")?.checked ? "Consenso attivo nel browser." : "Consenso non attivo.", "Attiva il consenso solo se desideri inviare testo a un servizio esterno.");
     return { gatewayValid, tokenPresent, checks: [...checks] };
   }
@@ -60,7 +60,7 @@
     const base = $("gatewayUrl")?.value.trim().replace(/\/+$/, "");
     const token = $("gatewayToken")?.value.trim();
     if (!$("cloudConsent")?.checked) { status.textContent = "Per chiedere l'analisi all'IA devi prima attivare il consenso cloud."; return; }
-    if (!base || !token) { status.textContent = "Configura Gateway e token prima dell'analisi IA. Nessun dato è stato inviato."; return; }
+    if (!base) { status.textContent = "Configura l'indirizzo Gateway prima dell'analisi IA. Nessun dato è stato inviato."; return; }
     if (!result.gatewayValid) { status.textContent = "L'indirizzo Gateway non è valido. Correggilo prima dell'analisi IA."; return; }
     const summary = result.checks.map((item) => (item.ok ? "OK" : "ATTENZIONE") + " — " + item.name + ": " + item.detail).join("\n");
     const button = $("doctorAi");
@@ -69,7 +69,11 @@
     try {
       const response = await fetch(base + "/v1/chat/completions", {
         method: "POST",
-        headers: {"Content-Type":"application/json","Authorization":"Bearer " + token},
+        headers: (() => {
+          const headers = {"Content-Type":"application/json"};
+          if (token) headers.Authorization = "Bearer " + token;
+          return headers;
+        })(),
         body: JSON.stringify({model:"auto",stream:false,allow_remote:true,messages:[
           {role:"system",content:"Sei EquaAI Doctor. Analizza un riepilogo tecnico minimizzato. Non chiedere segreti o dati personali. Non fingere di aver eseguito riparazioni o test di rete. Proponi solo passaggi reversibili, spiegando rischi e chiedendo conferma prima di ogni modifica. Distingui fatti, ipotesi e controlli non eseguiti. Rispondi in italiano."},
           {role:"user",content:"Analizza questi controlli locali EquaAI e suggerisci una procedura assistita:\n"+summary}

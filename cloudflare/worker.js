@@ -1,5 +1,6 @@
 const ALLOWED_ORIGINS = new Set([
-  "https://ubiond1988.github.io"
+  "https://ubiond1988.github.io",
+  "https://hoppscotch.io"
 ]);
 
 const MAX_BODY_BYTES = 256_000;
@@ -117,7 +118,7 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "EquaAI Gateway", mode: "private-preview" }, 200, origin);
+      return json({ ok: true, service: "EquaAI Gateway", mode: "public-demo", authentication: "disabled" }, 200, origin);
     }
 
     if (request.method === "GET" && url.pathname === "/v1/models") {
@@ -168,11 +169,8 @@ export default {
       return json({ error: { message: "Temporary rate limit reached. Retry in one minute." } }, 429, origin);
     }
 
-    const expected = env.EQUAAI_GATEWAY_TOKEN;
-    const authorization = request.headers.get("Authorization") || "";
-    if (!expected || authorization !== "Bearer " + expected) {
-      return json({ error: { message: "Gateway token missing or invalid" } }, 401, origin);
-    }
+    // Public demo mode: no bearer token required. Keep this endpoint rate-limited
+    // and do not use it as-is for a production multi-user service.
 
     const selection = getChatModel();
     const lengthHeader = request.headers.get("Content-Length");

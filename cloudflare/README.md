@@ -44,3 +44,9 @@ The Gateway does not require a bearer token in this temporary public demo mode. 
 After merging and deploying, open `/health`, then `/v1/models` and `/v1/providers`. Confirm that `equai.provider` is `cloudflare-workers-ai` and `ready` is true. Then send a short test message without an Authorization header.
 
 Do not put the gateway token in the public repository or send it in chat.
+
+## Project Manager: draft PR endpoint
+
+Il Gateway può creare una PR draft tramite `POST /v1/project-manager/draft-pr`. Per abilitarlo configurare i secrets `EQUAAI_PM_TOKEN`, `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID` e `GITHUB_APP_PRIVATE_KEY` sul Worker. Installare la GitHub App esclusivamente sul repository EquaAI con permessi Contents (read/write) e Pull requests (read/write). Non abilitare permessi amministrativi, Actions o Secrets.
+
+L'endpoint accetta solo modifiche a file sotto `mobile/`, `docs/` e `cloudflare/`; crea branch `pm/*` e PR draft verso `main`. Nessun merge o deploy viene eseguito. Senza configurazione completa risponde 503.

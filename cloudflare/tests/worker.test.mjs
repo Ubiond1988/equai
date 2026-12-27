@@ -226,3 +226,59 @@ test("web search rate-limits repeated requests per IP", async () => {
     globalThis.fetch = previousFetch;
   }
 });
+
+
+test("Project Manager draft PR endpoint fails closed until GitHub App secrets are configured", async () => {
+  const response = await worker.fetch(new Request("https://gateway.example/v1/project-manager/draft-pr", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: origin },
+    body: JSON.stringify({ title: "Test change", body: "Test", changes: [{ path: "docs/test.md", content: "test" }] })
+  }), {});
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("access-control-allow-origin"), origin);
+  const result = await response.json();
+  assert.equal(result.error.code, "project_manager_not_configured");
+});
+
+test("Project Manager draft PR endpoint rejects missing or invalid authorization", async () => {
+  const env = {
+    EQUAAI_PM_TOKEN: "x".repeat(40),
+    GITHUB_APP_ID: "123",
+    GITHUB_APP_INSTALLATION_ID: "456",
+    GITHUB_APP_PRIVATE_KEY: "private-key-placeholder"
+  };
+  const response = await worker.fetch(new Request("https://gateway.example/v1/project-manager/draft-pr", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: origin },
+    body: JSON.stringify({ title: "Test change", body: "Test", changes: [{ path: "docs/test.md", content: "test" }] })
+  }), env);
+  assert.equal(response.status, 401);
+  assert.equal((await response.json()).error.code, "unauthorized");
+});
+
+test("Project Manager draft PR endpoint validates file paths and payload before GitHub access", async () => {
+  const env = {
+    EQUAAI_PM_TOKEN: "x".repeat(40),
+    GITHUB_APP_ID: "123",
+    GITHUB_APP_INSTALLATION_ID: "456",
+    GITHUB_APP_PRIVATE_KEY: "private-key-placeholder"
+  };
+  const response = await worker.fetch(new Request("https://gateway.example/v1/project-manager/draft-pr", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + env.EQUAAI_PM_TOKEN,
+      Origin: origin
+    },
+    body: JSON.stringify({ title: "Test change", body: "Test", changes: [{ path: "../README.md", content: "test" }] })
+  }), env);
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error.code, "invalid_file_change");
+});
+
+test("Project Manager draft PR endpoint does not accept GET", async () => {
+  const response = await worker.fetch(new Request("https://gateway.example/v1/project-manager/draft-pr", {
+    headers: { Origin: origin }
+  }), {});
+  assert.equal(response.status, 405);
+});

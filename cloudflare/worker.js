@@ -1,3 +1,5 @@
+import { handleProjectManagerRequest } from "./project-manager.js";
+
 const ALLOWED_ORIGINS = new Set([
   "https://ubiond1988.github.io",
   "https://hoppscotch.io"
@@ -289,6 +291,10 @@ export default {
         "access-control-max-age": "600"
       }});
     }
+
+
+    const projectManagerResponse = await handleProjectManagerRequest(request, env, origin);
+    if (projectManagerResponse) return projectManagerResponse;
 
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ ok: true, service: "EquaAI Gateway", mode: "public-demo", authentication: "disabled" }, 200, origin);

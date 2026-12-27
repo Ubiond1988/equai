@@ -213,8 +213,51 @@
       setStatus("Copia non disponibile in questo browser. Seleziona il testo della proposta e copialo manualmente.");
     }
   }
+
+  async function createDraftPr() {
+    const button = $("pmCreatePr");
+    const resultBox = $("pmWriteResult");
+    const token = $("pmWriteToken")?.value.trim() || "";
+    const title = $("pmPrTitle")?.value.trim() || "";
+    const body = $("pmPrBody")?.value || "";
+    const rawChanges = $("pmChangesJson")?.value || "";
+    const base = gatewayUrl();
+    const show = (message) => { if (resultBox) resultBox.textContent = message; };
+    if (button) button.disabled = true;
+    try {
+      if (!cloudAllowed()) throw new Error("Attiva prima il consenso cloud in Configurazioni.");
+      if (!base) throw new Error("Indirizzo Gateway HTTPS non valido.");
+      if (token.length < 32) throw new Error("Inserisci il token temporaneo Project Manager configurato sul Gateway.");
+      if (title.length < 8) throw new Error("Inserisci un titolo descrittivo di almeno 8 caratteri.");
+      let changes;
+      try { changes = JSON.parse(rawChanges); }
+      catch (_) { throw new Error("Il campo File da modificare deve contenere JSON valido."); }
+      if (!Array.isArray(changes) || !changes.length) throw new Error("Inserisci almeno un file da modificare.");
+      show("Invio al Gateway. GitHub creerà un branch isolato e una PR in bozza…");
+      const response = await fetch(base + "/v1/project-manager/draft-pr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(60000),
+        body: JSON.stringify({ title, body, changes })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error?.message || data?.error?.code || ("Gateway HTTP " + response.status));
+      if (!data?.pull_request?.url || !safeLink(data.pull_request.url)) throw new Error("GitHub non ha restituito un collegamento PR valido.");
+      if (resultBox) {
+        resultBox.replaceChildren();
+        addText(resultBox, "span", "", "PR #" + data.pull_request.number + " creata in bozza sul branch " + data.branch + ". File: " + data.changed_files.join(", ") + ". Merge e deploy non eseguiti. ");
+        addLink(resultBox, data.pull_request.url, "Apri la Pull Request");
+      }
+      $("pmWriteToken").value = "";
+      setStatus("Modifica inviata a GitHub e PR in bozza creata. Attende la tua revisione.");
+    } catch (error) {
+      show("Nessuna PR confermata: " + (error?.message || "errore imprevisto"));
+    } finally { if (button) button.disabled = false; }
+  }
+
   refreshButton?.addEventListener("click", () => { void refresh(); });
   analyzeButton?.addEventListener("click", () => { void analyze(); });
   copyButton?.addEventListener("click", () => { void copyProposal(); });
+  $("pmCreatePr")?.addEventListener("click", () => { void createDraftPr(); });
   window.EquaAIProjectManager = { refresh, analyze };
 })();

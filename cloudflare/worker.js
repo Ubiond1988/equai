@@ -195,7 +195,7 @@ async function searchWithDuckDuckGo(query, limit) {
 
 function xmlTag(item, name) {
   const match = item.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i"));
-  return match ? decodeHtml(match[1].replace(/^<!\\[CDATA\\[|\\]\\]>$/g, "").trim()) : "";
+  return match ? decodeHtml(match[1].replace(/^<!\[CDATA\[|\]\]>$/g, "").trim()) : "";
 }
 
 async function searchWithBingRss(query, limit) {
@@ -213,7 +213,7 @@ async function searchWithBingRss(query, limit) {
   });
   if (!response.ok) throw new Error("Bing RSS HTTP " + response.status);
   const xml = (await response.text()).slice(0, 700_000);
-  const items = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+  const items = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
   const seen = new Set();
   return items.slice(0, limit).map((item) => {
     const url = safeResultUrl(xmlTag(item, "link"));
@@ -224,7 +224,7 @@ async function searchWithBingRss(query, limit) {
       title: title.slice(0, 240),
       url,
       snippet: htmlToText(xmlTag(item, "description")).slice(0, 600),
-      domain: new URL(url).hostname.replace(/^www\\./, ""),
+      domain: new URL(url).hostname.replace(/^www\./, ""),
       source: "Bing"
     };
   }).filter(Boolean);

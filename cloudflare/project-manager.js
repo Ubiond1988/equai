@@ -197,7 +197,7 @@ export async function handleProjectManagerRequest(request, env, origin = "") {
       method: "POST",
       body: JSON.stringify({
         title: payload.title.trim(),
-        body: payload.body + "\\n\\n---\\n**EquaAI Project Manager**: PR creata su branch isolato. Nessun merge o deploy automatico.",
+        body: payload.body + "\n\n---\n**EquaAI Project Manager**: PR creata su branch isolato. Nessun merge o deploy automatico.",
         head: branch,
         base: "main",
         draft: true

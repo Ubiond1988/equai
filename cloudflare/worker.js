@@ -188,9 +188,46 @@ async function searchWithDuckDuckGo(query, limit) {
     },
     signal: AbortSignal.timeout(10000)
   });
-  if (!response.ok) throw new Error("search_provider_unavailable");
+  if (!response.ok) throw new Error("DuckDuckGo HTTP " + response.status);
   const html = await response.text();
   return parseDuckDuckGo(html.slice(0, 700_000), limit);
+}
+
+function xmlTag(item, name) {
+  const match = item.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i"));
+  return match ? decodeHtml(match[1].replace(/^<!\[CDATA\[|\]\]>$/g, "").trim()) : "";
+}
+
+async function searchWithBingRss(query, limit) {
+  const endpoint = new URL("https://www.bing.com/search");
+  endpoint.searchParams.set("q", query);
+  endpoint.searchParams.set("format", "rss");
+  endpoint.searchParams.set("setlang", "it");
+  const response = await fetch(endpoint, {
+    headers: {
+      "Accept": "application/rss+xml, application/xml, text/xml",
+      "Accept-Language": "it-IT,it;q=0.9,en;q=0.7",
+      "User-Agent": "Mozilla/5.0 (compatible; EquaAI/1.0; +https://ubiond1988.github.io/)"
+    },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error("Bing RSS HTTP " + response.status);
+  const xml = (await response.text()).slice(0, 700_000);
+  const items = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
+  const seen = new Set();
+  return items.slice(0, limit).map((item) => {
+    const url = safeResultUrl(xmlTag(item, "link"));
+    const title = htmlToText(xmlTag(item, "title"));
+    if (!url || !title || seen.has(url)) return null;
+    seen.add(url);
+    return {
+      title: title.slice(0, 240),
+      url,
+      snippet: htmlToText(xmlTag(item, "description")).slice(0, 600),
+      domain: new URL(url).hostname.replace(/^www\./, ""),
+      source: "Bing"
+    };
+  }).filter(Boolean);
 }
 
 function validMessages(messages) {
@@ -318,38 +355,48 @@ export default {
       }
       const requestedLimit = Number(payload.limit);
       const limit = Number.isInteger(requestedLimit) ? Math.max(1, Math.min(MAX_SEARCH_RESULTS, requestedLimit)) : 6;
-      let results = [];
-      let provider = "DuckDuckGo";
-      try {
-        if (env.BRAVE_SEARCH_API_KEY) {
-          try {
-            results = await searchWithBrave(query, env, limit);
-            if (results.length) provider = "Brave Search";
-          } catch (_) {
-            results = [];
+      const attempts = [
+        ["DuckDuckGo", () => searchWithDuckDuckGo(query, limit)],
+        ["Bing", () => searchWithBingRss(query, limit)]
+      ];
+      if (env.BRAVE_SEARCH_API_KEY) {
+        attempts.unshift(["Brave Search", () => searchWithBrave(query, env, limit)]);
+      }
+      const settled = await Promise.allSettled(attempts.map(([, run]) => run()));
+      const merged = [];
+      const seenUrls = new Set();
+      const providers = [];
+      let providerAvailable = false;
+      settled.forEach((result, index) => {
+        if (result.status !== "fulfilled") return;
+        providerAvailable = true;
+        if (result.value.length) providers.push(attempts[index][0]);
+        for (const item of result.value) {
+          if (!seenUrls.has(item.url) && merged.length < limit) {
+            seenUrls.add(item.url);
+            merged.push(item);
           }
         }
-        if (!results.length) {
-          results = await searchWithDuckDuckGo(query, limit);
-          provider = "DuckDuckGo";
-        }
-      } catch (_) {
+      });
+      if (!providerAvailable) {
         return json({
           error: {
-            message: "La ricerca web non è momentaneamente disponibile. Puoi aprire la stessa ricerca con Google, Bing, DuckDuckGo o Brave.",
+            message: "I motori di ricerca non hanno risposto. Riprova oppure apri direttamente Google, Bing, DuckDuckGo o Brave.",
             code: "web_search_unavailable"
           },
           query,
+          providers_tried: attempts.map(([name]) => name),
           results: [],
-          search_page_url: "https://duckduckgo.com/?q=" + encodeURIComponent(query)
+          search_page_url: "https://www.google.com/search?q=" + encodeURIComponent(query)
         }, 502, origin);
       }
       return json({
         query,
-        provider,
-        results,
-        count: results.length,
-        search_page_url: "https://duckduckgo.com/?q=" + encodeURIComponent(query)
+        provider: providers.join(" + ") || "Motori disponibili, nessun risultato",
+        providers_tried: attempts.map(([name]) => name),
+        results: merged,
+        count: merged.length,
+        search_page_url: "https://www.google.com/search?q=" + encodeURIComponent(query)
       }, 200, origin);
     }
 

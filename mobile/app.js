@@ -227,7 +227,9 @@ import { EquaAICore } from "./core.mjs";
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data?.error?.message || ("Ricerca web non disponibile (HTTP " + response.status + ")."));
+      const error = new Error(data?.error?.message || ("Ricerca web non disponibile (HTTP " + response.status + ")."));
+      error.providersTried = Array.isArray(data?.providers_tried) ? data.providers_tried : [];
+      throw error;
     }
     const results = Array.isArray(data.results) ? data.results.filter((item) =>
       item && typeof item.title === "string" && safeExternalUrl(item.url)

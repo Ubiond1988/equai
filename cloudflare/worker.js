@@ -1,4 +1,5 @@
 import { handleProjectManagerRequest } from "./project-manager.js";
+import { analyzePrivacyRequest, applyPrivacyGuard, withSecurityPolicy } from "./privacy-guard.js";
 
 const ALLOWED_ORIGINS = new Set([
   "https://ubiond1988.github.io",
@@ -8,6 +9,7 @@ const ALLOWED_ORIGINS = new Set([
 const MAX_BODY_BYTES = 256_000;
 const MAX_MESSAGES = 30;
 const MAX_MESSAGE_CHARS = 8_000;
+const MAX_TOTAL_MESSAGE_CHARS = 48_000;
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 12;
 
@@ -232,11 +234,19 @@ async function searchWithBingRss(query, limit) {
   }).filter(Boolean);
 }
 
-function validMessages(messages) {
-  return Array.isArray(messages) && messages.length > 0 && messages.length <= MAX_MESSAGES &&
-    messages.every((item) => item && typeof item === "object" &&
-      ["system", "user", "assistant"].includes(item.role) &&
-      typeof item.content === "string" && item.content.length <= MAX_MESSAGE_CHARS);
+function messageValidationError(messages) {
+  if (!Array.isArray(messages) || messages.length === 0) return "messages_required";
+  if (messages.length > MAX_MESSAGES) return "too_many_messages";
+  let totalChars = 0;
+  for (const item of messages) {
+    if (!item || typeof item !== "object" || Array.isArray(item) ||
+        !["system", "user", "assistant"].includes(item.role) ||
+        typeof item.content !== "string") return "invalid_message";
+    if (item.content.length > MAX_MESSAGE_CHARS) return "message_too_large";
+    totalChars += item.content.length;
+    if (totalChars > MAX_TOTAL_MESSAGE_CHARS) return "conversation_too_large";
+  }
+  return "";
 }
 
 function getChatModel() {
@@ -432,8 +442,27 @@ export default {
       }
       return json({ error: { message: "Invalid JSON" } }, 400, origin);
     }
-    if (!validMessages(payload?.messages)) {
-      return json({ error: { message: "Messages are missing or exceed the allowed limits" } }, 400, origin);
+    const messageError = messageValidationError(payload?.messages);
+    if (messageError) {
+      const messages = {
+        messages_required: "Inserisci almeno un messaggio.",
+        too_many_messages: "La conversazione supera il numero massimo di messaggi.",
+        invalid_message: "Uno o più messaggi hanno un ruolo o un contenuto non valido.",
+        message_too_large: "Un singolo messaggio supera il limite consentito.",
+        conversation_too_large: "La conversazione supera il limite complessivo di caratteri."
+      };
+      return json({
+        error: {
+          message: messages[messageError],
+          code: messageError,
+          limits: {
+            max_messages: MAX_MESSAGES,
+            max_message_chars: MAX_MESSAGE_CHARS,
+            max_total_message_chars: MAX_TOTAL_MESSAGE_CHARS,
+            max_body_bytes: MAX_BODY_BYTES
+          }
+        }
+      }, messageError === "conversation_too_large" ? 413 : 400, origin);
     }
 
     // Validate request size and shape before checking provider readiness so clients
@@ -442,10 +471,19 @@ export default {
       return json({ error: { message: "Binding Workers AI (AI) non configurato nel Worker Cloudflare.", code: "missing_ai_binding" } }, 503, origin);
     }
 
+    const privacyDecision = analyzePrivacyRequest(payload.messages);
     const wantsStream = payload.stream === true;
+    if (wantsStream && privacyDecision.action !== "allow") {
+      return json({
+        error: {
+          message: "Le richieste con controlli privacy richiedono una risposta completa per applicare le protezioni prima dell'invio.",
+          code: "privacy_guard_requires_buffered_response"
+        }
+      }, 400, origin);
+    }
     try {
       const result = await env.AI.run(selection.model, {
-        messages: payload.messages,
+        messages: withSecurityPolicy(payload.messages),
         max_tokens: 1200,
         stream: wantsStream
       });
@@ -462,11 +500,13 @@ export default {
         });
       }
 
-      const content = result?.choices?.[0]?.message?.content ??
+      const rawContent = result?.choices?.[0]?.message?.content ??
         result?.response ?? result?.output_text ?? null;
-      if (typeof content !== "string" || !content.trim()) {
+      if (typeof rawContent !== "string" || !rawContent.trim()) {
         return json({ error: { message: "Risposta Workers AI non valida", code: "invalid_ai_response" } }, 502, origin);
       }
+      const protectedOutput = applyPrivacyGuard(rawContent, payload.messages, privacyDecision);
+      const content = protectedOutput.content;
       return json({
         id: result.id || "equai-workers-ai",
         object: "chat.completion",
@@ -484,6 +524,10 @@ export default {
           model: selection.model,
           pricing_class: "free-allocation",
           model_source: selection.source
+        },
+        equai_safety: {
+          privacy_guard: protectedOutput.action,
+          redacted_values: protectedOutput.redacted_count
         }
       }, 200, origin);
     } catch (error) {

@@ -75,8 +75,8 @@
   </aside>
   <aside class="drawer project-manager-drawer" id="projectManagerDrawer" aria-label="EquaAI Project Manager" aria-hidden="true">
     <div class="drawer-head"><div><p class="eyebrow">SVILUPPO CONTROLLATO</p><h2>Project Manager</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
-    <p class="pm-intro">Controlla il repository, osserva le attività e prepara proposte tecniche con l'IA.</p>
-    <p class="pm-scope"><strong>Modalità iniziale: sola lettura.</strong> Può analizzare i dati pubblici e preparare proposte, ma non può modificare file, branch, PR o pubblicazioni. Ogni futura scrittura sarà limitata a branch isolati e sottoposta alla tua approvazione.</p>
+    <p class="pm-intro">Analizza il progetto e prepara modifiche reali su un branch isolato, con PR in bozza per la tua revisione.</p>
+    <p class="pm-scope"><strong>Scrittura controllata.</strong> Il Project Manager può creare un branch e una Pull Request in bozza tramite GitHub App. Non può mai unire in <code>main</code>, pubblicare o distribuire APK. La funzione resta disabilitata finché l'amministratore non configura i secret server-side.</p>
     <div class="pm-actions"><button id="pmRefresh" class="secondary wide" type="button">Aggiorna stato GitHub</button></div>
     <div id="pmMetrics" class="pm-metrics" aria-live="polite">
       <div class="pm-metric"><span>Branch principale</span><strong>main</strong></div><div class="pm-metric"><span>Pull request aperte</span><strong>—</strong></div><div class="pm-metric"><span>Ultimo aggiornamento</span><strong>—</strong></div>
@@ -87,6 +87,20 @@
     <textarea id="pmGoal" class="pm-goal" rows="3" maxlength="1200" placeholder="Es. individua i tre problemi più importanti e prepara una proposta di correzione con file e test coinvolti.">Analizza lo stato attuale del progetto e individua i prossimi interventi prioritari per rendere operativo il Project Manager.</textarea>
     <div class="pm-actions"><button id="pmAnalyze" class="primary wide" type="button">Analizza e prepara proposta IA</button><button id="pmCopy" class="secondary wide" type="button" disabled>Copia proposta</button></div>
     <div id="pmProposal" class="pm-proposal" aria-live="polite">La proposta dell'IA apparirà qui. Richiede il consenso cloud attivo.</div>
+    <section class="pm-write" aria-label="Preparazione Pull Request">
+      <h3 class="pm-subtitle">Applica una modifica e prepara la PR</h3>
+      <p class="pm-muted">Dopo aver revisionato i contenuti, puoi chiedere al Project Manager di creare un branch e una PR in bozza. Il token PM viene usato solo per questa richiesta e non viene salvato.</p>
+      <label for="pmWriteToken">Token temporaneo Project Manager</label>
+      <input id="pmWriteToken" type="password" autocomplete="off" placeholder="Token PM configurato sul Gateway">
+      <label for="pmPrTitle">Titolo della modifica</label>
+      <input id="pmPrTitle" type="text" maxlength="120" placeholder="Es. Migliora il controllo accessibilità">
+      <label for="pmPrBody">Descrizione e test previsti</label>
+      <textarea id="pmPrBody" class="pm-goal" rows="3" maxlength="5000" placeholder="Descrivi cosa cambia, perché e quali test sono stati eseguiti."></textarea>
+      <label for="pmChangesJson">File da modificare (JSON)</label>
+      <textarea id="pmChangesJson" class="pm-goal pm-code-input" rows="7" spellcheck="false" autocapitalize="off" placeholder='[{"path":"docs/FILE.md","content":"contenuto completo del file"}]'></textarea>
+      <div class="pm-actions"><button id="pmCreatePr" class="primary wide" type="button">Crea branch e PR in bozza</button></div>
+      <p id="pmWriteResult" class="pm-status" role="status" aria-live="polite">Nessuna modifica inviata.</p>
+    </section>
     <p id="pmStatus" class="status" role="status">Pronto. Aggiorna i dati GitHub per iniziare.</p>
     <p class="note">L'analisi IA invia al Gateway i metadati GitHub e brevi estratti pubblici di README, client mobile e Worker. Non invia i messaggi della chat né token GitHub.</p>
     <p class="note"><a href="https://github.com/Ubiond1988/equai" target="_blank" rel="noopener noreferrer">Apri repository EquaAI</a> · <a href="https://github.com/Ubiond1988/equai/pulls" target="_blank" rel="noopener noreferrer">Apri tutte le pull request</a></p>

@@ -21,7 +21,6 @@ jobs:
   deploy-project-manager-preview:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}preview/project-manager/mobile/
     runs-on: ubuntu-latest
     steps:
       - name: Checkout published main

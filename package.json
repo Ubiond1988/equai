@@ -4,7 +4,8 @@
   "private": true,
   "description": "EquaAI Android wrapper around the mobile PWA",
   "scripts": {
-    "build:web": "mkdir -p www && cp -R mobile/. www/"
+    "build:web": "mkdir -p www && cp -R mobile/. www/",
+    "test:core": "node --test mobile/core.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",

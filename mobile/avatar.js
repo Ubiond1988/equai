@@ -76,7 +76,6 @@
 
   modeButton.addEventListener("click", () => {
     const hidden = panel.classList.toggle("is-hidden");
-    modeButton.textContent = hidden ? "Mostra volto" : "Nascondi volto";
     modeButton.setAttribute("aria-pressed", String(!hidden));
     modeButton.setAttribute("aria-label", hidden ? "Mostra avatar" : "Nascondi avatar");
     setAvatarState(hidden

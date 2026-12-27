@@ -96,7 +96,11 @@
             return;
           }
           localStorage.setItem('equai.gatewayUrl',value);
-          document.getElementById('chatStatus').textContent='Configurazione salvata su questo dispositivo.';
+          // Persist only the user's explicit cloud-consent choice; it can be revoked in Settings.
+          localStorage.setItem('equai.cloudConsent',document.getElementById('cloudConsent').checked ? 'yes' : 'no');
+          document.getElementById('chatStatus').textContent=document.getElementById('cloudConsent').checked
+            ? 'Configurazione salvata. EquaAI è pronta: non serve riaprire Configurazioni.'
+            : 'Gateway salvato. Per inviare messaggi al cloud, attiva il consenso nelle Configurazioni.';
           closeDrawers();
         } catch(_) {
           document.getElementById('chatStatus').textContent='Impossibile salvare la configurazione nel browser.';
@@ -107,6 +111,11 @@
         const saved=localStorage.getItem('equai.gatewayUrl') || '';
         if(saved && isSafeRemoteGateway(saved)) document.getElementById('gatewayUrl').value=saved;
         else if(saved) localStorage.removeItem('equai.gatewayUrl');
+        // Restore consent only if the user previously opted in on this device.
+        document.getElementById('cloudConsent').checked = localStorage.getItem('equai.cloudConsent') === 'yes';
+        if (document.getElementById('cloudConsent').checked) {
+          document.getElementById('chatStatus').textContent='Configurazione pronta · Gateway salvato · consenso cloud attivo su questo dispositivo.';
+        }
       } catch(_) { /* Storage can be unavailable in private browser contexts. */ }
     })();
   </script>

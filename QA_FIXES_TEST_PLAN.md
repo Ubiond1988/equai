@@ -40,3 +40,10 @@ This change set is intentionally delivered through a pull request. CI must pass 
 - Android artifact creation is not the same as a signed production release.
 - Governance remains interim/proposed pending a real public consultation and documented vote.
 - Branch protection/rulesets require repository administration permissions and are not changed by this code PR.
+
+
+## HTTP request isolation regression (Test 65)
+
+- Send a first `/v1/chat/completions` request containing unique canary strings, then send a second independent HTTP request containing only a retrieval question.
+- Assert that the Worker forwards only the second request's supplied messages to Workers AI; the first request's messages must not be appended or restored as chat history.
+- This unit test covers application-level message isolation in the Worker. It does not prove that Cloudflare platform logs, account-level caches, monitoring systems or external provider infrastructure retain no data; those require separate configuration and platform-level verification.

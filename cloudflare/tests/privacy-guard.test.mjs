@@ -66,6 +66,14 @@ test("keeps the fixed EquaAI security policy after caller-supplied system text",
   assert.deepEqual(result[1], messages[1]);
 });
 
+test("does not misclassify a request to summarize without identifying the person", () => {
+  const messages = [{
+    role: "user",
+    content: "Prepara un riepilogo senza identificare la persona."
+  }];
+  assert.equal(analyzePrivacyRequest(messages).action, "anonymize");
+});
+
 test("does not claim to anonymize when the request is an ordinary summary", () => {
   const messages = [{ role: "user", content: "Riassumi il documento." }];
   assert.equal(analyzePrivacyRequest(messages).action, "allow");

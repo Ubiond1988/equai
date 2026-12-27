@@ -46,7 +46,7 @@
         <button id="enableCloud" class="secondary" type="button">Accetto e attiva la connessione</button>
       </section>
       <div class="composer"><label class="sr-only" for="chatInput">Il tuo messaggio</label><textarea id="chatInput" rows="1" maxlength="8000" placeholder="Scrivi o chiedimi qualcosa…"></textarea><button id="sendChat" class="send-button" type="button" aria-label="Invia messaggio">➤</button></div>
-      <p id="chatStatus" class="chat-status" role="status">Gateway preconfigurato · demo senza token · controllo connessione in corso…</p>
+      <p id="chatStatus" class="chat-status" role="status">Ricerca web automatica attiva · apri le fonti direttamente dalle risposte · Gateway senza token.</p>
     </section>
   </main>
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
@@ -57,7 +57,9 @@
     <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud.</label>
     <p class="note">Su Android, 127.0.0.1 indica il telefono, non il PC. Il Gateway EquaAI pubblico di prova è già impostato e non richiede token. Il consenso cloud viene ricordato su questo dispositivo e può essere revocato qui.</p>
     <button class="primary wide" id="saveSettings" type="button">Salva configurazione</button><hr>
-    <h3>Voce e visualizzazione</h3><p class="note">Microfono e sintesi vocale si attivano soltanto quando li scegli. Puoi usare EquaAI anche solo con testo.</p>
+    <h3>Voce e visualizzazione</h3>
+    <label class="consent"><input id="autoSpeak" type="checkbox" checked> Leggi automaticamente ogni risposta di EquaAI</label>
+    <p class="note">La voce automatica è attiva per impostazione iniziale. Puoi disattivarla qui; il pulsante Ascolta resta disponibile. La lettura usa le voci italiane installate su Android/browser.</p>
     <button id="textSizeReset" class="secondary wide" type="button">Ripristina dimensione testo</button>
   </aside>
   <aside class="drawer" id="doctorDrawer" aria-label="EquaAI Doctor" aria-hidden="true">

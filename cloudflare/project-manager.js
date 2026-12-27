@@ -26,11 +26,11 @@ function base64url(value) {
   const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
 function pemBytes(pem) {
-  const body = String(pem || "").replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  const body = String(pem || "").replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   if (!body) throw new Error("missing_app_private_key");
   const binary = atob(body);
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
@@ -86,7 +86,7 @@ function validPath(path) {
   return typeof path === "string" &&
     ALLOWED_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)) &&
     !path.includes("..") && !path.startsWith("/") &&
-    !/(^|\\/)(\\.env|secrets?\\.|.*\\.(pem|key))$/i.test(path) &&
+    !/(^|\/)(\.env|secrets?\.|.*\.(pem|key))$/i.test(path) &&
     !path.startsWith(".github/");
 }
 

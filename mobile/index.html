@@ -7,6 +7,7 @@
   <meta name="description" content="EquaAI: parla con la tua intelligenza artificiale, in modo accessibile e inclusivo.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css?v=matrix-mobile-2">
+  <link rel="stylesheet" href="project-manager.css">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","@capacitor/core":"https://esm.sh/@capacitor/core@7.4.3","@capacitor-community/speech-recognition":"https://esm.sh/@capacitor-community/speech-recognition@7.0.1?external=@capacitor/core","@capacitor-community/text-to-speech":"https://esm.sh/@capacitor-community/text-to-speech@6.1.0?external=@capacitor/core"}}</script>
   <title>EquaAI</title>
 </head>
@@ -18,6 +19,7 @@
       <button class="edge-button" id="openSettings" type="button" aria-label="Apri configurazioni" title="Configurazioni">⚙</button>
       <button class="edge-button" id="newConversation" type="button" aria-label="Nuova conversazione" title="Nuova conversazione">＋</button>
       <button class="edge-button" id="textSize" type="button" aria-label="Aumenta dimensione del testo">A+</button>
+      <button class="edge-button" id="openProjectManager" type="button" aria-label="Apri EquaAI Project Manager" title="Project Manager">PM</button>
     </div>
   </header>
   <main id="home" class="experience">
@@ -71,6 +73,24 @@
     <p class="note">L'analisi invia solo il riepilogo tecnico dopo il tuo consenso. Nessuna riparazione automatica viene applicata.</p>
     <button id="doctorResetText" class="secondary wide" type="button">Ripristina testo</button><button id="doctorReload" class="quiet wide" type="button">Ricarica pagina</button>
   </aside>
+  <aside class="drawer project-manager-drawer" id="projectManagerDrawer" aria-label="EquaAI Project Manager" aria-hidden="true">
+    <div class="drawer-head"><div><p class="eyebrow">SVILUPPO CONTROLLATO</p><h2>Project Manager</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
+    <p class="pm-intro">Controlla il repository, osserva le attività e prepara proposte tecniche con l'IA.</p>
+    <p class="pm-scope"><strong>Modalità iniziale: sola lettura.</strong> Può analizzare i dati pubblici e preparare proposte, ma non può modificare file, branch, PR o pubblicazioni. Ogni futura scrittura sarà limitata a branch isolati e sottoposta alla tua approvazione.</p>
+    <div class="pm-actions"><button id="pmRefresh" class="secondary wide" type="button">Aggiorna stato GitHub</button></div>
+    <div id="pmMetrics" class="pm-metrics" aria-live="polite">
+      <div class="pm-metric"><span>Branch principale</span><strong>main</strong></div><div class="pm-metric"><span>Pull request aperte</span><strong>—</strong></div><div class="pm-metric"><span>Ultimo aggiornamento</span><strong>—</strong></div>
+    </div>
+    <section id="pmPulls" aria-label="Pull request aperte"><h3 class="pm-subtitle">Pull request aperte</h3><p class="pm-muted">Aggiorna i dati per visualizzare le PR.</p></section>
+    <section id="pmCommits" aria-label="Ultimi commit"><h3 class="pm-subtitle">Ultimi commit</h3><p class="pm-muted">Aggiorna i dati per visualizzare i commit.</p></section>
+    <label for="pmGoal">Cosa deve analizzare o proporre?</label>
+    <textarea id="pmGoal" class="pm-goal" rows="3" maxlength="1200" placeholder="Es. individua i tre problemi più importanti e prepara una proposta di correzione con file e test coinvolti.">Analizza lo stato attuale del progetto e individua i prossimi interventi prioritari per rendere operativo il Project Manager.</textarea>
+    <div class="pm-actions"><button id="pmAnalyze" class="primary wide" type="button">Analizza e prepara proposta IA</button><button id="pmCopy" class="secondary wide" type="button" disabled>Copia proposta</button></div>
+    <div id="pmProposal" class="pm-proposal" aria-live="polite">La proposta dell'IA apparirà qui. Richiede il consenso cloud attivo.</div>
+    <p id="pmStatus" class="status" role="status">Pronto. Aggiorna i dati GitHub per iniziare.</p>
+    <p class="note">L'analisi IA invia al Gateway i metadati GitHub e brevi estratti pubblici di README, client mobile e Worker. Non invia i messaggi della chat né token GitHub.</p>
+    <p class="note"><a href="https://github.com/Ubiond1988/equai" target="_blank" rel="noopener noreferrer">Apri repository EquaAI</a> · <a href="https://github.com/Ubiond1988/equai/pulls" target="_blank" rel="noopener noreferrer">Apri tutte le pull request</a></p>
+  </aside>
   <details class="more-tools">
     <summary>Strumenti di accessibilità e test</summary>
     <section class="tool-section" id="braille"><h2>Anteprima Braille</h2><label for="brailleInput">Testo da convertire</label><textarea id="brailleInput" rows="2">Ciao EquaAI</textarea><button id="convert" class="secondary" type="button">Mostra Braille</button><div class="braille-output" id="brailleOutput" aria-live="polite">⠉⠊⠁⠕ ⠑⠟⠥⠁⠠⠁⠊</div><p class="note" id="brailleNote">Anteprima dimostrativa, non trascrizione italiana certificata.</p></section>
@@ -79,14 +99,16 @@
   </details>
   <footer>EquaAI · Anteprima pubblica in evoluzione · Privacy e controllo nelle tue mani.</footer>
   <script type="module" src="avatar-3d.js"></script><script type="module" src="app.js"></script><script type="module" src="avatar.js"></script><script src="doctor.js" defer></script>
+  <script src="project-manager.js" defer></script>
   <script>
     (() => {
-      const drawers = [document.getElementById('settingsDrawer'), document.getElementById('doctorDrawer')];
+      const drawers = [document.getElementById('settingsDrawer'), document.getElementById('doctorDrawer'), document.getElementById('projectManagerDrawer')];
       const backdrop = document.getElementById('drawerBackdrop');
       function closeDrawers(){drawers.forEach(d=>{d.classList.remove('open');d.setAttribute('aria-hidden','true')});backdrop.hidden=true}
       function openDrawer(which){closeDrawers();which.classList.add('open');which.setAttribute('aria-hidden','false');backdrop.hidden=false}
       document.getElementById('openSettings').addEventListener('click',()=>openDrawer(drawers[0]));
       document.getElementById('openDoctorFromSettings').addEventListener('click',()=>openDrawer(drawers[1]));
+      document.getElementById('openProjectManager').addEventListener('click',()=>{openDrawer(drawers[2]);window.EquaAIProjectManager?.refresh?.();});
       document.querySelectorAll('[data-close-drawer]').forEach(b=>b.addEventListener('click',closeDrawers));
       backdrop.addEventListener('click',closeDrawers);
       function isSafeRemoteGateway(value) {

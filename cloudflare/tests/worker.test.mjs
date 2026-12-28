@@ -129,7 +129,7 @@ test("chat uses Workers AI without a third-party API key", async () => {
       assert.equal(payload.messages[0]?.role, "system");
       assert.match(payload.messages[0]?.content || "", /POLITICA DI SICUREZZA EQUAAI/);
       assert.deepEqual(payload.messages.slice(1), messages);
-      assert.equal(payload.max_tokens, 1200);
+      assert.equal(payload.max_tokens, 320);
       return { response: "Ciao da Workers AI!" };
     }
   };
@@ -142,6 +142,25 @@ test("chat uses Workers AI without a third-party API key", async () => {
   assert.equal(result.choices[0].message.content, "Ciao da Workers AI!");
   assert.equal(result.equai_routing.provider, "cloudflare-workers-ai");
   assert.equal(result.equai_routing.model, "@cf/openai/gpt-oss-20b");
+});
+
+test("uses a larger output budget only when the user explicitly asks for detailed work", async () => {
+  let maxTokens = 0;
+  const response = await worker.fetch(chatRequest({
+    messages: [{ role: "user", content: "Prepara un'analisi dettagliata passo dopo passo." }]
+  }, "198.51.100.89"), {
+    AI: {
+      run: async (_model, payload) => {
+        maxTokens = payload.max_tokens;
+        return { response: "Analisi." };
+      }
+    }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(maxTokens, 640);
+  const result = await response.json();
+  assert.equal(result.equai_efficiency.profile, "detailed");
+  assert.equal(result.equai_efficiency.max_output_tokens, 640);
 });
 
 test("chat identity questions use trusted runtime context and do not trigger web search", async () => {
@@ -160,9 +179,9 @@ test("chat identity questions use trusted runtime context and do not trigger web
       AI: {
         run: async (_model, payload) => {
           const system = payload.messages.find((item) => item.role === "system")?.content || "";
-          assert.match(system, /Progetto e identità dell'assistente: EquaAI/);
-          assert.match(system, /Provider AI attivo per questa richiesta: cloudflare-workers-ai/);
-          assert.match(system, /Modello AI effettivamente selezionato dal Gateway: @cf\/openai\/gpt-oss-20b/);
+          assert.ok(system.includes("assistente/progetto EquaAI"));
+          assert.ok(system.includes("provider attivo cloudflare-workers-ai"));
+          assert.ok(system.includes("modello selezionato @cf/openai/gpt-oss-20b"));
           assert.deepEqual(payload.messages.filter((item) => item.role === "user"), identityMessages);
           return { response: "Sono EquaAI e sto utilizzando @cf/openai/gpt-oss-20b tramite Cloudflare Workers AI." };
         }

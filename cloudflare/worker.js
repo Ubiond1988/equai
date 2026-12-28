@@ -68,8 +68,8 @@ const searchRequests = new Map();
 const MAX_SEARCH_QUERY_CHARS = 400;
 const MAX_SEARCH_RESULTS = 8;
 const MAX_RESEARCH_RESULTS = 5;
-const MAX_RESEARCH_PAGES = 3;
-const MAX_RESEARCH_TEXT_CHARS = 4_500;
+const MAX_RESEARCH_PAGES = 2;
+const MAX_RESEARCH_TEXT_CHARS = 2_400;
 
 function decodeHtml(value) {
   return String(value || "")
@@ -540,15 +540,33 @@ function getChatModel() {
   };
 }
 
+function getInferenceBudget(userText, hasWebContext, requestedMaxTokens) {
+  const text = String(userText || "").trim();
+  const asksForDepth = /\b(approfondit\w*|dettagliat\w*|complet\w*|passo\s+dopo\s+passo|esaustiv\w*|relazione|rapporto|piano\s+dettagliato|confront\w*|codice|implementa|debug|refactor|script)\b/i.test(text);
+
+  let profile = "compact";
+  let maxTokens = text.length <= 180 ? 320 : 448;
+  if (hasWebContext) {
+    profile = "web";
+    maxTokens = 512;
+  }
+  if (asksForDepth) {
+    profile = hasWebContext ? "web-detailed" : "detailed";
+    maxTokens = hasWebContext ? 768 : 640;
+  }
+
+  const requested = Number(requestedMaxTokens);
+  if (Number.isInteger(requested) && requested > 0) {
+    maxTokens = Math.min(maxTokens, Math.max(96, requested));
+  }
+  return { profile, maxTokens };
+}
+
 function withEquaiRuntimeContext(messages, selection) {
   const securedMessages = withSecurityPolicy(messages);
   securedMessages[0].content += [
-    "CONTESTO OPERATIVO AFFIDABILE DI EQUAAI:",
-    "Progetto e identità dell'assistente: EquaAI.",
-    "Provider AI attivo per questa richiesta: " + selection.provider + ".",
-    "Modello AI effettivamente selezionato dal Gateway: " + selection.model + ".",
-    "Questi dati provengono dalla configurazione del Worker in esecuzione. Quando l'utente chiede chi sei, quale modello o provider stai usando, rispondi direttamente usando questi dati; non cercarli sul web.",
-    "Non confondere il progetto EquaAI, il modello AI, il provider e la piattaforma Cloudflare Workers AI."
+    "Contesto verificato: assistente/progetto EquaAI; provider attivo " + selection.provider + "; modello selezionato " + selection.model + ". Se richiesto, indica questi valori senza confondere progetto, modello e piattaforma.",
+    "Rispondi in modo diretto e proporzionato; evita ripetizioni e dettagli non richiesti. Approfondisci quando l'utente lo chiede."
   ].join("\n");
   return securedMessages;
 }
@@ -856,9 +874,14 @@ export default {
       const aiMessages = webContext
         ? [...payload.messages, { role: "user", content: webContext }]
         : payload.messages;
+      const inferenceBudget = getInferenceBudget(
+        latestUserText,
+        Boolean(pageUrl || webResearch?.attempted),
+        payload.max_tokens
+      );
       const result = await env.AI.run(selection.model, {
         messages: withEquaiRuntimeContext(aiMessages, selection),
-        max_tokens: 1200,
+        max_tokens: inferenceBudget.maxTokens,
         stream: wantsStream
       });
 
@@ -902,6 +925,12 @@ export default {
         equai_safety: {
           privacy_guard: protectedOutput.action,
           redacted_values: protectedOutput.redacted_count
+        },
+        equai_efficiency: {
+          profile: inferenceBudget.profile,
+          max_output_tokens: inferenceBudget.maxTokens,
+          context_messages: aiMessages.length,
+          context_characters: aiMessages.reduce((total, item) => total + item.content.length, 0)
         },
         equai_web: {
           integration: "web-research-v1",

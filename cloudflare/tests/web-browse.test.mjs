@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractFirstUrl, extractPageText, fetchWebPage, validatePublicWebUrl } from "../web-browse.js";
+import { extractFirstUrl, extractUrlCandidate, extractPageText, fetchWebPage, validatePublicWebUrl } from "../web-browse.js";
 
 test("accepts public HTTPS websites", () => {
   assert.equal(validatePublicWebUrl("https://www.wikipedia.org/path").hostname, "www.wikipedia.org");
@@ -12,6 +12,13 @@ test("rejects localhost, IP literals, credentials and non-web protocols", () => 
     "http://169.254.169.254/latest/meta-data", "https://user:pass@example.com",
     "file:///etc/passwd", "http://service.internal"
   ]) assert.throws(() => validatePublicWebUrl(value));
+});
+
+test("detects a syntactically valid URL even when policy later blocks the hostname", () => {
+  const candidate = extractUrlCandidate("Apri https://example.invalid/pagina-test");
+  assert.equal(candidate, "https://example.invalid/pagina-test");
+  assert.equal(extractFirstUrl("Apri https://example.invalid/pagina-test"), "");
+  assert.throws(() => validatePublicWebUrl(candidate), error => error.code === "url_not_allowed");
 });
 
 test("extracts a URL from a user request, trims punctuation and ignores unsafe targets", () => {

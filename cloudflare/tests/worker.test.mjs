@@ -144,6 +144,125 @@ test("chat uses Workers AI without a third-party API key", async () => {
   assert.equal(result.equai_routing.model, "@cf/openai/gpt-oss-20b");
 });
 
+test("chat automatically searches and reads public result pages", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "html.duckduckgo.com") {
+      return new Response(
+        '<div class="result"><a class="result__a" href="https://example.org/ai-news">Novità AI</a><a class="result__snippet">Breve estratto del risultato.</a></div>',
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    if (url.hostname === "www.bing.com") {
+      return new Response(
+        '<rss><channel><item><title>Novità AI</title><link>https://example.org/ai-news</link><description>Breve estratto del risultato.</description></item></channel></rss>',
+        { status: 200, headers: { "content-type": "application/rss+xml" } }
+      );
+    }
+    if (url.hostname === "example.org") {
+      return new Response(
+        "<html><title>Novità AI verificate</title><body><article><h1>Novità AI</h1><p>Il progetto di prova ha pubblicato una nuova versione il 28 dicembre.</p></article></body></html>",
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+  try {
+    const queryMessages = [{ role: "user", content: "Quali sono le novità di oggi sull'intelligenza artificiale?" }];
+    const response = await worker.fetch(chatRequest({ messages: queryMessages }, "198.51.100.111"), {
+      AI: {
+        run: async (_model, payload) => {
+          assert.ok(payload.messages.some((item) => item.content?.includes("Il progetto di prova ha pubblicato una nuova versione")));
+          return { response: "La pagina consultata riferisce la pubblicazione di una nuova versione il 28 dicembre [1]." };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.equai_web.integration, "web-research-v1");
+    assert.equal(result.equai_web.browsing_attempted, true);
+    assert.equal(result.equai_web.page_read, true);
+    assert.equal(result.equai_web.sources.length, 1);
+    assert.equal(result.equai_web.sources[0].title, "Novità AI verificate");
+    assert.equal(result.equai_web.sources[0].page_read, true);
+    assert.equal(result.equai_web.sources[0].url, "https://example.org/ai-news");
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("chat does not send personal data to public search providers", async () => {
+  const previousFetch = globalThis.fetch;
+  let outboundCalls = 0;
+  globalThis.fetch = async () => {
+    outboundCalls += 1;
+    throw new Error("Personal data must not be sent to a search provider");
+  };
+  try {
+    const privateQuery = [{ role: "user", content: "Mi sai dire qualcosa su questa scheda? Email: test.person@example.com" }];
+    const response = await worker.fetch(chatRequest({ messages: privateQuery }, "198.51.100.114"), {
+      AI: { run: async () => ({ response: "Posso aiutarti, ma non ho effettuato una ricerca web per proteggere i dati personali." }) }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(outboundCalls, 0);
+    assert.equal(result.equai_web.browsing_attempted, false);
+    assert.equal(result.equai_web.page_read, false);
+    assert.equal(result.equai_web.skipped, "sensitive_input");
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("chat reports blocked private URLs without making an outbound request", async () => {
+  const previousFetch = globalThis.fetch;
+  let outboundCalls = 0;
+  globalThis.fetch = async () => {
+    outboundCalls += 1;
+    throw new Error("A blocked private URL must not be fetched");
+  };
+  try {
+    const privateMessages = [{ role: "user", content: "Apri http://127.0.0.1:8080/admin" }];
+    const response = await worker.fetch(chatRequest({ messages: privateMessages }, "198.51.100.112"), {
+      AI: { run: async () => ({ response: "Non posso aprire un indirizzo locale." }) }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(outboundCalls, 0);
+    assert.equal(result.equai_web.detected_url, "http://127.0.0.1:8080/admin");
+    assert.equal(result.equai_web.browsing_attempted, false);
+    assert.equal(result.equai_web.page_read, false);
+    assert.equal(result.equai_web.url_blocked, true);
+    assert.equal(result.equai_web.error_code, "url_not_allowed");
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("chat reports a real public-host fetch failure instead of claiming the page was read", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("DNS lookup failed"); };
+  try {
+    const unreachableMessages = [{ role: "user", content: "Leggi https://nonexistent-equai-host-947123.example.com" }];
+    const response = await worker.fetch(chatRequest({ messages: unreachableMessages }, "198.51.100.113"), {
+      AI: {
+        run: async (_model, payload) => {
+          assert.ok(payload.messages.some((item) => item.content?.includes("NAVIGAZIONE WEB NON RIUSCITA")));
+          return { response: "Non sono riuscito a leggere la pagina richiesta." };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.equai_web.browsing_attempted, true);
+    assert.equal(result.equai_web.page_read, false);
+    assert.equal(result.equai_web.error_code, "web_browse_failed");
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("chat reports a missing AI binding clearly", async () => {
   const response = await worker.fetch(chatRequest(), {});
   assert.equal(response.status, 503);

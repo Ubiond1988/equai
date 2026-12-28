@@ -216,31 +216,6 @@ import { EquaAICore } from "./core.mjs";
     item.append(section);
   }
 
-  async function searchWeb(base, query, headers, signal) {
-    const response = await fetch(base + "/v1/search", {
-      method: "POST",
-      headers,
-      credentials: "omit",
-      cache: "no-store",
-      signal,
-      body: JSON.stringify({ query: query.slice(0, 400), limit: 6 })
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const error = new Error(data?.error?.message || ("Ricerca web non disponibile (HTTP " + response.status + ")."));
-      error.providersTried = Array.isArray(data?.providers_tried) ? data.providers_tried : [];
-      throw error;
-    }
-    const results = Array.isArray(data.results) ? data.results.filter((item) =>
-      item && typeof item.title === "string" && safeExternalUrl(item.url)
-    ) : [];
-    return {
-      provider: data.provider || "Ricerca web",
-      providersTried: Array.isArray(data.providers_tried) ? data.providers_tried : [],
-      results
-    };
-  }
-
   function responseError(status, data) {
     if (status === 429) return "La demo è momentaneamente occupata. Attendi circa un minuto e riprova.";
     if (status === 403) return "Il Gateway ha rifiutato la richiesta. Verifica che la pagina EquaAI provenga dal dominio GitHub Pages autorizzato.";
@@ -355,52 +330,14 @@ import { EquaAICore } from "./core.mjs";
     try {
       const headers = { "Content-Type": "application/json" };
       if (token) headers.Authorization = "Bearer " + token;
-      setStatus("Cerco sul web e preparo la risposta…");
-      let webResults = [];
-      let webProvider = "";
-      let webProvidersTried = [];
-      let webSearchFailed = false;
-      let webSearchError = "";
-      try {
-        const search = await searchWeb(base, text, headers, controller.signal);
-        webResults = search.results;
-        webProvider = search.provider;
-        webProvidersTried = search.providersTried;
-      } catch (error) {
-        webSearchFailed = true;
-        webSearchError = error?.message || "Errore di connessione ai motori di ricerca.";
-        webProvidersTried = Array.isArray(error?.providersTried) ? error.providersTried : [];
-      }
-
+      setStatus("Invio la domanda al Gateway. La ricerca web e la lettura delle pagine accessibili sono gestite dal servizio…");
       const task = assistantCore.classify(text);
-
-      // A web-search request must never silently fall back to the model's stale
-      // training knowledge when live search returned no usable sources.
-      if (task === "web-search" && webResults.length === 0) {
-        const tried = webProvidersTried.length
-          ? " Motori contattati: " + webProvidersTried.join(", ") + "."
-          : "";
-        const detail = webSearchFailed
-          ? " Dettaglio tecnico: " + webSearchError
-          : " I motori hanno risposto, ma non hanno restituito risultati utilizzabili.";
-        const message = "Non ho recuperato fonti web verificabili, quindi non ti fornirò notizie non aggiornate spacciandole per attuali." + tried + detail + " Puoi riprovare oppure aprire direttamente uno dei motori qui sotto.";
-        addMessage("assistant", message, "Ricerca web non completata · nessuna fonte verificata", [], text);
-        setStatus(webSearchFailed
-          ? "Ricerca web non riuscita. Consulta il dettaglio e i collegamenti alternativi."
-          : "Ricerca web completata senza risultati utilizzabili. Puoi provare un altro motore.");
-        return;
-      }
-
-      const webInstructions = assistantCore.buildSystemPrompt({ task, webResults });
+      const webInstructions = assistantCore.buildSystemPrompt({ task, webResults: [] });
       const chatHistory = conversation.slice(-29);
       if (chatHistory[0]?.role === "assistant") chatHistory.shift();
       const requestMessages = [{ role: "system", content: webInstructions }, ...chatHistory];
-
-      setStatus(webResults.length
-        ? "Ho trovato " + webResults.length + " fonti con " + webProvider + ". Sto preparando la risposta…"
-        : webSearchFailed
-          ? "Ricerca web non riuscita: " + webSearchError + " Preparo comunque la risposta AI…"
-          : "I motori hanno risposto ma non hanno trovato risultati. Preparo comunque la risposta AI…");
+      let webResults = [];
+      let webProvider = "";
       const response = await fetch(base + "/v1/chat/completions", {
         method: "POST",
         headers,
@@ -417,6 +354,9 @@ import { EquaAICore } from "./core.mjs";
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(responseError(response.status, data));
       const answer = data?.choices?.[0]?.message?.content;
+      const webInfo = data?.equai_web || {};
+      webResults = Array.isArray(webInfo.sources) ? webInfo.sources : [];
+      webProvider = Array.isArray(webInfo.providers) ? webInfo.providers.join(" + ") : "";
       if (typeof answer !== "string" || !answer.trim()) {
         throw new Error("Il Gateway ha restituito una risposta vuota. Riprova.");
       }
@@ -426,18 +366,26 @@ import { EquaAICore } from "./core.mjs";
       const route = data.equai_routing || {};
       const metaParts = [];
       if (route.provider) metaParts.push("IA: " + route.provider + " · " + (route.model || "modello"));
-      metaParts.push(webResults.length
-        ? "Ricerca web: " + webProvider + " · " + webResults.length + " fonti"
-        : webSearchFailed
-          ? "Ricerca web non riuscita: " + webSearchError
-          : "Ricerca web: nessun risultato dai motori disponibili");
+      metaParts.push(webInfo.page_read
+        ? "Pagine web lette: " + webResults.filter((source) => source.page_read).length + " · " + (webProvider || "fonti verificate")
+        : webInfo.browsing_attempted
+          ? "Ricerca web tentata · nessuna pagina completa letta"
+          : webInfo.skipped === "privacy_guard"
+            ? "Navigazione web esclusa dai controlli privacy"
+            : webInfo.skipped === "sensitive_input"
+              ? "Ricerca web sospesa per non inviare dati personali a motori esterni"
+              : "Navigazione web non necessaria per questo messaggio");
       addMessage("assistant", answer, metaParts.join(" · "), webResults, text);
       window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: answer } }));
-      setStatus(webResults.length
-        ? "Risposta pronta · consultate " + webResults.length + " fonti web (" + webProvider + "). Apri i collegamenti qui sotto."
-        : webSearchFailed
-          ? "Risposta pronta, ma ricerca web fallita: " + webSearchError
-          : "Risposta pronta. I motori disponibili non hanno restituito fonti per questa domanda.");
+      setStatus(webInfo.page_read
+        ? "Risposta pronta · EquaAI ha letto " + webResults.filter((source) => source.page_read).length + " pagine web. Apri le fonti qui sotto."
+        : webInfo.browsing_attempted
+          ? "Risposta pronta · ricerca eseguita, ma nessuna pagina completa è stata letta."
+          : webInfo.skipped === "privacy_guard"
+            ? "Risposta pronta · ricerca web esclusa dai controlli privacy."
+            : webInfo.skipped === "sensitive_input"
+              ? "Risposta pronta · ricerca web sospesa per proteggere i dati personali."
+              : "Risposta pronta.");
     } catch (error) {
       conversation.pop();
       userMessage.remove();

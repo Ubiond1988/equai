@@ -76,6 +76,8 @@ class MobileContractTests(unittest.TestCase):
         self.assertIn("event.key !== 'Tab'", self.html)
         self.assertIn("which.inert = false", self.html)
         self.assertIn("drawer.inert = true", self.html)
+        self.assertIn("button.closest('.drawer')", self.html)
+        self.assertIn("document.getElementById('openSettings')", self.html)
 
     def test_service_worker_only_caches_declared_static_assets(self):
         source = (MOBILE / "sw.js").read_text(encoding="utf-8")

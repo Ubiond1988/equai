@@ -460,7 +460,7 @@ test("chat automatically searches and reads public result pages", async () => {
     assert.equal(result.equai_web.integration, "web-research-v1");
     assert.equal(result.equai_web.browsing_attempted, true);
     assert.equal(result.equai_web.page_read, true);
-    assert.equal(result.equai_web.sources.length, 1);
+    assert.equal(result.equai_web.sources.length, 1, JSON.stringify(result.equai_web));
     assert.equal(result.equai_web.sources[0].title, "Novità AI: intelligenza artificiale verificate");
     assert.equal(result.equai_web.sources[0].page_read, true);
     assert.equal(result.equai_web.sources[0].url, "https://example.org/ai-news");

@@ -375,6 +375,7 @@ test("unreadable Google News article pages retain publisher/date metadata withou
       });
     }
     if (url.hostname === "news.google.com") {
+      assert.equal(url.searchParams.get("q"), "batterie when:1d");
       return new Response(
         '<rss><channel><item><title>Nuova ricerca sulle batterie - Energia Oggi</title><link>https://publisher.example.org/batterie</link><pubDate>Mon, 28 Dec 2026 15:00:00 GMT</pubDate><source url="https://publisher.example.org">Energia Oggi</source></item></channel></rss>',
         { status: 200, headers: { "content-type": "application/rss+xml" } }

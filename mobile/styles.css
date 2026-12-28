@@ -194,3 +194,42 @@ footer{padding:18px;text-align:center;color:#789783;font-size:.78rem}
 .avatar-panel.is-hidden .avatar-stage{display:none}
 .avatar-panel.is-hidden .assistant-caption span{display:none}
 .avatar-panel.is-hidden{min-height:180px}
+
+/* Android compact viewport: keep the chat and its primary controls visible. */
+@media(max-width:760px){
+  .experience{
+    height:calc(var(--app-viewport-height,100dvh) - var(--topbar-height) - env(safe-area-inset-bottom,0px));
+    min-height:0;overflow:hidden;padding:6px 8px;gap:8px;
+  }
+  .avatar-panel{flex:0 1 36%;min-height:0;padding:8px}
+  .avatar-stage{flex:1 1 auto;height:auto;min-height:0;max-height:none;margin-top:0}
+  .scene-label{min-height:20px;font-size:.72rem}
+  .assistant-caption{margin:0 0 4px;padding:2px 0}
+  .avatar-tools{gap:8px;padding:4px 0 0}
+  .round-tool{width:44px;height:44px;min-width:44px;min-height:44px}
+  .conversation{flex:1 1 64%;min-height:0;padding:8px;gap:6px;overflow:hidden}
+  .chat-messages{flex:1 1 auto;min-height:0;max-height:none}
+  .cloud-consent-prompt{max-height:30%;overflow:auto;margin:0 0 6px;padding:8px 10px}
+  .cloud-consent-prompt p{font-size:.72rem;margin:3px 0 6px}
+  .composer{flex:0 0 auto;padding:6px}
+  .composer textarea{min-height:42px;max-height:90px;padding:8px}
+  .send-button{width:44px;height:44px;min-width:44px;min-height:44px}
+  .drawer{max-height:calc(100% - 24px);overscroll-behavior:contain}
+  body.keyboard-open{height:var(--app-viewport-height,100dvh);overflow:hidden}
+  body.keyboard-open .experience{height:calc(var(--app-viewport-height,100dvh) - var(--topbar-height) - env(safe-area-inset-bottom,0px));min-height:0}
+  body.keyboard-open .avatar-panel{display:none}
+  body.keyboard-open .conversation{flex:1 1 100%;height:100%;min-height:0}
+  body.keyboard-open .chat-messages{min-height:0}
+}
+@media(max-width:380px){
+  .edge-controls{gap:8px}
+  .edge-button{width:48px;min-width:48px}
+  .round-tool{width:42px;height:42px;min-width:42px;min-height:42px}
+}
+@media(max-height:700px) and (max-width:760px){
+  .avatar-panel{flex-basis:30%;min-height:0}
+  .conversation{flex-basis:70%;min-height:0}
+  .scene-label{min-height:18px}
+  .assistant-caption{display:none}
+  .avatar-tools{padding-top:2px}
+}

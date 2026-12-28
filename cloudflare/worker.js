@@ -211,7 +211,7 @@ function buildSearchQuery(rawQuery) {
   let query = firstSentence
     .replace(/^(?:per favore\s+)?(?:cerca|ricerca|trova|verifica)\s+(?:sul\s+web|su\s+internet|online)\s+/i, "")
     .replace(/^(?:le\s+)?(?:ultime\s+)?(?:notizie|news|novit[àa]|informazioni|articoli)\s+/i, "")
-    .replace(/^(?:su|sull['’]|sui|sugli|sulla|sulle|sullo)\s*/i, "")
+    .replace(/^(?:sull['’]|sui|sugli|sulla|sulle|sullo|su)\s*/i, "")
     .replace(/\b(?:pubblicat[oaie]|uscit[oaie])\s+(?:oggi|ieri|recentemente)\b/gi, "")
     .replace(/\s+/g, " ")
     .trim();

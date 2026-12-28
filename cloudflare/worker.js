@@ -580,6 +580,16 @@ export default {
         equai_safety: {
           privacy_guard: protectedOutput.action,
           redacted_values: protectedOutput.redacted_count
+        },
+        equai_web: {
+          browsing_attempted: Boolean(pageUrl),
+          page_read: Boolean(browsedPage?.text),
+          ...(browsedPage?.text ? {
+            title: browsedPage.title,
+            url: browsedPage.url,
+            content_chars: browsedPage.text.length
+          } : {}),
+          ...(browsedPage?.error ? { error: browsedPage.error, url: browsedPage.url } : {})
         }
       }, 200, origin);
     } catch (error) {

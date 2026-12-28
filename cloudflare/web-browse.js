@@ -64,13 +64,13 @@ export function extractPageText(html) {
     .replace(/\s+/g, " ").trim().slice(0, 300);
   // Prefer the semantic main/article region when present; this avoids spending
   // the text budget on navigation, sidebars and other page chrome.
-  const primaryMatch = source.match(/<(main|article)\\b[^>]*>([\\s\\S]*?)<\\/\\1>/i);
+  const primaryMatch = source.match(/<(main|article)\b[^>]*>([\s\S]*?)<\/\1>/i);
   const contentSource = primaryMatch ? primaryMatch[2] : source;
   const text = decodeEntities(contentSource
-    .replace(/<!--[\\s\\S]*?-->/g, " ")
-    .replace(/<(script|style|noscript|svg|canvas|iframe|form|nav|footer|header|aside|menu|template|dialog)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ")
-    .replace(/<(script|style|noscript|svg|canvas|iframe|form)\\b[^>]*\\/?\\s*>/gi, " ")
-    .replace(/<br\\s*\\/?>|<\\/(p|div|article|section|li|h[1-6]|tr)>/gi, "\\n")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(script|style|noscript|svg|canvas|iframe|form|nav|footer|header|aside|menu|template|dialog)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<(script|style|noscript|svg|canvas|iframe|form)\b[^>]*\/?\s*>/gi, " ")
+    .replace(/<br\s*\/?>|<\/(p|div|article|section|li|h[1-6]|tr)>/gi, "\n")
     .replace(/<[^>]*>/g, " "))
     .replace(/[\t\r ]+/g, " ")
     .replace(/\n\s*\n+/g, "\n")

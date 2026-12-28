@@ -144,13 +144,124 @@ test("chat uses Workers AI without a third-party API key", async () => {
   assert.equal(result.equai_routing.model, "@cf/openai/gpt-oss-20b");
 });
 
+test("chat identity questions use trusted runtime context and do not trigger web search", async () => {
+  const previousFetch = globalThis.fetch;
+  let outboundCalls = 0;
+  globalThis.fetch = async () => {
+    outboundCalls += 1;
+    throw new Error("A self-identification request must not reach public search engines");
+  };
+  try {
+    const identityMessages = [{
+      role: "user",
+      content: "Ciao EquaAI! Presentati e dimmi quale modello AI stai utilizzando."
+    }];
+    const response = await worker.fetch(chatRequest({ messages: identityMessages }, "198.51.100.118"), {
+      AI: {
+        run: async (_model, payload) => {
+          const system = payload.messages.find((item) => item.role === "system")?.content || "";
+          assert.match(system, /Progetto e identità dell'assistente: EquaAI/);
+          assert.match(system, /Provider AI attivo per questa richiesta: cloudflare-workers-ai/);
+          assert.match(system, /Modello AI effettivamente selezionato dal Gateway: @cf\/openai\/gpt-oss-20b/);
+          assert.deepEqual(payload.messages.filter((item) => item.role === "user"), identityMessages);
+          return { response: "Sono EquaAI e sto utilizzando @cf/openai/gpt-oss-20b tramite Cloudflare Workers AI." };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.match(result.choices[0].message.content, /@cf\/openai\/gpt-oss-20b/);
+    assert.equal(result.equai_web.browsing_attempted, false);
+    assert.equal(result.equai_web.page_read, false);
+    assert.equal(result.equai_web.research_intent, "local_knowledge");
+    assert.equal(result.equai_web.skipped, "local_knowledge");
+    assert.equal(Object.hasOwn(result.equai_web, "query"), false);
+    assert.equal(Object.hasOwn(result.equai_web, "sources"), false);
+    assert.equal(outboundCalls, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("ordinary greetings and conversational questions do not trigger web search", async () => {
+  const previousFetch = globalThis.fetch;
+  let outboundCalls = 0;
+  globalThis.fetch = async () => {
+    outboundCalls += 1;
+    throw new Error("Ordinary conversation must not trigger web search");
+  };
+  try {
+    const ordinaryMessages = [{ role: "user", content: "Ciao, come stai? Puoi aiutarmi?" }];
+    const response = await worker.fetch(chatRequest({ messages: ordinaryMessages }, "198.51.100.119"), {
+      AI: { run: async () => ({ response: "Certo, dimmi pure." }) }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.equai_web.browsing_attempted, false);
+    assert.equal(result.equai_web.research_intent, "not_needed");
+    assert.equal(outboundCalls, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("chat discards irrelevant search results instead of presenting them as evidence", async () => {
+  const previousFetch = globalThis.fetch;
+  let pageReads = 0;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "html.duckduckgo.com") {
+      return new Response(
+        '<div class="result"><a class="result__a" href="https://example.org/greetings">Ciao: saluti e formule di cortesia</a><a class="result__snippet">Una guida alle formule di saluto.</a></div>',
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    if (url.hostname === "www.bing.com") {
+      return new Response(
+        '<rss><channel><item><title>Ciao: saluti</title><link>https://example.net/saluti</link><description>Forme di saluto e cortesia.</description></item></channel></rss>',
+        { status: 200, headers: { "content-type": "application/rss+xml" } }
+      );
+    }
+    if (url.hostname === "example.org" || url.hostname === "example.net") {
+      pageReads += 1;
+      return new Response("<html><title>Saluti</title><body>Una guida ai saluti.</body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" }
+      });
+    }
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+  try {
+    const queryMessages = [{
+      role: "user",
+      content: "Quali sono le novità di oggi sull'intelligenza artificiale?"
+    }];
+    const response = await worker.fetch(chatRequest({ messages: queryMessages }, "198.51.100.120"), {
+      AI: {
+        run: async (_model, payload) => {
+          assert.ok(payload.messages.some((item) => item.content?.includes("RICERCA WEB NON VERIFICATA")));
+          return { response: "Non ho recuperato fonti pertinenti, quindi non posso confermare le novità." };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.equai_web.browsing_attempted, true);
+    assert.equal(result.equai_web.page_read, false);
+    assert.deepEqual(result.equai_web.sources, []);
+    assert.equal(pageReads, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("chat automatically searches and reads public result pages", async () => {
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
     if (url.hostname === "html.duckduckgo.com") {
       return new Response(
-        '<div class="result"><a class="result__a" href="https://example.org/ai-news">Novità AI</a><a class="result__snippet">Breve estratto del risultato.</a></div>',
+        '<div class="result"><a class="result__a" href="https://example.org/ai-news">Novità AI: intelligenza artificiale</a><a class="result__snippet">Breve estratto del risultato.</a></div>',
         { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
       );
     }
@@ -162,7 +273,7 @@ test("chat automatically searches and reads public result pages", async () => {
     }
     if (url.hostname === "example.org") {
       return new Response(
-        "<html><title>Novità AI verificate</title><body><article><h1>Novità AI</h1><p>Il progetto di prova ha pubblicato una nuova versione il 28 dicembre.</p></article></body></html>",
+        "<html><title>Novità AI: intelligenza artificiale verificate</title><body><article><h1>Novità AI sull'intelligenza artificiale</h1><p>Il progetto di prova ha pubblicato una nuova versione il 28 dicembre.</p></article></body></html>",
         { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
       );
     }
@@ -184,7 +295,7 @@ test("chat automatically searches and reads public result pages", async () => {
     assert.equal(result.equai_web.browsing_attempted, true);
     assert.equal(result.equai_web.page_read, true);
     assert.equal(result.equai_web.sources.length, 1);
-    assert.equal(result.equai_web.sources[0].title, "Novità AI verificate");
+    assert.equal(result.equai_web.sources[0].title, "Novità AI: intelligenza artificiale verificate");
     assert.equal(result.equai_web.sources[0].page_read, true);
     assert.equal(result.equai_web.sources[0].url, "https://example.org/ai-news");
   } finally {

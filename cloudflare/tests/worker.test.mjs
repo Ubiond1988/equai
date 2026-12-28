@@ -255,6 +255,172 @@ test("chat discards irrelevant search results instead of presenting them as evid
   }
 });
 
+test("news searches simplify the request and use Google News RSS as a no-key fallback", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "html.duckduckgo.com") {
+      assert.equal(url.searchParams.get("q"), "intelligenza artificiale");
+      return new Response("<html><body>Nessun risultato leggibile</body></html>", {
+        status: 200, headers: { "content-type": "text/html; charset=utf-8" }
+      });
+    }
+    if (url.hostname === "www.bing.com") {
+      assert.equal(url.searchParams.get("q"), "intelligenza artificiale");
+      return new Response("<rss><channel></channel></rss>", {
+        status: 200, headers: { "content-type": "application/rss+xml" }
+      });
+    }
+    if (url.hostname === "news.google.com") {
+      assert.equal(url.pathname, "/rss/search");
+      assert.equal(url.searchParams.get("q"), "intelligenza artificiale when:1d");
+      assert.equal(url.searchParams.get("hl"), "it-IT");
+      assert.equal(url.searchParams.get("gl"), "IT");
+      assert.equal(url.searchParams.get("ceid"), "IT:it");
+      return new Response(
+        '<rss><channel><item><title>Nuovi sviluppi sull’intelligenza artificiale - Example Science</title><link>https://example.org/ai-news</link><pubDate>Mon, 28 Dec 2026 16:00:00 GMT</pubDate><source url="https://example.org">Example Science</source></item></channel></rss>',
+        { status: 200, headers: { "content-type": "application/rss+xml; charset=utf-8" } }
+      );
+    }
+    if (url.hostname === "example.org") {
+      return new Response(
+        "<html><title>Nuovi sviluppi sull'intelligenza artificiale</title><body><article><p>La notizia descrive un nuovo sviluppo nel settore dell'intelligenza artificiale.</p></article></body></html>",
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+
+  try {
+    const newsMessages = [{
+      role: "user",
+      content: "Cerca sul web le ultime notizie sull'intelligenza artificiale pubblicate oggi. Leggi le pagine delle fonti e riassumi in italiano le 3 notizie più rilevanti, indicando per ciascuna titolo, data e URL. Non inventare date e distingui le fonti non leggibili."
+    }];
+    const response = await worker.fetch(chatRequest({ messages: newsMessages }, "198.51.100.121"), {
+      AI: {
+        run: async (_model, payload) => {
+          return { response: "Ho elaborato le fonti restituite dal Gateway." };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.equai_web.query, "intelligenza artificiale");
+    assert.equal(result.equai_web.browsing_attempted, true);
+    assert.equal(result.equai_web.page_read, true);
+    assert.deepEqual(result.equai_web.providers, ["Google News"]);
+    assert.equal(result.equai_web.sources.length, 1);
+    assert.equal(result.equai_web.sources[0].source_name, "Example Science");
+    assert.equal(result.equai_web.sources[0].published_at, "Mon, 28 Dec 2026 16:00:00 GMT");
+    assert.equal(result.equai_web.sources[0].page_read, true);
+    assert.equal(result.equai_web.provider_diagnostics.length, 3, JSON.stringify(result.equai_web));
+    assert.equal(result.equai_web.provider_diagnostics[2].provider, "Google News");
+    assert.equal(result.equai_web.provider_diagnostics[2].relevant_count, 1);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("news search diagnostics distinguish provider errors from empty result sets", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "html.duckduckgo.com") {
+      throw new Error("DuckDuckGo HTTP 503");
+    }
+    if (url.hostname === "www.bing.com") {
+      throw new Error("Bing RSS HTTP 429");
+    }
+    if (url.hostname === "news.google.com") {
+      throw new Error("Google News RSS HTTP 502");
+    }
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+  try {
+    const newsMessages = [{
+      role: "user",
+      content: "Cerca sul web le ultime notizie sulle batterie oggi."
+    }];
+    const response = await worker.fetch(chatRequest({ messages: newsMessages }, "198.51.100.122"), {
+      AI: {
+        run: async (_model, payload) => {
+          return { response: "Non sono riuscito a contattare i provider di ricerca." };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.equai_web.browsing_attempted, true);
+    assert.equal(result.equai_web.page_read, false);
+    assert.equal(result.equai_web.provider_diagnostics.length, 3);
+    assert.ok(result.equai_web.provider_diagnostics.every((item) => item.status === "error"));
+    assert.match(result.equai_web.error, /Nessun provider di ricerca/);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("unreadable Google News article pages retain publisher/date metadata without invented summaries", async () => {
+  const previousFetch = globalThis.fetch;
+  let observedModelContext = "";
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "html.duckduckgo.com") {
+      return new Response("<html><body>No result cards</body></html>", {
+        status: 200, headers: { "content-type": "text/html; charset=utf-8" }
+      });
+    }
+    if (url.hostname === "www.bing.com") {
+      return new Response("<rss><channel></channel></rss>", {
+        status: 200, headers: { "content-type": "application/rss+xml" }
+      });
+    }
+    if (url.hostname === "news.google.com") {
+      assert.equal(url.searchParams.get("q"), "batterie when:1d");
+      return new Response(
+        '<rss><channel><item><title>Nuova ricerca sulle batterie - Energia Oggi</title><link>https://publisher.example.org/batterie</link><pubDate>Mon, 28 Dec 2026 15:00:00 GMT</pubDate><source url="https://publisher.example.org">Energia Oggi</source></item></channel></rss>',
+        { status: 200, headers: { "content-type": "application/rss+xml" } }
+      );
+    }
+    if (url.hostname === "publisher.example.org") {
+      return new Response("Pagina temporaneamente non disponibile", {
+        status: 503, headers: { "content-type": "text/plain; charset=utf-8" }
+      });
+    }
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+  try {
+    const newsMessages = [{
+      role: "user",
+      content: "Cerca sul web le ultime notizie sulle batterie pubblicate oggi."
+    }];
+    const response = await worker.fetch(chatRequest({ messages: newsMessages }, "198.51.100.123"), {
+      AI: {
+        run: async (_model, payload) => {
+          observedModelContext = payload.messages
+            .filter((item) => item.role === "user")
+            .map((item) => item.content)
+            .join("\\n");
+          return { response: "Ho trovato i metadati della notizia, ma non ho potuto leggere l'articolo completo." };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.equai_web.page_read, false);
+    assert.equal(result.equai_web.sources.length, 1, JSON.stringify(result.equai_web));
+    assert.match(observedModelContext, /TESTATA: Energia Oggi/);
+    assert.match(observedModelContext, /DATA DI PUBBLICAZIONE DICHIARATA DAL FEED: Mon, 28 Dec 2026 15:00:00 GMT/);
+    assert.match(observedModelContext, /PAGINA COMPLETA NON LETTA/);
+    assert.match(observedModelContext, /Non riassumere il contenuto dell'articolo/);
+    assert.equal(result.equai_web.sources[0].page_read, false);
+    assert.equal(result.equai_web.sources[0].source_name, "Energia Oggi");
+    assert.equal(result.equai_web.sources[0].published_at, "Mon, 28 Dec 2026 15:00:00 GMT");
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("chat automatically searches and reads public result pages", async () => {
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
@@ -294,7 +460,7 @@ test("chat automatically searches and reads public result pages", async () => {
     assert.equal(result.equai_web.integration, "web-research-v1");
     assert.equal(result.equai_web.browsing_attempted, true);
     assert.equal(result.equai_web.page_read, true);
-    assert.equal(result.equai_web.sources.length, 1);
+    assert.equal(result.equai_web.sources.length, 1, JSON.stringify(result.equai_web));
     assert.equal(result.equai_web.sources[0].title, "Novità AI: intelligenza artificiale verificate");
     assert.equal(result.equai_web.sources[0].page_read, true);
     assert.equal(result.equai_web.sources[0].url, "https://example.org/ai-news");

@@ -48,7 +48,7 @@ export class EquaAICore {
     const capabilityText = this.capabilities.map((item) => item.label).join(", ");
     const webContext = webResults.length
       ? "Sono disponibili risultati web. Usali solo quando pertinenti, cita le fonti con [1], [2] ecc. e non inventare dettagli assenti dai risultati."
-      : "La ricerca web è stata tentata ma non ha restituito fonti utilizzabili. Non dichiarare verifiche in tempo reale.";
+      : "La ricerca web è gestita dal Gateway. Non dichiarare di aver consultato fonti se i metadati della risposta non lo confermano.";
     const sources = webResults.length
       ? "RISULTATI WEB:\n" + webResults.map((item, index) =>
           "[" + (index + 1) + "] " + item.title + "\nURL: " + item.url + "\nEstratto: " + (item.snippet || "Nessun estratto disponibile")

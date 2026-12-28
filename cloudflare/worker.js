@@ -542,7 +542,7 @@ function getChatModel() {
 
 function getInferenceBudget(userText, hasWebContext, requestedMaxTokens) {
   const text = String(userText || "").trim();
-  const asksForDepth = /\\b(approfondit\\w*|dettagliat\\w*|complet\\w*|passo\\s+dopo\\s+passo|esaustiv\\w*|relazione|rapporto|piano\\s+dettagliato|confront\\w*|codice|implementa|debug|refactor|script)\\b/i.test(text);
+  const asksForDepth = /\b(approfondit\w*|dettagliat\w*|complet\w*|passo\s+dopo\s+passo|esaustiv\w*|relazione|rapporto|piano\s+dettagliato|confront\w*|codice|implementa|debug|refactor|script)\b/i.test(text);
 
   let profile = "compact";
   let maxTokens = text.length <= 180 ? 256 : 384;

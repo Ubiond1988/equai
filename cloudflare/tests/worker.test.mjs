@@ -824,3 +824,60 @@ test("separate HTTP requests do not inherit previous request messages", async ()
   assert.equal(JSON.stringify(received[1]).includes("EQUAAI_ISOLATION_A_82F6C1D9"), false);
   assert.equal(JSON.stringify(received[1]).includes("EQUAAI_ISOLATION_B_47D3A5E8"), false);
 });
+
+
+test("chat extracts the research topic from the full turn instead of searching the greeting", async () => {
+  const previousFetch = globalThis.fetch;
+  const requestedQueries = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "html.duckduckgo.com") {
+      requestedQueries.push(url.searchParams.get("q"));
+      return new Response(
+        '<div class="result"><a class="result__a" href="https://developers.cloudflare.com/workers-ai/models/gpt-oss-20b/">Modello GPT-OSS 20B su Cloudflare Workers AI</a><a class="result__snippet">Documentazione ufficiale del modello GPT-OSS 20B e del suo Model ID.</a></div>',
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    if (url.hostname === "www.bing.com") {
+      requestedQueries.push(url.searchParams.get("q"));
+      return new Response(
+        '<rss><channel><item><title>Modello GPT-OSS 20B su Cloudflare Workers AI</title><link>https://developers.cloudflare.com/workers-ai/models/gpt-oss-20b/</link><description>Documentazione ufficiale del modello GPT-OSS 20B e del suo Model ID.</description></item></channel></rss>',
+        { status: 200, headers: { "content-type": "application/rss+xml" } }
+      );
+    }
+    if (url.hostname === "developers.cloudflare.com") {
+      return new Response(
+        "<html><title>gpt-oss-20b - Cloudflare Workers AI</title><body>Modello GPT-OSS 20B. Model ID @cf/openai/gpt-oss-20b. Cloudflare Workers AI.</body></html>",
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    throw new Error("Unexpected outbound URL: " + url.href);
+  };
+
+  try {
+    const prompt = "Ciao EquaAI. Chi sei? Quale modello IA stai utilizzando? Puoi effettuare una ricerca su Internet e citare le fonti?";
+    const response = await worker.fetch(chatRequest({
+      messages: [{ role: "user", content: prompt }]
+    }, "198.51.100.121"), {
+      AI: {
+        run: async (_model, payload) => {
+          const system = payload.messages.find((item) => item.role === "system")?.content || "";
+          assert.match(system, /modello selezionato @cf\/openai\/gpt-oss-20b/);
+          assert.ok(payload.messages.some((item) => item.content.includes("FONTI WEB RECUPERATE DA EQUAAI")));
+          return { response: "Sono EquaAI e utilizzo @cf/openai/gpt-oss-20b tramite Cloudflare Workers AI." };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.equai_web.browsing_attempted, true);
+    assert.equal(result.equai_web.page_read, true);
+    assert.match(result.equai_web.query, /modello/i);
+    assert.doesNotMatch(result.equai_web.query, /ciao/i);
+    assert.ok(requestedQueries.length >= 1);
+    assert.ok(requestedQueries.every((query) => !/ciao/i.test(query)));
+    assert.match(result.choices[0].message.content, /@cf\/openai\/gpt-oss-20b/);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});

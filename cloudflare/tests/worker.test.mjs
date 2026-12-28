@@ -362,6 +362,63 @@ test("news search diagnostics distinguish provider errors from empty result sets
   }
 });
 
+test("unreadable Google News article pages retain publisher/date metadata without invented summaries", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "html.duckduckgo.com") {
+      return new Response("<html><body>No result cards</body></html>", {
+        status: 200, headers: { "content-type": "text/html; charset=utf-8" }
+      });
+    }
+    if (url.hostname === "www.bing.com") {
+      return new Response("<rss><channel></channel></rss>", {
+        status: 200, headers: { "content-type": "application/rss+xml" }
+      });
+    }
+    if (url.hostname === "news.google.com") {
+      return new Response(
+        '<rss><channel><item><title>Nuova ricerca sulle batterie - Energia Oggi</title><link>https://publisher.example.org/batterie</link><pubDate>Mon, 28 Dec 2026 15:00:00 GMT</pubDate><source url="https://publisher.example.org">Energia Oggi</source></item></channel></rss>',
+        { status: 200, headers: { "content-type": "application/rss+xml" } }
+      );
+    }
+    if (url.hostname === "publisher.example.org") {
+      return new Response("Pagina temporaneamente non disponibile", {
+        status: 503, headers: { "content-type": "text/plain; charset=utf-8" }
+      });
+    }
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+  try {
+    const newsMessages = [{
+      role: "user",
+      content: "Cerca sul web le ultime notizie sulle batterie pubblicate oggi."
+    }];
+    const response = await worker.fetch(chatRequest({ messages: newsMessages }, "198.51.100.123"), {
+      AI: {
+        run: async (_model, payload) => {
+          const webContext = payload.messages.find((item) => item.role === "user" && item.content?.includes("FONTI WEB RECUPERATE"));
+          assert.ok(webContext);
+          assert.match(webContext.content, /TESTATA: Energia Oggi/);
+          assert.match(webContext.content, /DATA DI PUBBLICAZIONE DICHIARATA DAL FEED: Mon, 28 Dec 2026 15:00:00 GMT/);
+          assert.match(webContext.content, /PAGINA COMPLETA NON LETTA/);
+          assert.match(webContext.content, /Non riassumere il contenuto dell'articolo/);
+          return { response: "Ho trovato i metadati della notizia, ma non ho potuto leggere l'articolo completo." };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.equai_web.page_read, false);
+    assert.equal(result.equai_web.sources.length, 1);
+    assert.equal(result.equai_web.sources[0].page_read, false);
+    assert.equal(result.equai_web.sources[0].source_name, "Energia Oggi");
+    assert.equal(result.equai_web.sources[0].published_at, "Mon, 28 Dec 2026 15:00:00 GMT");
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("chat automatically searches and reads public result pages", async () => {
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {

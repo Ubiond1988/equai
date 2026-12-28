@@ -217,7 +217,7 @@ function buildSearchQuery(rawQuery) {
     .filter(Boolean);
 
   const candidates = clauses.map((part) => part
-    .replace(/^(?:ciao|salve|buongiorno|buonasera|buon\s+pom[ae]riggio)\b[\s,!:.-]*/i, "")
+    .replace(/^(?:ciao|salve|buongiorno|buonasera|buon\s+pom[ae]riggio)\b(?:\s+equai)?[\s,!:.-]*/i, "")
     .replace(/^(?:per favore\s+)?(?:puoi\s+)?(?:effettuare|fare)\s+(?:una\s+)?ricerca\s+(?:su\s+internet|sul\s+web|online)\s*/i, "")
     .replace(/^(?:per favore\s+)?(?:cerca|ricerca|trova|verifica)\s+(?:sul\s+web|su\s+internet|online)\s+/i, "")
     .replace(/\b(?:e\s+)?(?:citare|cita|riportare|riporta)\s+(?:le\s+)?fonti\b/gi, "")
@@ -275,7 +275,7 @@ async function searchWithBingRss(query, limit) {
 }
 
 const WEB_RESEARCH_STOP_WORDS = new Set((
-  "a ad al alla alle allo ai agli all and are as at be by che chi ci con cosa da dal dalla dalle dagli dai degli del della delle dello di do dove e ed è fa fai for from gli ha hai he i il in into is it la le li lo ma me mi mio nei nel nella nelle no non o of on or per piu poi quale quali quando quanto questa queste questo questi qui sa sai se sei si su sul sulla sulle the their them then this to un una uno oggi ieri domani cerca ricerca sul per favore informazioni informazione"
+  "a ad al alla alle allo ai agli all and are as at be by che chi ci con cosa da dal dalla dalle dagli dai degli del della delle dello di do dove e ed è fa fai for from gli ha hai he i il in into is it la le li lo ma me mi mio nei nel nella nelle no non o of on or per piu poi quale quali quando quanto questa queste questo questi qui sa sai se sei si su sul sulla sulle the their them then this to un una uno oggi ieri domani cerca ricerca sul per favore informazioni informazione stai utilizzando ia"
 ).split(/\s+/));
 
 function normalizeWebIntentText(value) {

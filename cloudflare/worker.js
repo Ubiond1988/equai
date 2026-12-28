@@ -351,7 +351,7 @@ function buildWebResearchContext(pageUrl, browsedPage, webResearch) {
     "RICERCA: " + webResearch.query + "\n\n" + sourceText;
 }
 
-function messageValidationError(messages) {function messageValidationError(messages) {
+function messageValidationError(messages) {
   if (!Array.isArray(messages) || messages.length === 0) return "messages_required";
   if (messages.length > MAX_MESSAGES) return "too_many_messages";
   let totalChars = 0;

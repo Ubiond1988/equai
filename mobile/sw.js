@@ -17,6 +17,7 @@ const APP_SHELL = [
   "./icon.svg",
   "./manifest.webmanifest"
 ].map(appAsset);
+const STATIC_ASSET_PATHS = new Set(APP_SHELL.map(asset => new URL(asset).pathname));
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -44,6 +45,8 @@ self.addEventListener("fetch", event => {
   const scope = new URL(self.registration.scope);
   // Never intercept third-party requests or paths outside EquaAI mobile scope.
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+  // Only cache the declared app shell. Never cache API or authenticated responses.
+  if (!STATIC_ASSET_PATHS.has(url.pathname) || request.headers.has("Authorization")) return;
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {

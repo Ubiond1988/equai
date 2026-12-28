@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractFirstUrl, extractPageText, validatePublicWebUrl } from "../web-browse.js";
+import { extractFirstUrl, extractPageText, fetchWebPage, validatePublicWebUrl } from "../web-browse.js";
 
 test("accepts public HTTPS websites", () => {
   assert.equal(validatePublicWebUrl("https://www.wikipedia.org/path").hostname, "www.wikipedia.org");
@@ -26,4 +26,74 @@ test("extracts readable text and removes scripts and navigation elements", () =>
   assert.match(page.text, /Ciao/);
   assert.match(page.text, /Testo utile/);
   assert.doesNotMatch(page.text, /Menu|segreto/);
+});
+
+test("does not follow a redirect to a loopback address", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async (url, options) => {
+    requested.push({ url: String(url), redirect: options.redirect });
+    return new Response(null, {
+      status: 302,
+      headers: { location: "http://127.0.0.1:8080/admin" }
+    });
+  };
+  try {
+    await assert.rejects(
+      fetchWebPage("https://public.example.com/start"),
+      error => error.code === "url_not_allowed"
+    );
+    assert.equal(requested.length, 1, "the private redirect destination must never be fetched");
+    assert.equal(requested[0].redirect, "manual");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("revalidates each redirect and follows a safe public redirect", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async (url, options) => {
+    requested.push({ url: String(url), redirect: options.redirect });
+    if (requested.length === 1) {
+      return new Response(null, {
+        status: 302,
+        headers: { location: "/final" }
+      });
+    }
+    return new Response("<html><title>Finale</title><body><p>Contenuto pubblico</p></body></html>", {
+      status: 200,
+      headers: { "content-type": "text/html; charset=utf-8" }
+    });
+  };
+  try {
+    const page = await fetchWebPage("https://public.example.com/start");
+    assert.equal(requested.length, 2);
+    assert.ok(requested.every(item => item.redirect === "manual"));
+    assert.equal(page.url, "https://public.example.com/final");
+    assert.match(page.text, /Contenuto pubblico/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("stops after the configured redirect limit", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(null, {
+      status: 302,
+      headers: { location: `https://public.example.com/step-${calls}` }
+    });
+  };
+  try {
+    await assert.rejects(
+      fetchWebPage("https://public.example.com/start"),
+      error => error.code === "redirect_limit"
+    );
+    assert.equal(calls, 4, "initial request plus at most three redirects");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

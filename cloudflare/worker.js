@@ -214,6 +214,7 @@ function buildSearchQuery(rawQuery) {
     .replace(/^(?:sull['’]|sui|sugli|sulla|sulle|sullo|su)\s*/i, "")
     .replace(/\b(?:pubblicat[oaie]|uscit[oaie])\s+(?:oggi|ieri|recentemente)\b/gi, "")
     .replace(/\s+/g, " ")
+    .replace(/[.!?]+$/g, "")
     .trim();
   return query || String(rawQuery || "").trim().slice(0, MAX_SEARCH_QUERY_CHARS);
 }

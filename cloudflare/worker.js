@@ -238,19 +238,68 @@ async function searchWithBingRss(query, limit) {
   }).filter(Boolean);
 }
 
-function shouldResearchWeb(text) {
-  const query = String(text || "").trim();
-  if (query.length < 5) return false;
-  if (/^(ciao|salve|buongiorno|buonasera|buon pomeriggio|grazie|ok|okay|sì|si|no|va bene|perfetto)[.!?\s]*$/i.test(query)) return false;
-  return /[?¿]|\b(cerca|ricerca|su internet|sul web|online|notizie|ultime|attuale|attuali|oggi|ieri|domani|questa settimana|questo mese|prezzo|prezzi|costo|costi|quotazione|meteo|previsioni|risultati|classifica|fonte|fonti|verifica|confronta|trova|spiegami|dimmi|parlami di|riassumi|analizza|leggi|apri|chi è|che cosa|cosa|come|dove|quando|quanto|quale|quali)\b/i.test(query);
+const WEB_RESEARCH_STOP_WORDS = new Set((
+  "a ad al alla alle allo ai agli all and are as at be by che chi ci con cosa da dal dalla dalle dagli dai degli del della delle dello di do dove e ed è fa fai for from gli ha hai he i il in into is it la le li lo ma me mi mio nei nel nella nelle no non o of on or per piu poi quale quali quando quanto questa queste questo questi qui sa sai se sei si su sul sulla sulle the their them then this to un una uno oggi ieri domani cerca ricerca sul per favore informazioni informazione"
+).split(/\s+/));
+
+function normalizeWebIntentText(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("it")
+    .replace(/[’']/g, " ");
+}
+
+function classifyWebResearchIntent(text) {
+  const raw = String(text || "").trim();
+  if (raw.length < 5) return { shouldResearch: false, reason: "short_or_empty" };
+
+  const query = normalizeWebIntentText(raw);
+  const explicitWebRequest = /\b(?:cerca\s+(?:su\s+internet|sul\s+web|online|le?\s+ultime?\s+(?:notizie|fonti|articoli)|(?:notizie|fonti|articoli|informazioni))|fai\s+(?:una\s+)?ricerca|ricerca\s+(?:sul\s+web|online|su\s+internet)|naviga(?:\s+sul\s+web)?|consulta\s+(?:il\s+)?web|verifica\s+(?:online|sul\s+web|su\s+internet)|controlla\s+(?:online|sul\s+web)|trova\s+(?:fonti|articoli|notizie)|confronta\s+(?:le\s+)?fonti|apri\s+(?:il\s+)?link|leggi\s+questa\s+pagina)\b/i;
+  if (explicitWebRequest.test(query)) {
+    return { shouldResearch: true, reason: "explicit_web_request" };
+  }
+
+  // Identity, product configuration and ordinary conversation are already
+  // answerable from trusted runtime context; never turn these into web searches.
+  const localKnowledgeRequest = /\b(?:presentati|chi\s+sei|come\s+ti\s+chiami|raccontami\s+di\s+te|cosa\s+puoi\s+fare|cosa\s+sai\s+fare|come\s+funzioni|quale\s+modello(?:\s+ai)?(?:\s+(?:stai\s+usando|stai\s+utilizzando|usi|utilizzi|utilizzando))?|che\s+modello(?:\s+ai)?(?:\s+(?:stai\s+usando|stai\s+utilizzando|usi|utilizzi|utilizzando))?|modello(?:\s+ai)?\s+(?:attivo|in\s+uso)|modello\s+che\s+(?:stai\s+usando|stai\s+utilizzando|usi|utilizzi|utilizzando)|quale\s+provider|provider(?:\s+ai)?\s+(?:attivo|in\s+uso)|configurazione\s+di\s+equai|stato\s+di\s+equai)\b/i;
+  if (localKnowledgeRequest.test(query)) {
+    return { shouldResearch: false, reason: "local_knowledge" };
+  }
+
+  if (/^(?:ciao|salve|buongiorno|buonasera|buon\s+pom[ae]riggio|grazie|ok|okay|si|no|va\s+bene|perfetto)[.!?\s]*$/i.test(query)) {
+    return { shouldResearch: false, reason: "small_talk" };
+  }
+
+  const timeSensitive = /\b(?:oggi|ieri|domani|adesso|attualmente|ora|in\s+questo\s+momento|ultim[ei]|recent[ei]|aggiornament[oi]|questa\s+settimana|questo\s+mese|quest'anno|202[5-9]|2030|in\s+tempo\s+reale)\b/i.test(query);
+  const changingTopic = /\b(?:notizi[ae]|news|novit[àa]|prezz[io]|cost[io]|meteo|previsioni|risultat[io]|classifica|quotazione|orari|disponibilit[àa]|normativa|legge|version[ei]|modell[io]|offert[ae]|gratuit[oi]|apert[oa]|event[io]|traffico|scioper[io])\b/i.test(query);
+  if (timeSensitive && changingTopic) {
+    return { shouldResearch: true, reason: "current_information" };
+  }
+
+  return { shouldResearch: false, reason: "not_needed" };
+}
+
+function isRelevantSearchResult(query, result) {
+  const terms = [...new Set(normalizeWebIntentText(query).match(/[a-z0-9]{3,}/g) || [])]
+    .filter((term) => !WEB_RESEARCH_STOP_WORDS.has(term));
+  if (!terms.length) return true;
+  const haystack = normalizeWebIntentText([
+    result?.title,
+    result?.snippet,
+    result?.domain
+  ].filter(Boolean).join(" "));
+  const matches = terms.filter((term) => haystack.includes(term)).length;
+  const requiredMatches = Math.min(2, Math.max(1, Math.ceil(terms.length * 0.34)));
+  return matches >= requiredMatches;
 }
 
 function isSafeSearchQuery(text) {
   const value = String(text || "");
-  const containsEmail = /\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/i.test(value);
-  const containsPhone = /(?<![A-Z0-9])\\+?\\d(?:[\\s().-]*\\d){7,14}(?![A-Z0-9])/i.test(value);
-  const containsIdentifier = /\\b(?:codice\\s+cliente|id\\s+cliente|codice\\s+paziente|id\\s+paziente|numero\\s+pratica|identificativo)\\s*(?:n(?:umero)?\\.?\\s*)?[:=#-]?\\s*[A-Z0-9][A-Z0-9._/-]{3,}/i.test(value);
-  const containsCredential = /\\b(?:api[_ -]?key|password|passphrase|token|secret|private key|chiave privata)\\s*[:=]\\s*\\S+/i.test(value);
+  const containsEmail = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(value);
+  const containsPhone = /(?<![A-Z0-9])\+?\d(?:[\s().-]*\d){7,14}(?![A-Z0-9])/i.test(value);
+  const containsIdentifier = /\b(?:codice\s+cliente|id\s+cliente|codice\s+paziente|id\s+paziente|numero\s+pratica|identificativo)\s*(?:n(?:umero)?\.?\s*)?[:=#-]?\s*[A-Z0-9][A-Z0-9._/-]{3,}/i.test(value);
+  const containsCredential = /\b(?:api[_ -]?key|password|passphrase|token|secret|private key|chiave privata)\s*[:=]\s*\S+/i.test(value);
   return !(containsEmail || containsPhone || containsIdentifier || containsCredential);
 }
 
@@ -273,8 +322,9 @@ async function collectWebResearch(rawQuery, env) {
   settled.forEach((result, index) => {
     if (result.status !== "fulfilled") return;
     providerAvailable = true;
-    if (result.value.length) providers.push(attempts[index][0]);
-    for (const item of result.value) {
+    const relevantItems = result.value.filter((item) => isRelevantSearchResult(query, item));
+    if (relevantItems.length) providers.push(attempts[index][0]);
+    for (const item of relevantItems) {
       let safeUrl = "";
       try { safeUrl = validatePublicWebUrl(item.url).href; } catch (_) { continue; }
       if (!seen.has(safeUrl) && merged.length < MAX_RESEARCH_RESULTS) {
@@ -376,7 +426,25 @@ function messageValidationError(messages) {
 }
 
 function getChatModel() {
-  return { model: DEFAULT_CHAT_MODEL, allowed: true, source: "cloudflare-workers-ai" };
+  return {
+    model: DEFAULT_CHAT_MODEL,
+    allowed: true,
+    source: "cloudflare-workers-ai",
+    provider: "cloudflare-workers-ai"
+  };
+}
+
+function withEquaiRuntimeContext(messages, selection) {
+  const securedMessages = withSecurityPolicy(messages);
+  securedMessages[0].content += [
+    "CONTESTO OPERATIVO AFFIDABILE DI EQUAAI:",
+    "Progetto e identità dell'assistente: EquaAI.",
+    "Provider AI attivo per questa richiesta: " + selection.provider + ".",
+    "Modello AI effettivamente selezionato dal Gateway: " + selection.model + ".",
+    "Questi dati provengono dalla configurazione del Worker in esecuzione. Quando l'utente chiede chi sei, quale modello o provider stai usando, rispondi direttamente usando questi dati; non cercarli sul web.",
+    "Non confondere il progetto EquaAI, il modello AI, il provider e la piattaforma Cloudflare Workers AI."
+  ].join("\n");
+  return securedMessages;
 }
 
 function aiReady(env) {
@@ -629,6 +697,9 @@ export default {
     const latestUserMessage = [...payload.messages].reverse().find((item) => item.role === "user");
     const latestUserText = latestUserMessage?.content || "";
     const pageUrl = extractUrlCandidate(latestUserText);
+    const researchIntent = pageUrl
+      ? { shouldResearch: false, reason: "explicit_url" }
+      : classifyWebResearchIntent(latestUserText);
     let browsedPage = null;
     let webResearch = null;
 
@@ -645,7 +716,7 @@ export default {
           url: pageUrl
         };
       }
-    } else if (privacyDecision.action === "allow" && shouldResearchWeb(latestUserText)) {
+    } else if (privacyDecision.action === "allow" && researchIntent.shouldResearch) {
       if (!isSafeSearchQuery(latestUserText)) {
         // Never send email addresses, phone numbers, labelled identifiers or
         // credential-like values to public search providers.
@@ -680,7 +751,7 @@ export default {
         ? [...payload.messages, { role: "user", content: webContext }]
         : payload.messages;
       const result = await env.AI.run(selection.model, {
-        messages: withSecurityPolicy(aiMessages),
+        messages: withEquaiRuntimeContext(aiMessages, selection),
         max_tokens: 1200,
         stream: wantsStream
       });
@@ -728,6 +799,7 @@ export default {
         },
         equai_web: {
           integration: "web-research-v1",
+          research_intent: privacyDecision.action !== "allow" ? "privacy_guard" : researchIntent.reason,
           browsing_attempted: pageUrl
             ? Boolean(browsedPage && browsedPage.code !== "url_not_allowed")
             : Boolean(webResearch?.attempted),
@@ -761,7 +833,8 @@ export default {
             ...(webResearch.error ? { error: webResearch.error } : {})
           } : {}),
           ...(privacyDecision.action !== "allow" ? { skipped: "privacy_guard" } : {}),
-          ...(webResearch?.skipped ? { skipped: webResearch.skipped } : {})
+          ...(webResearch?.skipped ? { skipped: webResearch.skipped } : {}),
+          ...(!pageUrl && !webResearch && privacyDecision.action === "allow" ? { skipped: researchIntent.reason } : {})
         }
       }, 200, origin);
     } catch (error) {

@@ -464,6 +464,7 @@ async function collectWebResearch(rawQuery, env) {
     query,
     providers,
     providers_tried: attempts.map(([name]) => name),
+    provider_diagnostics: providerDiagnostics,
     sources,
     page_read: sources.some((source) => source.page_read),
     ...(!sources.length ? { error: "I motori di ricerca non hanno restituito fonti utilizzabili." } : {})

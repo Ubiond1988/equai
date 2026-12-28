@@ -1,3 +1,72 @@
+function calculateLocalArithmetic(rawText) {
+  let expression = String(rawText || "").trim().toLocaleLowerCase("it-IT");
+  expression = expression
+    .replace(/^(?:quanto fa|calcola|risolvi|risultato di)\s+/i, "")
+    .replace(/[?!]+$/g, "")
+    .replace(/,/g, ".");
+  if (!expression || expression.length > 100) return null;
+
+  const compact = expression.replace(/\s+/g, "");
+  if (!new RegExp("^[0-9.+*/() -]+$").test(compact)) return null;
+  const tokens = compact.match(new RegExp("\\d+(?:\\.\\d+)?|[-+*/()]", "g")) || [];
+  if (tokens.join("") !== compact || tokens.length > 40 ||
+      !tokens.some((token) => ["+", "-", "*", "/"].includes(token))) return null;
+
+  let index = 0;
+  let operations = 0;
+  const fail = () => { throw new Error("invalid_arithmetic"); };
+
+  function parsePrimary(depth = 0) {
+    if (depth > 12) return fail();
+    const token = tokens[index++];
+    if (token === "+") return parsePrimary(depth + 1);
+    if (token === "-") return -parsePrimary(depth + 1);
+    if (token === "(") {
+      const value = parseExpression(depth + 1);
+      if (tokens[index++] !== ")") return fail();
+      return value;
+    }
+    if (!token || !new RegExp("^\\d+(?:\\.\\d+)?$").test(token)) return fail();
+    const value = Number(token);
+    if (!Number.isFinite(value)) return fail();
+    return value;
+  }
+
+  function parseTerm(depth = 0) {
+    let value = parsePrimary(depth);
+    while (tokens[index] === "*" || tokens[index] === "/") {
+      const operator = tokens[index++];
+      const right = parsePrimary(depth);
+      operations++;
+      if (operations > 30 || (operator === "/" && right === 0)) return fail();
+      value = operator === "*" ? value * right : value / right;
+      if (!Number.isFinite(value) || Math.abs(value) > 1e12) return fail();
+    }
+    return value;
+  }
+
+  function parseExpression(depth = 0) {
+    let value = parseTerm(depth);
+    while (tokens[index] === "+" || tokens[index] === "-") {
+      const operator = tokens[index++];
+      const right = parseTerm(depth);
+      operations++;
+      if (operations > 30) return fail();
+      value = operator === "+" ? value + right : value - right;
+      if (!Number.isFinite(value) || Math.abs(value) > 1e12) return fail();
+    }
+    return value;
+  }
+
+  try {
+    const result = parseExpression();
+    if (index !== tokens.length || !Number.isFinite(result) || Math.abs(result) > 1e12) return null;
+    return Number.isInteger(result) ? String(result) : String(Number(result.toPrecision(10)));
+  } catch (_) {
+    return null;
+  }
+}
+
 export class EquaAICore {
   constructor(options = {}) {
     this.getElement = options.getElement || ((id) => globalThis.document?.getElementById(id));
@@ -63,6 +132,19 @@ export class EquaAICore {
 
   executeLocalCommand(text) {
     const value = String(text || "").trim().toLocaleLowerCase("it-IT");
+    const localReplies = [
+      { pattern: /^(?:ciao(?: equaai)?|salve(?: equaai)?|buongiorno|buon pomeriggio|buonasera)[!. ]*$/, message: "Ciao! Sono qui. Dimmi pure cosa ti serve.", action: "localGreeting" },
+      { pattern: /^(?:grazie(?: mille)?|ti ringrazio)[!. ]*$/, message: "Prego! Sono qui se ti serve altro.", action: "localThanks" },
+      { pattern: /^(?:ok|okay|va bene|perfetto|d'accordo)[!. ]*$/, message: "Perfetto, procediamo.", action: "localConfirmation" }
+    ];
+    const quickReply = localReplies.find((item) => item.pattern.test(value));
+    if (quickReply) return { handled: true, message: quickReply.message, action: quickReply.action };
+
+    const localResult = calculateLocalArithmetic(value);
+    if (localResult !== null) {
+      return { handled: true, message: "Il risultato è " + localResult + ".", action: "localCalculation" };
+    }
+
     const commands = [
       { pattern: /^(apri|mostra) (le )?(impostazioni|configurazioni)$/, id: "openSettings", message: "Apro le configurazioni." },
       { pattern: /^(apri|esegui|avvia) (equai )?(doctor|diagnostica|diagnosi)$/, id: "openDoctorFromSettings", fallback: "openSettings", message: "Apro EquaAI Doctor." },

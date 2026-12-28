@@ -44,3 +44,30 @@ test("EquaAI Core reports missing controls instead of claiming success", () => {
   assert.equal(result.handled, false);
   assert.match(result.message, /non è disponibile/);
 });
+
+
+test("EquaAI handles greetings, thanks and confirmations locally without an AI request", () => {
+  const core = new EquaAICore({ getElement: () => null });
+  assert.deepEqual(core.executeLocalCommand("Ciao EquaAI"), {
+    handled: true,
+    message: "Ciao! Sono qui. Dimmi pure cosa ti serve.",
+    action: "localGreeting"
+  });
+  assert.equal(core.executeLocalCommand("Grazie mille").action, "localThanks");
+  assert.equal(core.executeLocalCommand("Perfetto!").action, "localConfirmation");
+});
+
+test("EquaAI calculates simple arithmetic locally with a safe parser", () => {
+  const core = new EquaAICore({ getElement: () => null });
+  assert.equal(core.executeLocalCommand("Quanto fa 12 * (3 + 2)?").message, "Il risultato è 60.");
+  assert.equal(core.executeLocalCommand("calcola 10 / 4").message, "Il risultato è 2.5.");
+  assert.equal(core.executeLocalCommand("2 + 2").message, "Il risultato è 4.");
+});
+
+test("EquaAI does not evaluate unsafe or invalid arithmetic expressions", () => {
+  const core = new EquaAICore({ getElement: () => null });
+  assert.equal(core.executeLocalCommand("2 / 0"), null);
+  assert.equal(core.executeLocalCommand("spiegami 2 + 2"), null);
+  assert.equal(core.executeLocalCommand("2 ** 8"), null);
+  assert.equal(core.executeLocalCommand("1 / (2 - 2)"), null);
+});

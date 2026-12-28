@@ -217,18 +217,20 @@ function buildSearchQuery(rawQuery) {
     .filter(Boolean);
 
   const candidates = clauses.map((part) => part
-    .replace(/^(?:ciao|salve|buongiorno|buonasera|buon\s+pom[ae]riggio)\b(?:\s+equai)?[\s,!:.-]*/i, "")
-    .replace(/^(?:per favore\s+)?(?:puoi\s+)?(?:effettuare|fare)\s+(?:una\s+)?ricerca\s+(?:su\s+internet|sul\s+web|online)\s*/i, "")
-    .replace(/^(?:per favore\s+)?(?:cerca|ricerca|trova|verifica)\s+(?:sul\s+web|su\s+internet|online)\s+/i, "")
-    .replace(/\b(?:e\s+)?(?:citare|cita|riportare|riporta)\s+(?:le\s+)?fonti\b/gi, "")
-    .replace(/^(?:le\s+)?(?:ultime\s+)?(?:notizie|news|novit[àa]|informazioni|articoli)\s+/i, "")
-    .replace(/^(?:sull['’]|sui|sugli|sulla|sulle|sullo|su)\s*/i, "")
-    .replace(/\b(?:pubblicat[oaie]|uscit[oaie])\s+(?:oggi|ieri|recentemente)\b/gi, "")
-    .replace(/\s+/g, " ")
-    .replace(/^[\s,;:!?-]+|[\s,;:!?-]+$/g, "")
+    .replace(/^(?:ciao|salve|buongiorno|buonasera|buon\\s+pom[ae]riggio)\\b(?:\\s+equai)?[\\s,!:.-]*/i, "")
+    .replace(/^(?:per favore\\s+)?(?:puoi\\s+)?(?:effettuare|fare)\\s+(?:una\\s+)?ricerca\\s+(?:su internet|sul web|online)\\s*/i, "")
+    .replace(/^(?:per favore\\s+)?(?:cerca|ricerca|trova|verifica)\\s+(?:sul web|su internet|online)\\s+/i, "")
+    .replace(/\\b(?:e\\s+)?(?:citare|cita|riportare|riporta)\\s+(?:le\\s+)?fonti\\b/gi, "")
+    .replace(/^(?:le\\s+)?(?:ultime\\s+)?(?:notizie|news|novit[àa]|informazioni|articoli)\\s+/i, "")
+    .replace(/^(?:sull['’]|sui|sugli|sulla|sulle|sullo|su)\\s*/i, "")
+    .replace(/\\b(?:pubblicat[oaie]|uscit[oaie])\\s+(?:oggi|ieri|recentemente)\\b/gi, "")
+    .replace(/\\s+/g, " ")
+    .replace(/^[\\s.,;:!?-]+|[\\s.,;:!?-]+$/g, "")
     .trim())
+    // Drop follow-up instructions: they are not part of the subject to search.
+    .filter((part) => !/^(?:leggi|riassumi|indica|indicare|non inventare|distingui|fornisci|elenca|presenta|cita|riporta)\\b/i.test(part))
     .filter((part) => part.length >= 5)
-    .filter((part) => !/^(?:chi\s+sei|presentati|come\s+ti\s+chiami|cosa\s+puoi\s+fare)$/i.test(part));
+    .filter((part) => !/^(?:chi\\s+sei|presentati|come\\s+ti\\s+chiami|cosa\\s+puoi\\s+fare)$/i.test(part));
 
   const query = candidates.join(" ").slice(0, MAX_SEARCH_QUERY_CHARS).trim();
   return query || String(rawQuery || "").trim().slice(0, MAX_SEARCH_QUERY_CHARS);

@@ -545,7 +545,7 @@ function getInferenceBudget(userText, hasWebContext, requestedMaxTokens) {
   const asksForDepth = /\b(approfondit\w*|dettagliat\w*|complet\w*|passo\s+dopo\s+passo|esaustiv\w*|relazione|rapporto|piano\s+dettagliato|confront\w*|codice|implementa|debug|refactor|script)\b/i.test(text);
 
   let profile = "compact";
-  let maxTokens = text.length <= 180 ? 256 : 384;
+  let maxTokens = text.length <= 180 ? 320 : 448;
   if (hasWebContext) {
     profile = "web";
     maxTokens = 512;

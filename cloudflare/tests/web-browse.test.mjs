@@ -35,6 +35,48 @@ test("extracts readable text and removes scripts and navigation elements", () =>
   assert.doesNotMatch(page.text, /Menu|segreto/);
 });
 
+test("reads HTML pages larger than the previous 1 MB limit within the new bounded limit", async () => {
+  const originalFetch = globalThis.fetch;
+  const usefulText = "Contenuto leggibile oltre il vecchio limite. ";
+  const html = "<html><head><title>Pagina lunga</title></head><body><main><h1>" +
+    usefulText + "</h1><p>" + "testo utile ".repeat(100000) +
+    "</p></main></body></html>";
+  const byteLength = new TextEncoder().encode(html).byteLength;
+  assert.ok(byteLength > 1_000_000 && byteLength < 4 * 1024 * 1024);
+  globalThis.fetch = async () => new Response(html, {
+    status: 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "content-length": String(byteLength)
+    }
+  });
+  try {
+    const page = await fetchWebPage("https://public.example.com/long");
+    assert.equal(page.title, "Pagina lunga");
+    assert.match(page.text, /Contenuto leggibile oltre il vecchio limite/);
+    assert.ok(page.text.length <= 12000);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("rejects HTML pages exceeding the hard 4 MiB stream limit", async () => {
+  const originalFetch = globalThis.fetch;
+  const html = "<html><body>" + "x".repeat(4 * 1024 * 1024 + 128) + "</body></html>";
+  globalThis.fetch = async () => new Response(html, {
+    status: 200,
+    headers: { "content-type": "text/html; charset=utf-8" }
+  });
+  try {
+    await assert.rejects(
+      fetchWebPage("https://public.example.com/too-large"),
+      error => error.code === "page_too_large"
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("does not follow a redirect to a loopback address", async () => {
   const originalFetch = globalThis.fetch;
   const requested = [];

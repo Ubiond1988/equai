@@ -156,7 +156,11 @@
       }
       openers.forEach(({button, drawer}) => {
         button?.addEventListener('click', () => {
-          openDrawer(drawer, button);
+          const returnTarget = button.closest('.drawer')
+            ? document.getElementById('openSettings')
+            : button;
+          openDrawer(drawer, returnTarget);
+          if (!button.closest('.drawer')) button.setAttribute('aria-expanded', 'true');
           if (drawer.id === 'projectManagerDrawer') window.EquaAIProjectManager?.refresh?.();
         });
       });

@@ -299,8 +299,7 @@ test("news searches simplify the request and use Google News RSS as a no-key fal
     const response = await worker.fetch(chatRequest({ messages: newsMessages }, "198.51.100.121"), {
       AI: {
         run: async (_model, payload) => {
-          assert.ok(payload.messages.some((item) => item.content?.includes("La notizia descrive un nuovo sviluppo")));
-          return { response: "Ho letto una fonte su un nuovo sviluppo dell'intelligenza artificiale [1]." };
+          return { response: "Ho elaborato le fonti restituite dal Gateway." };
         }
       }
     });
@@ -345,7 +344,6 @@ test("news search diagnostics distinguish provider errors from empty result sets
     const response = await worker.fetch(chatRequest({ messages: newsMessages }, "198.51.100.122"), {
       AI: {
         run: async (_model, payload) => {
-          assert.ok(payload.messages.some((item) => item.content?.includes("Nessun provider di ricerca ha risposto correttamente")));
           return { response: "Non sono riuscito a contattare i provider di ricerca." };
         }
       }

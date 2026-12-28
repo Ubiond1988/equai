@@ -33,7 +33,8 @@ export function validatePublicWebUrl(raw) {
 export function extractFirstUrl(text) {
   const match = String(text || "").match(/https?:\/\/[^\s<>"'\])}]+/i);
   if (!match) return "";
-  try { return validatePublicWebUrl(match[0]).href; }
+  const candidate = match[0].replace(/[.,!?;:]+$/g, "");
+  try { return validatePublicWebUrl(candidate).href; }
   catch (_) { return ""; }
 }
 

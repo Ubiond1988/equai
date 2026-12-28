@@ -245,6 +245,15 @@ function shouldResearchWeb(text) {
   return /[?¿]|\b(cerca|ricerca|su internet|sul web|online|notizie|ultime|attuale|attuali|oggi|ieri|domani|questa settimana|questo mese|prezzo|prezzi|costo|costi|quotazione|meteo|previsioni|risultati|classifica|fonte|fonti|verifica|confronta|trova|spiegami|dimmi|parlami di|riassumi|analizza|leggi|apri|chi è|che cosa|cosa|come|dove|quando|quanto|quale|quali)\b/i.test(query);
 }
 
+function isSafeSearchQuery(text) {
+  const value = String(text || "");
+  const containsEmail = /\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/i.test(value);
+  const containsPhone = /(?<![A-Z0-9])\\+?\\d(?:[\\s().-]*\\d){7,14}(?![A-Z0-9])/i.test(value);
+  const containsIdentifier = /\\b(?:codice\\s+cliente|id\\s+cliente|codice\\s+paziente|id\\s+paziente|numero\\s+pratica|identificativo)\\s*(?:n(?:umero)?\\.?\\s*)?[:=#-]?\\s*[A-Z0-9][A-Z0-9._/-]{3,}/i.test(value);
+  const containsCredential = /\\b(?:api[_ -]?key|password|passphrase|token|secret|private key|chiave privata)\\s*[:=]\\s*\\S+/i.test(value);
+  return !(containsEmail || containsPhone || containsIdentifier || containsCredential);
+}
+
 async function collectWebResearch(rawQuery, env) {
   const query = String(rawQuery || "").trim().slice(0, MAX_SEARCH_QUERY_CHARS);
   const attempts = [
@@ -637,17 +646,23 @@ export default {
         };
       }
     } else if (privacyDecision.action === "allow" && shouldResearchWeb(latestUserText)) {
-      try {
-        webResearch = await collectWebResearch(latestUserText, env);
-      } catch (error) {
-        webResearch = {
-          attempted: true,
-          query: latestUserText.slice(0, MAX_SEARCH_QUERY_CHARS),
-          providers: [],
-          providers_tried: ["DuckDuckGo", "Bing", ...(env.BRAVE_SEARCH_API_KEY ? ["Brave Search"] : [])],
-          sources: [],
-          error: error?.message || "Ricerca web non riuscita."
-        };
+      if (!isSafeSearchQuery(latestUserText)) {
+        // Never send email addresses, phone numbers, labelled identifiers or
+        // credential-like values to public search providers.
+        webResearch = { attempted: false, skipped: "sensitive_input" };
+      } else {
+        try {
+          webResearch = await collectWebResearch(latestUserText, env);
+        } catch (error) {
+          webResearch = {
+            attempted: true,
+            query: latestUserText.slice(0, MAX_SEARCH_QUERY_CHARS),
+            providers: [],
+            providers_tried: ["DuckDuckGo", "Bing", ...(env.BRAVE_SEARCH_API_KEY ? ["Brave Search"] : [])],
+            sources: [],
+            error: error?.message || "Ricerca web non riuscita."
+          };
+        }
       }
     }
     const wantsStream = payload.stream === true;
@@ -745,7 +760,8 @@ export default {
             sources: (webResearch.sources || []).map(({ page_text, ...source }) => source),
             ...(webResearch.error ? { error: webResearch.error } : {})
           } : {}),
-          ...(privacyDecision.action !== "allow" ? { skipped: "privacy_guard" } : {})
+          ...(privacyDecision.action !== "allow" ? { skipped: "privacy_guard" } : {}),
+          ...(webResearch?.skipped ? { skipped: webResearch.skipped } : {})
         }
       }, 200, origin);
     } catch (error) {

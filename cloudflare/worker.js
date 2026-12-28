@@ -323,9 +323,9 @@ function isSafeSearchQuery(text) {
   return !(containsEmail || containsPhone || containsIdentifier || containsCredential);
 }
 
-async function searchWithGoogleNewsRss(query, limit) {
+async function searchWithGoogleNewsRss(query, limit, currentNews = false) {
   const endpoint = new URL("https://news.google.com/rss/search");
-  const freshnessQuery = isCurrentNewsRequest(query) ? query + " when:1d" : query;
+  const freshnessQuery = currentNews ? query + " when:1d" : query;
   endpoint.searchParams.set("q", freshnessQuery);
   endpoint.searchParams.set("hl", "it-IT");
   endpoint.searchParams.set("gl", "IT");
@@ -374,7 +374,11 @@ async function collectWebResearch(rawQuery, env) {
   ];
   if (isNewsResearchRequest(requestText)) {
     // Google News RSS is a no-key fallback for news-specific requests.
-    attempts.push(["Google News", () => searchWithGoogleNewsRss(query, MAX_RESEARCH_RESULTS)]);
+    attempts.push(["Google News", () => searchWithGoogleNewsRss(
+      query,
+      MAX_RESEARCH_RESULTS,
+      isCurrentNewsRequest(requestText)
+    )]);
   }
   if (env.BRAVE_SEARCH_API_KEY) {
     attempts.unshift(["Brave Search", () => searchWithBrave(query, env, MAX_RESEARCH_RESULTS)]);

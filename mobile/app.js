@@ -372,7 +372,9 @@ import { EquaAICore } from "./core.mjs";
           ? "Ricerca web tentata · nessuna pagina completa letta"
           : webInfo.skipped === "privacy_guard"
             ? "Navigazione web esclusa dai controlli privacy"
-            : "Navigazione web non necessaria per questo messaggio");
+            : webInfo.skipped === "sensitive_input"
+              ? "Ricerca web sospesa per non inviare dati personali a motori esterni"
+              : "Navigazione web non necessaria per questo messaggio");
       addMessage("assistant", answer, metaParts.join(" · "), webResults, text);
       window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: answer } }));
       setStatus(webInfo.page_read
@@ -381,7 +383,9 @@ import { EquaAICore } from "./core.mjs";
           ? "Risposta pronta · ricerca eseguita, ma nessuna pagina completa è stata letta."
           : webInfo.skipped === "privacy_guard"
             ? "Risposta pronta · ricerca web esclusa dai controlli privacy."
-            : "Risposta pronta.");
+            : webInfo.skipped === "sensitive_input"
+              ? "Risposta pronta · ricerca web sospesa per proteggere i dati personali."
+              : "Risposta pronta.");
     } catch (error) {
       conversation.pop();
       userMessage.remove();

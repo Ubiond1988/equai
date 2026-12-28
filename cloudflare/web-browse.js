@@ -30,10 +30,17 @@ export function validatePublicWebUrl(raw) {
   return url;
 }
 
-export function extractFirstUrl(text) {
+export function extractUrlCandidate(text) {
   const match = String(text || "").match(/https?:\/\/[^\s<>"'\])}]+/i);
   if (!match) return "";
   const candidate = match[0].replace(/[.,!?;:]+$/g, "");
+  try { return new URL(candidate).href; }
+  catch (_) { return ""; }
+}
+
+export function extractFirstUrl(text) {
+  const candidate = extractUrlCandidate(text);
+  if (!candidate) return "";
   try { return validatePublicWebUrl(candidate).href; }
   catch (_) { return ""; }
 }

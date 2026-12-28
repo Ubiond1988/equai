@@ -362,6 +362,7 @@ test("news search diagnostics distinguish provider errors from empty result sets
 
 test("unreadable Google News article pages retain publisher/date metadata without invented summaries", async () => {
   const previousFetch = globalThis.fetch;
+  let observedModelContext = "";
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
     if (url.hostname === "html.duckduckgo.com") {
@@ -395,15 +396,23 @@ test("unreadable Google News article pages retain publisher/date metadata withou
     }];
     const response = await worker.fetch(chatRequest({ messages: newsMessages }, "198.51.100.123"), {
       AI: {
-        run: async () => ({
-          response: "Ho trovato i metadati della notizia, ma non ho potuto leggere l'articolo completo."
-        })
+        run: async (_model, payload) => {
+          observedModelContext = payload.messages
+            .filter((item) => item.role === "user")
+            .map((item) => item.content)
+            .join("\\n");
+          return { response: "Ho trovato i metadati della notizia, ma non ho potuto leggere l'articolo completo." };
+        }
       }
     });
     assert.equal(response.status, 200);
     const result = await response.json();
     assert.equal(result.equai_web.page_read, false);
-    assert.equal(result.equai_web.sources.length, 1);
+    assert.equal(result.equai_web.sources.length, 1, JSON.stringify(result.equai_web));
+    assert.match(observedModelContext, /TESTATA: Energia Oggi/);
+    assert.match(observedModelContext, /DATA DI PUBBLICAZIONE DICHIARATA DAL FEED: Mon, 28 Dec 2026 15:00:00 GMT/);
+    assert.match(observedModelContext, /PAGINA COMPLETA NON LETTA/);
+    assert.match(observedModelContext, /Non riassumere il contenuto dell'articolo/);
     assert.equal(result.equai_web.sources[0].page_read, false);
     assert.equal(result.equai_web.sources[0].source_name, "Energia Oggi");
     assert.equal(result.equai_web.sources[0].published_at, "Mon, 28 Dec 2026 15:00:00 GMT");

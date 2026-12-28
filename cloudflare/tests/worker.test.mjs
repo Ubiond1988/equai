@@ -311,7 +311,7 @@ test("chat does not send personal data to public search providers", async () => 
     throw new Error("Personal data must not be sent to a search provider");
   };
   try {
-    const privateQuery = [{ role: "user", content: "Mi sai dire qualcosa su questa scheda? Email: test.person@example.com" }];
+    const privateQuery = [{ role: "user", content: "Cerca sul web informazioni su questa scheda. Email: test.person@example.com" }];
     const response = await worker.fetch(chatRequest({ messages: privateQuery }, "198.51.100.114"), {
       AI: { run: async () => ({ response: "Posso aiutarti, ma non ho effettuato una ricerca web per proteggere i dati personali." }) }
     });

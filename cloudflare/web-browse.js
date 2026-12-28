@@ -1,6 +1,6 @@
 // Safe, bounded public-web page reader for Cloudflare Workers.
 // Only public HTTP(S) hostnames are accepted; redirects are revalidated.
-const MAX_PAGE_BYTES = 1_000_000;
+const MAX_PAGE_BYTES = 4 * 1024 * 1024;
 const MAX_PAGE_TEXT_CHARS = 12_000;
 const MAX_REDIRECTS = 3;
 
@@ -62,11 +62,15 @@ export function extractPageText(html) {
   const titleMatch = source.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
   const title = decodeEntities((titleMatch?.[1] || "").replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ").trim().slice(0, 300);
-  const text = decodeEntities(source
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<(script|style|noscript|svg|canvas|iframe|form|nav|footer|header)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<(script|style|noscript|svg|canvas|iframe|form)\b[^>]*\/?\s*>/gi, " ")
-    .replace(/<br\s*\/?>|<\/(p|div|article|section|li|h[1-6]|tr)>/gi, "\n")
+  // Prefer the semantic main/article region when present; this avoids spending
+  // the text budget on navigation, sidebars and other page chrome.
+  const primaryMatch = source.match(/<(main|article)\\b[^>]*>([\\s\\S]*?)<\\/\\1>/i);
+  const contentSource = primaryMatch ? primaryMatch[2] : source;
+  const text = decodeEntities(contentSource
+    .replace(/<!--[\\s\\S]*?-->/g, " ")
+    .replace(/<(script|style|noscript|svg|canvas|iframe|form|nav|footer|header|aside|menu|template|dialog)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ")
+    .replace(/<(script|style|noscript|svg|canvas|iframe|form)\\b[^>]*\\/?\\s*>/gi, " ")
+    .replace(/<br\\s*\\/?>|<\\/(p|div|article|section|li|h[1-6]|tr)>/gi, "\\n")
     .replace(/<[^>]*>/g, " "))
     .replace(/[\t\r ]+/g, " ")
     .replace(/\n\s*\n+/g, "\n")
@@ -78,7 +82,7 @@ export function extractPageText(html) {
 async function readBounded(response) {
   const length = Number(response.headers.get("content-length") || 0);
   if (length > MAX_PAGE_BYTES) {
-    throw Object.assign(new Error("La pagina supera il limite di 1 MB."), { status: 413, code: "page_too_large" });
+    throw Object.assign(new Error("La pagina supera il limite massimo di 4 MiB."), { status: 413, code: "page_too_large" });
   }
   if (!response.body) return "";
   const reader = response.body.getReader();
@@ -91,7 +95,7 @@ async function readBounded(response) {
       total += value.byteLength;
       if (total > MAX_PAGE_BYTES) {
         await reader.cancel();
-        throw Object.assign(new Error("La pagina supera il limite di 1 MB."), { status: 413, code: "page_too_large" });
+        throw Object.assign(new Error("La pagina supera il limite massimo di 4 MiB."), { status: 413, code: "page_too_large" });
       }
       chunks.push(value);
     }

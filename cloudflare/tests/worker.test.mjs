@@ -179,9 +179,9 @@ test("chat identity questions use trusted runtime context and do not trigger web
       AI: {
         run: async (_model, payload) => {
           const system = payload.messages.find((item) => item.role === "system")?.content || "";
-          assert.match(system, /Progetto e identità dell'assistente: EquaAI/);
-          assert.match(system, /Provider AI attivo per questa richiesta: cloudflare-workers-ai/);
-          assert.match(system, /modello selezionato @cf\\/openai\\/gpt-oss-20b/);
+          assert.ok(system.includes("assistente/progetto EquaAI"));
+          assert.ok(system.includes("provider attivo cloudflare-workers-ai"));
+          assert.ok(system.includes("modello selezionato @cf/openai/gpt-oss-20b"));
           assert.deepEqual(payload.messages.filter((item) => item.role === "user"), identityMessages);
           return { response: "Sono EquaAI e sto utilizzando @cf/openai/gpt-oss-20b tramite Cloudflare Workers AI." };
         }

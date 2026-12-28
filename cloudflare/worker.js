@@ -488,6 +488,7 @@ function buildWebResearchContext(pageUrl, browsedPage, webResearch) {
       (item.error ? " (" + item.error + ")" : " - risultati pertinenti: " + (item.relevant_count || 0))
     ).join("; ");
     return "RICERCA WEB NON VERIFICATA. EquaAI ha cercato: " + webResearch.query +
+      ". Esito della ricerca: " + (webResearch.error || "nessuna fonte recuperata") +
       ". Nessuna fonte pertinente è stata recuperata. Stato provider: " + (diagnostics || "non disponibile") +
       ". Non dichiarare che Internet è indisponibile se il problema è un parser o l'assenza di risultati. Non presentare informazioni attuali come verificate.";
   }

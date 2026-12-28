@@ -333,7 +333,8 @@ import { EquaAICore } from "./core.mjs";
       setStatus("Invio la domanda al Gateway. La ricerca web e la lettura delle pagine accessibili sono gestite dal servizio…");
       const task = assistantCore.classify(text);
       const webInstructions = assistantCore.buildSystemPrompt({ task, webResults: [] });
-      const chatHistory = conversation.slice(-29);
+      // Keep the full transcript on-device, but send only the latest five turns to reduce prompt tokens.
+      const chatHistory = conversation.slice(-10);
       if (chatHistory[0]?.role === "assistant") chatHistory.shift();
       const requestMessages = [{ role: "system", content: webInstructions }, ...chatHistory];
       let webResults = [];

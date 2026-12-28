@@ -59,5 +59,46 @@ class MobileContractTests(unittest.TestCase):
             self.assertIn(name, self.html)
 
 
+    def test_mobile_layout_tracks_viewport_and_keyboard(self):
+        source = (MOBILE / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("--app-viewport-height", source)
+        self.assertIn("body.keyboard-open .avatar-panel", source)
+        self.assertIn("body.keyboard-open .conversation", source)
+        self.assertIn("window.visualViewport", self.html)
+        self.assertIn("updateMobileViewport", self.html)
+
+    def test_drawers_are_accessible_and_trap_focus(self):
+        for drawer_id in ("settingsDrawer", "doctorDrawer", "projectManagerDrawer"):
+            self.assertRegex(self.html, rf'<aside[^>]*id="{drawer_id}"[^>]*role="dialog"')
+            self.assertIn(f'id="{drawer_id}" role="dialog" aria-modal="true"', self.html)
+        self.assertIn("aria-expanded", self.html)
+        self.assertIn("event.key === 'Escape'", self.html)
+        self.assertIn("event.key !== 'Tab'", self.html)
+        self.assertIn("which.inert = false", self.html)
+        self.assertIn("drawer.inert = true", self.html)
+
+    def test_service_worker_only_caches_declared_static_assets(self):
+        source = (MOBILE / "sw.js").read_text(encoding="utf-8")
+        self.assertIn("STATIC_ASSET_PATHS", source)
+        self.assertIn('request.headers.has("Authorization")', source)
+        self.assertIn("!STATIC_ASSET_PATHS.has(url.pathname)", source)
+
+    def test_primary_controls_have_event_wiring(self):
+        sources = self.html + "\\n" + "\\n".join(
+            (MOBILE / filename).read_text(encoding="utf-8")
+            for filename in ("app.js", "avatar.js", "doctor.js", "project-manager.js")
+        )
+        for control_id in (
+            "sendChat", "newConversation", "enableCloud", "dictate", "readReply",
+            "stopSpeech", "avatarMode", "openSettings", "openDoctorFromSettings",
+            "openProjectManager", "saveSettings", "runDoctor", "doctorAi",
+            "doctorResetText", "doctorReload", "convert", "shortVibe",
+            "rhythmVibe", "stopVibe", "pmRefresh", "pmAnalyze", "pmCreatePr"
+        ):
+            with self.subTest(control=control_id):
+                self.assertIn(f'"{control_id}"', sources)
+                self.assertIn("addEventListener", sources)
+
+
 if __name__ == "__main__":
     unittest.main()

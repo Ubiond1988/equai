@@ -207,15 +207,30 @@ function xmlTag(item, name) {
 }
 
 function buildSearchQuery(rawQuery) {
-  const firstSentence = String(rawQuery || "").trim().split(/[.!?]\s|[\r\n]/, 1)[0] || "";
-  let query = firstSentence
+  // Build the query from the whole user turn, not only its first sentence.
+  // A greeting or identity question must not turn a later explicit web request
+  // into a search for the first word (for example, "Ciao").
+  const clauses = String(rawQuery || "")
+    .replace(/[\r\n]+/g, " ")
+    .split(/(?<=[.!?;])\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  const candidates = clauses.map((part) => part
+    .replace(/^(?:ciao|salve|buongiorno|buonasera|buon\s+pom[ae]riggio)\b[\s,!:.-]*/i, "")
+    .replace(/^(?:per favore\s+)?(?:puoi\s+)?(?:effettuare|fare)\s+(?:una\s+)?ricerca\s+(?:su\s+internet|sul\s+web|online)\s*/i, "")
     .replace(/^(?:per favore\s+)?(?:cerca|ricerca|trova|verifica)\s+(?:sul\s+web|su\s+internet|online)\s+/i, "")
+    .replace(/\b(?:e\s+)?(?:citare|cita|riportare|riporta)\s+(?:le\s+)?fonti\b/gi, "")
     .replace(/^(?:le\s+)?(?:ultime\s+)?(?:notizie|news|novit[àa]|informazioni|articoli)\s+/i, "")
     .replace(/^(?:sull['’]|sui|sugli|sulla|sulle|sullo|su)\s*/i, "")
     .replace(/\b(?:pubblicat[oaie]|uscit[oaie])\s+(?:oggi|ieri|recentemente)\b/gi, "")
     .replace(/\s+/g, " ")
-    .replace(/[.!?]+$/g, "")
-    .trim();
+    .replace(/^[\s,;:!?-]+|[\s,;:!?-]+$/g, "")
+    .trim())
+    .filter((part) => part.length >= 5)
+    .filter((part) => !/^(?:chi\s+sei|presentati|come\s+ti\s+chiami|cosa\s+puoi\s+fare)$/i.test(part));
+
+  const query = candidates.join(" ").slice(0, MAX_SEARCH_QUERY_CHARS).trim();
   return query || String(rawQuery || "").trim().slice(0, MAX_SEARCH_QUERY_CHARS);
 }
 

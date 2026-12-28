@@ -295,13 +295,18 @@ import { EquaAICore } from "./core.mjs";
     // Explicit app commands run locally and do not require cloud consent or an AI request.
     const localAction = assistantCore.executeLocalCommand(text);
     if (localAction) {
+      const isZeroNeuronReply = localAction.handled && localAction.action.startsWith("local");
       addMessage("user", text);
       addMessage("assistant", localAction.message, localAction.handled
-        ? "Comando locale · 0 Neurons IA · " + localAction.action
+        ? (isZeroNeuronReply
+            ? "Comando locale · 0 Neurons IA · " + localAction.action
+            : "Comando locale · " + localAction.action)
         : "Funzione non disponibile");
       chatInput.value = "";
       setStatus(localAction.handled
-        ? "Operazione completata sul dispositivo. Nessuna richiesta al Gateway; 0 Neurons IA."
+        ? (isZeroNeuronReply
+            ? "Risposta completata sul dispositivo. Nessuna richiesta al Gateway; 0 Neurons IA."
+            : "Comando eseguito sul dispositivo.")
         : localAction.message);
       if (localAction.handled) window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: localAction.message } }));
       return;

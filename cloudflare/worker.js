@@ -262,7 +262,7 @@ function classifyWebResearchIntent(text) {
 
   // Identity, product configuration and ordinary conversation are already
   // answerable from trusted runtime context; never turn these into web searches.
-  const localKnowledgeRequest = /\b(?:presentati|chi\s+sei|come\s+ti\s+chiami|raccontami\s+di\s+te|cosa\s+puoi\s+fare|cosa\s+sai\s+fare|come\s+funzioni|quale\s+modello(?:\s+ai)?(?:\s+(?:stai\s+usando|usi|utilizzi))?|che\s+modello(?:\s+ai)?(?:\s+(?:stai\s+usando|usi|utilizzi))?|modello(?:\s+ai)?\s+(?:attivo|in\s+uso)|modello\s+che\s+(?:stai\s+usando|usi|utilizzi)|quale\s+provider|provider(?:\s+ai)?\s+(?:attivo|in\s+uso)|configurazione\s+di\s+equai|stato\s+di\s+equai)\b/i;
+  const localKnowledgeRequest = /\b(?:presentati|chi\s+sei|come\s+ti\s+chiami|raccontami\s+di\s+te|cosa\s+puoi\s+fare|cosa\s+sai\s+fare|come\s+funzioni|quale\s+modello(?:\s+ai)?(?:\s+(?:stai\s+usando|stai\s+utilizzando|usi|utilizzi|utilizzando))?|che\s+modello(?:\s+ai)?(?:\s+(?:stai\s+usando|stai\s+utilizzando|usi|utilizzi|utilizzando))?|modello(?:\s+ai)?\s+(?:attivo|in\s+uso)|modello\s+che\s+(?:stai\s+usando|stai\s+utilizzando|usi|utilizzi|utilizzando)|quale\s+provider|provider(?:\s+ai)?\s+(?:attivo|in\s+uso)|configurazione\s+di\s+equai|stato\s+di\s+equai)\b/i;
   if (localKnowledgeRequest.test(query)) {
     return { shouldResearch: false, reason: "local_knowledge" };
   }

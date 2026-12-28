@@ -192,6 +192,29 @@ test("chat automatically searches and reads public result pages", async () => {
   }
 });
 
+test("chat does not send personal data to public search providers", async () => {
+  const previousFetch = globalThis.fetch;
+  let outboundCalls = 0;
+  globalThis.fetch = async () => {
+    outboundCalls += 1;
+    throw new Error("Personal data must not be sent to a search provider");
+  };
+  try {
+    const privateQuery = [{ role: "user", content: "Mi sai dire qualcosa su questa scheda? Email: test.person@example.com" }];
+    const response = await worker.fetch(chatRequest({ messages: privateQuery }, "198.51.100.114"), {
+      AI: { run: async () => ({ response: "Posso aiutarti, ma non ho effettuato una ricerca web per proteggere i dati personali." }) }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(outboundCalls, 0);
+    assert.equal(result.equai_web.browsing_attempted, false);
+    assert.equal(result.equai_web.page_read, false);
+    assert.equal(result.equai_web.skipped, "sensitive_input");
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("chat reports blocked private URLs without making an outbound request", async () => {
   const previousFetch = globalThis.fetch;
   let outboundCalls = 0;

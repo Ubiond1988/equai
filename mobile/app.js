@@ -367,6 +367,18 @@ import { EquaAICore } from "./core.mjs";
       const route = data.equai_routing || {};
       const metaParts = [];
       if (route.provider) metaParts.push("IA: " + route.provider + " · " + (route.model || "modello"));
+      const actualNeurons = Number(data.usage?.neurons);
+      if (Number.isFinite(actualNeurons) && actualNeurons >= 0) {
+        metaParts.push("Consumo AI: " + actualNeurons.toFixed(2) + " Neurons");
+      }
+      const tokenUsage = data.usage || {};
+      if (Number.isFinite(Number(tokenUsage.prompt_tokens)) && Number.isFinite(Number(tokenUsage.completion_tokens))) {
+        metaParts.push("Token input/output: " + Number(tokenUsage.prompt_tokens) + "/" + Number(tokenUsage.completion_tokens));
+      }
+      const efficiency = data.equai_efficiency || {};
+      if (efficiency.profile && Number.isFinite(Number(efficiency.max_output_tokens))) {
+        metaParts.push("Budget " + efficiency.profile + ": " + efficiency.max_output_tokens + " token");
+      }
       metaParts.push(webInfo.page_read
         ? "Pagine web lette: " + webResults.filter((source) => source.page_read).length + " · " + (webProvider || "fonti verificate")
         : webInfo.browsing_attempted

@@ -1,14 +1,14 @@
 function calculateLocalArithmetic(rawText) {
   let expression = String(rawText || "").trim().toLocaleLowerCase("it-IT");
   expression = expression
-    .replace(/^(?:quanto fa|calcola|risolvi|risultato di)\\s+/i, "")
+    .replace(/^(?:quanto fa|calcola|risolvi|risultato di)\s+/i, "")
     .replace(/[?!]+$/g, "")
     .replace(/,/g, ".");
   if (!expression || expression.length > 100) return null;
 
-  const compact = expression.replace(/\\s+/g, "");
-  if (!/^[0-9.+*/()\\-]+$/.test(compact)) return null;
-  const tokens = compact.match(/\\d+(?:\\.\\d+)?|[()+\\-*/]/g) || [];
+  const compact = expression.replace(/\s+/g, "");
+  if (!/^[0-9.+*\\/() -]+$/.test(compact)) return null;
+  const tokens = compact.match(/\d+(?:\.\d+)?|[-+*\\/()]/g) || [];
   if (tokens.join("") !== compact || tokens.length > 40 ||
       !tokens.some((token) => ["+", "-", "*", "/"].includes(token))) return null;
 
@@ -26,7 +26,7 @@ function calculateLocalArithmetic(rawText) {
       if (tokens[index++] !== ")") return fail();
       return value;
     }
-    if (!token || !/^\\d+(?:\\.\\d+)?$/.test(token)) return fail();
+    if (!token || !/^\d+(?:\.\d+)?$/.test(token)) return fail();
     const value = Number(token);
     if (!Number.isFinite(value)) return fail();
     return value;

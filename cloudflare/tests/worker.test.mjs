@@ -872,11 +872,68 @@ test("chat extracts the research topic from the full turn instead of searching t
     const result = await response.json();
     assert.equal(result.equai_web.browsing_attempted, true);
     assert.equal(result.equai_web.page_read, true);
-    assert.match(result.equai_web.query, /modello/i);
+    assert.match(result.equai_web.query, /gpt-oss-20b/i);
     assert.doesNotMatch(result.equai_web.query, /ciao/i);
     assert.ok(requestedQueries.length >= 1);
     assert.ok(requestedQueries.every((query) => !/ciao/i.test(query)));
     assert.match(result.choices[0].message.content, /@cf\/openai\/gpt-oss-20b/);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+
+test("chat researches the active model using trusted runtime metadata, not the identity question", async () => {
+  const previousFetch = globalThis.fetch;
+  const requestedQueries = [];
+  const expectedQuery = "@cf/openai/gpt-oss-20b cloudflare-workers-ai official documentation capabilities";
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "html.duckduckgo.com") {
+      requestedQueries.push(url.searchParams.get("q"));
+      return new Response(
+        '<div class="result"><a class="result__a" href="https://developers.cloudflare.com/workers-ai/models/gpt-oss-20b/">GPT-OSS-20B - Cloudflare Workers AI official model documentation</a><a class="result__snippet">Documentation of model capabilities and supported runtime usage.</a></div>',
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    if (url.hostname === "www.bing.com") {
+      requestedQueries.push(url.searchParams.get("q"));
+      return new Response(
+        '<rss><channel><item><title>GPT-OSS-20B - Cloudflare Workers AI official model documentation</title><link>https://developers.cloudflare.com/workers-ai/models/gpt-oss-20b/</link><description>Documentation of model capabilities and supported runtime usage.</description></item></channel></rss>',
+        { status: 200, headers: { "content-type": "application/rss+xml" } }
+      );
+    }
+    if (url.hostname === "developers.cloudflare.com") {
+      return new Response(
+        "<html><title>GPT-OSS-20B - Cloudflare Workers AI</title><body><article><h1>GPT-OSS-20B</h1><p>Cloudflare Workers AI hosts this model. This page documents the model capabilities and runtime usage.</p></article></body></html>",
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    throw new Error("Unexpected outbound URL: " + url.href);
+  };
+
+  try {
+    const prompt = "Ciao EquaAI. Chi sei? Quale modello IA stai utilizzando? Puoi effettuare una ricerca su Internet e citare le fonti?";
+    const response = await worker.fetch(chatRequest({
+      messages: [{ role: "user", content: prompt }]
+    }, "198.51.100.124"), {
+      AI: {
+        run: async (_model, payload) => {
+          assert.match(payload.messages.find((item) => item.role === "system")?.content || "", /modello selezionato @cf\/openai\/gpt-oss-20b/);
+          assert.ok(payload.messages.some((item) => item.content.includes("FONTI WEB RECUPERATE DA EQUAAI")));
+          return { response: "Ho consultato la documentazione del modello attivo [1]." };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.equai_web.query, expectedQuery);
+    assert.equal(result.equai_web.browsing_attempted, true);
+    assert.equal(result.equai_web.page_read, true);
+    assert.equal(result.equai_web.sources.length, 1);
+    assert.equal(result.equai_web.sources[0].page_read, true);
+    assert.ok(requestedQueries.length >= 1);
+    assert.ok(requestedQueries.every((query) => query === expectedQuery));
   } finally {
     globalThis.fetch = previousFetch;
   }

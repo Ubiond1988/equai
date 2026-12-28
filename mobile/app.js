@@ -397,7 +397,7 @@ import { EquaAICore } from "./core.mjs";
             : webInfo.skipped === "sensitive_input"
               ? "Ricerca web sospesa per non inviare dati personali a motori esterni"
               : "Navigazione web non necessaria per questo messaggio");
-      addMessage("assistant", answer, metaParts.join(" · "), webResults, text);
+      addMessage("assistant", answer, metaParts.join(" · "), webResults, webInfo.query || "");
       window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: answer } }));
       setStatus(webInfo.page_read
         ? "Risposta pronta · EquaAI ha letto " + webResults.filter((source) => source.page_read).length + " pagine web. Apri le fonti qui sotto."

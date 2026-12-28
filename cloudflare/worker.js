@@ -206,7 +206,7 @@ function xmlTag(item, name) {
   return match ? decodeHtml(match[1].replace(/^<!\[CDATA\[|\]\]>$/g, "").trim()) : "";
 }
 
-function buildSearchQuery(rawQuery) {
+function buildSearchQuery(rawQuery, selection = null) {
   // Build the query from the whole user turn, not only its first sentence.
   // A greeting or identity question must not turn a later explicit web request
   // into a search for the first word (for example, "Ciao").
@@ -233,10 +233,22 @@ function buildSearchQuery(rawQuery) {
     .filter((part) => part.length >= 5)
     // These clauses describe what to do with the results, not what to search for.
     .filter((part) => !/^(?:leggi|apri|visita|consulta|esamina|riassumi|sintetizza|indica|specifica|elenca|descrivi|confronta|ordina|presenta|riporta|segnala|distingui|non\s+inventare)\b/i.test(part))
-    .filter((part) => !/^(?:chi\s+sei|presentati|come\s+ti\s+chiami|cosa\s+puoi\s+fare)$/i.test(part));
+    .filter((part) => !/^(?:chi\s+sei|presentati|come\s+ti\s+chiami|cosa\s+puoi\s+fare)$/i.test(part))
+    // A model-identity question is local runtime metadata, not a useful search phrase.
+    .filter((part) => !/^(?:(?:quale|che)\s+modello(?:\s+(?:ia|ai))?\s+(?:stai\s+(?:usando|utilizzando)|usi|utilizzi)|what\s+model\s+are\s+you\s+using)$/i.test(part));
 
   const query = candidates.join(" ").slice(0, MAX_SEARCH_QUERY_CHARS).trim();
-  return query || String(rawQuery || "").trim().slice(0, MAX_SEARCH_QUERY_CHARS);
+  if (query) return query;
+
+  // When the user explicitly asks to research the active model but gives no
+  // separate topic, derive the search phrase from trusted Worker runtime data.
+  if (/\b(?:(?:quale|che)\s+modello(?:\s+(?:ia|ai))?\s+(?:stai\s+(?:usando|utilizzando)|usi|utilizzi)|what\s+model\s+are\s+you\s+using)\b/i.test(normalizeWebIntentText(rawQuery))) {
+    const model = selection?.model || DEFAULT_CHAT_MODEL;
+    const provider = selection?.provider || "cloudflare-workers-ai";
+    return (model + " " + provider + " official documentation capabilities").slice(0, MAX_SEARCH_QUERY_CHARS);
+  }
+
+  return String(rawQuery || "").trim().slice(0, MAX_SEARCH_QUERY_CHARS);
 }
 
 function isNewsResearchRequest(rawQuery) {
@@ -386,9 +398,9 @@ async function searchWithGoogleNewsRss(query, limit, currentNews = false) {
   }).filter(Boolean);
 }
 
-async function collectWebResearch(rawQuery, env) {
+async function collectWebResearch(rawQuery, env, selection = null) {
   const requestText = String(rawQuery || "").trim().slice(0, MAX_SEARCH_QUERY_CHARS);
-  const query = buildSearchQuery(requestText);
+  const query = buildSearchQuery(requestText, selection);
   const attempts = [
     ["DuckDuckGo", () => searchWithDuckDuckGo(query, MAX_RESEARCH_RESULTS)],
     ["Bing", () => searchWithBingRss(query, MAX_RESEARCH_RESULTS)]
@@ -867,7 +879,7 @@ export default {
         webResearch = { attempted: false, skipped: "sensitive_input" };
       } else {
         try {
-          webResearch = await collectWebResearch(latestUserText, env);
+          webResearch = await collectWebResearch(latestUserText, env, selection);
         } catch (error) {
           webResearch = {
             attempted: true,

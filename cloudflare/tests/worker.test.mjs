@@ -313,7 +313,7 @@ test("news searches simplify the request and use Google News RSS as a no-key fal
     assert.equal(result.equai_web.sources[0].source_name, "Example Science");
     assert.equal(result.equai_web.sources[0].published_at, "Mon, 28 Dec 2026 16:00:00 GMT");
     assert.equal(result.equai_web.sources[0].page_read, true);
-    assert.equal(result.equai_web.provider_diagnostics.length, 3);
+    assert.equal(result.equai_web.provider_diagnostics.length, 3, JSON.stringify(result.equai_web));
     assert.equal(result.equai_web.provider_diagnostics[2].provider, "Google News");
     assert.equal(result.equai_web.provider_diagnostics[2].relevant_count, 1);
   } finally {

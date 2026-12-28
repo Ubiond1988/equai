@@ -14,8 +14,9 @@ test("rejects localhost, IP literals, credentials and non-web protocols", () => 
   ]) assert.throws(() => validatePublicWebUrl(value));
 });
 
-test("extracts a URL from a user request but ignores unsafe targets", () => {
+test("extracts a URL from a user request, trims punctuation and ignores unsafe targets", () => {
   assert.equal(extractFirstUrl("Leggi https://www.wikipedia.org e riassumi"), "https://www.wikipedia.org/");
+  assert.equal(extractFirstUrl("Leggi https://www.wikipedia.org."), "https://www.wikipedia.org/");
   assert.equal(extractFirstUrl("Apri http://127.0.0.1"), "");
 });
 

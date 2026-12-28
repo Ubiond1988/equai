@@ -129,7 +129,7 @@ test("chat uses Workers AI without a third-party API key", async () => {
       assert.equal(payload.messages[0]?.role, "system");
       assert.match(payload.messages[0]?.content || "", /POLITICA DI SICUREZZA EQUAAI/);
       assert.deepEqual(payload.messages.slice(1), messages);
-      assert.equal(payload.max_tokens, 256);
+      assert.equal(payload.max_tokens, 320);
       return { response: "Ciao da Workers AI!" };
     }
   };

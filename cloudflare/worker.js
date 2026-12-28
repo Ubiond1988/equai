@@ -650,7 +650,7 @@ export default {
         };
       }
     }
-    const wantsStream = payload.stream === true;    const wantsStream = payload.stream === true;
+    const wantsStream = payload.stream === true;
     if (wantsStream && privacyDecision.action !== "allow") {
       return json({
         error: {
@@ -746,7 +746,6 @@ export default {
             ...(webResearch.error ? { error: webResearch.error } : {})
           } : {}),
           ...(privacyDecision.action !== "allow" ? { skipped: "privacy_guard" } : {})
-        }
         }
       }, 200, origin);
     } catch (error) {

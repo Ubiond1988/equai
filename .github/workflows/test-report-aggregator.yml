@@ -25,12 +25,14 @@ jobs:
               per_page: 100
             });
 
-            const humanComments = comments.filter(comment =>
-              comment.user &&
-              comment.user.type !== 'Bot' &&
-              comment.user.login !== 'github-actions[bot]' &&
-              !(comment.body || '').includes(marker)
-            );
+            const humanComments = comments.filter(comment => {
+              const body = (comment.body || '').trim();
+              return comment.user &&
+                comment.user.type !== 'Bot' &&
+                comment.user.login !== 'github-actions[bot]' &&
+                !body.includes(marker) &&
+                body.toUpperCase().startsWith('REPORT EQUAAI');
+            });
 
             const statuses = ['SUPERATO', 'FALLITO', 'BLOCCATO', 'NON ESEGUITO'];
             const totals = Object.fromEntries(statuses.map(status => [status, 0]));
@@ -70,9 +72,9 @@ jobs:
               marker,
               '## Riepilogo automatico dei test dei collaboratori',
               '',
-              '> Aggiornato automaticamente quando un collaboratore pubblica o modifica un commento su questa Issue. I risultati sono autodichiarati: non equivalgono a verifiche automatiche indipendenti.',
+              '> Aggiornato automaticamente quando un collaboratore pubblica o modifica un commento che inizia con REPORT EQUAAI su questa Issue. I risultati sono autodichiarati: non equivalgono a verifiche automatiche indipendenti.',
               '',
-              `- Commenti ricevuti: **${reports.length}**`,
+              `- Report ricevuti: **${reports.length}**`,
               `- Report con esiti leggibili: **${validReports}**`,
               `- Report da completare: **${pendingReports}**`,
               `- Test dichiarati: **${totalTests}**`,

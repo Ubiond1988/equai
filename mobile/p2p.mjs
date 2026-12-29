@@ -9,7 +9,7 @@ const decoder = new TextDecoder();
 function bytesToBase64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").split("+").join("-").split("/").join("_");
 }
 
 function base64UrlToBytes(value) {
@@ -201,7 +201,7 @@ export function initEquaAIP2P(doc = globalThis.document) {
   const ids = [
     "p2pConsent", "p2pCreateOffer", "p2pAcceptOffer", "p2pApplyAnswer",
     "p2pCopyCode", "p2pLocalCode", "p2pRemoteCode", "p2pLocalFingerprint",
-    "p2pRemoteFingerprint", "p2pTrustConfirm", "p2pStatus", "p2pChat",
+    "p2pRemoteFingerprint", "p2pTrustConfirm", "p2pStatus", "p2pChatPanel", "p2pChat",
     "p2pChatInput", "p2pSend", "p2pDisconnect"
   ];
   if (ids.some((id) => !$(id))) return;
@@ -236,6 +236,7 @@ export function initEquaAIP2P(doc = globalThis.document) {
     $("p2pCreateOffer").disabled = !enabled || !!peer;
     $("p2pAcceptOffer").disabled = !enabled || !!peer;
     $("p2pApplyAnswer").disabled = !enabled || !peer || role !== "caller" || !!remoteIdentity;
+    $("p2pChatPanel").hidden = !channel || channel.readyState !== "open";
     $("p2pTrustConfirm").disabled = !enabled || !remoteIdentity || channel?.readyState !== "open";
     $("p2pSend").disabled = !enabled || !trusted || channel?.readyState !== "open";
     $("p2pDisconnect").disabled = !peer;

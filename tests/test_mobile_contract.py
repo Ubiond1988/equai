@@ -102,5 +102,21 @@ class MobileContractTests(unittest.TestCase):
                 self.assertIn("addEventListener", sources)
 
 
+    def test_mobile_tools_are_available_inside_settings_drawer(self):
+        settings_start = self.html.index('id="settingsDrawer"')
+        settings_end = self.html.index("</aside>", settings_start)
+        tools_start = self.html.index('<details class="more-tools">')
+        self.assertGreater(tools_start, settings_start)
+        self.assertLess(tools_start, settings_end)
+        self.assertNotIn('<details class="more-tools">', self.html[settings_end:])
+
+    def test_mobile_layout_uses_compact_single_viewport_shell(self):
+        source = (MOBILE / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("--topbar-height:calc(64px + env(safe-area-inset-top,0px))", source)
+        self.assertIn("body{height:var(--app-viewport-height,100dvh)", source)
+        self.assertIn("body{height:100%;min-height:0;overflow:hidden}", source)
+        self.assertIn(".round-tool{width:44px;height:44px;min-width:44px;min-height:44px}", source)
+
+
 if __name__ == "__main__":
     unittest.main()

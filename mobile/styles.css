@@ -318,3 +318,15 @@ footer{padding:18px;text-align:center;color:#789783;font-size:.78rem}
   .assistant-caption{display:none}
   .conversation{flex-basis:64%}
 }
+
+
+/* EquaAI P2P alpha — pairing and direct-message controls. */
+.p2p-fingerprints{display:grid;gap:8px;margin:16px 0;padding:12px;border:1px solid #315b3d;border-radius:12px;background:#07160d}
+.p2p-fingerprints p{margin:0;display:grid;gap:5px}
+.p2p-fingerprints strong{color:var(--green-soft);font-size:.82rem}
+.p2p-fingerprints span{font:600 .72rem/1.6 ui-monospace,monospace;overflow-wrap:anywhere;color:var(--text);user-select:all}
+.p2p-chat-log{max-height:220px;min-height:80px;overflow:auto;padding:8px;border:1px solid #315b3d;border-radius:12px;background:#050d08}
+.p2p-chat-line{margin:6px 0;padding:8px 10px;border-radius:10px;background:#102319;overflow-wrap:anywhere}
+.p2p-chat-line strong{color:var(--green-soft)}
+#p2pLocalCode,#p2pRemoteCode{font: .72rem/1.4 ui-monospace,monospace;overflow-wrap:anywhere}
+#p2pTrustConfirm:disabled{opacity:.55}

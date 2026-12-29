@@ -56,3 +56,15 @@ The first experimental P2P slice is available in the PWA settings drawer via the
 - This alpha does not configure STUN/TURN relays. It is intended for same-device testing or peers reachable directly on the same/private network; internet traversal across restrictive NATs is not guaranteed.
 - Signaling codes are short-lived (10 minutes) and contain session network metadata. Share them only with the intended peer.
 - File transfer and distributed AI compute are not implemented in this alpha. Their consent controls and workers will be added in later separately reviewed phases.
+
+### Quick manual test (two tabs or two devices)
+
+1. Open the EquaAI P2P preview in two browser tabs, or on two devices connected to the same Wi-Fi.
+2. In both tabs open **P2P** and enable the temporary P2P consent.
+3. On device A select **Crea invito** and copy the generated code.
+4. On device B paste it into the received-code field and select **Accetta invito**. Copy the answer code.
+5. On device A paste the answer and select **Completa connessione con la risposta**.
+6. Compare the peer fingerprint shown on each side with the other device's local fingerprint using a separate trusted channel. Only after comparing, tick the identity-confirmation box on both devices.
+7. Send a short test message in the direct P2P chat. Use **Disconnetti** to end the session and clear its temporary keys/history.
+
+For a first test from one phone, use two Chrome tabs on that phone and compare the two tabs' displayed fingerprints. A second device on the same Wi-Fi is a better connectivity test. Do not use real or sensitive content in this alpha.

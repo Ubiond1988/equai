@@ -1,0 +1,82 @@
+name: Deploy isolated EquaAI P2P alpha preview
+
+on:
+  push:
+    branches:
+      - feat/p2p-messaging-alpha
+    paths:
+      - "mobile/**"
+      - ".github/workflows/deploy-p2p-preview.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy-p2p-preview:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}preview/p2p/mobile/
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout published main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source-main
+      - name: Checkout existing UI preview
+        uses: actions/checkout@v4
+        with:
+          ref: preview/minimal-ui
+          path: source-ui-preview
+      - name: Checkout Project Manager preview
+        uses: actions/checkout@v4
+        with:
+          ref: feat/project-manager-preview
+          path: source-project-manager
+      - name: Checkout P2P alpha candidate
+        uses: actions/checkout@v4
+        with:
+          ref: feat/p2p-messaging-alpha
+          path: source-p2p
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Prepare isolated preview and preserve existing pages
+        run: |
+          mkdir -p site/mobile site/preview/mobile site/preview/project-manager/mobile site/preview/p2p/mobile
+          cp -R source-main/tester-kit/. site/
+          cp -R source-main/mobile/. site/mobile/
+          cp -R source-ui-preview/mobile/. site/preview/mobile/
+          cp -R source-project-manager/mobile/. site/preview/project-manager/mobile/
+          cp -R source-p2p/mobile/. site/preview/p2p/mobile/
+          cat > site/preview/index.html <<'EOF'
+          <!doctype html>
+          <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EquaAI previews</title></head>
+          <body><h1>EquaAI previews</h1><ul>
+          <li><a href="./mobile/">UI preview</a></li>
+          <li><a href="./project-manager/mobile/">Project Manager preview</a></li>
+          <li><a href="./p2p/mobile/">P2P messaging alpha</a></li>
+          </ul></body></html>
+          EOF
+          cat > site/preview/p2p/index.html <<'EOF'
+          <!doctype html>
+          <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0;url=./mobile/"><title>EquaAI P2P alpha</title></head>
+          <body><p>EquaAI P2P alpha. <a href="./mobile/">Apri EquaAI P2P</a>.</p></body></html>
+          EOF
+          cat > site/preview/project-manager/index.html <<'EOF'
+          <!doctype html>
+          <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0;url=./mobile/"><title>EquaAI Project Manager Preview</title></head>
+          <body><p>Anteprima Project Manager. <a href="./mobile/">Apri Project Manager</a>.</p></body></html>
+          EOF
+      - name: Upload Pages artifact with preserved surfaces
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+      - name: Deploy isolated P2P preview
+        id: deployment
+        uses: actions/deploy-pages@v4

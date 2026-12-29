@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050b08">
   <meta name="description" content="EquaAI: parla con la tua intelligenza artificiale, in modo accessibile e inclusivo.">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=matrix-mobile-2">
+  <link rel="stylesheet" href="styles.css?v=compact-one-screen-1">
   <link rel="stylesheet" href="project-manager.css">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","@capacitor/core":"https://esm.sh/@capacitor/core@7.4.3","@capacitor-community/speech-recognition":"https://esm.sh/@capacitor-community/speech-recognition@7.0.1?external=@capacitor/core","@capacitor-community/text-to-speech":"https://esm.sh/@capacitor-community/text-to-speech@6.1.0?external=@capacitor/core"}}</script>
   <title>EquaAI</title>
@@ -64,7 +64,14 @@
     <label class="consent"><input id="autoSpeak" type="checkbox" checked> Leggi automaticamente ogni risposta di EquaAI</label>
     <p class="note">La voce automatica è attiva per impostazione iniziale. Puoi disattivarla qui; il pulsante Ascolta resta disponibile. La lettura usa le voci italiane installate su Android/browser.</p>
     <button id="textSizeReset" class="secondary wide" type="button">Ripristina dimensione testo</button>
-  </aside>
+  
+      <details class="more-tools">
+        <summary>Strumenti di accessibilità e test</summary>
+        <section class="tool-section" id="braille"><h2>Anteprima Braille</h2><label for="brailleInput">Testo da convertire</label><textarea id="brailleInput" rows="2">Ciao EquaAI</textarea><button id="convert" class="secondary" type="button">Mostra Braille</button><div class="braille-output" id="brailleOutput" aria-live="polite">⠉⠊⠁⠕ ⠑⠟⠥⠁⠠⠁⠊</div><p class="note" id="brailleNote">Anteprima dimostrativa, non trascrizione italiana certificata.</p></section>
+        <section class="tool-section" id="tattile"><h2>Segnali aptici</h2><p>Vibrazione facoltativa, se supportata dal dispositivo.</p><div class="actions"><button id="shortVibe" class="secondary" type="button">Prova breve</button><button id="rhythmVibe" class="secondary" type="button">Prova ritmo</button><button id="stopVibe" class="quiet" type="button">Ferma</button></div><p id="hapticStatus" class="status" role="status">Vibrazione non ancora verificata.</p><p class="note">Malossi e Lorm richiedono mappature validate con le comunità interessate.</p></section>
+        <section class="tool-section" id="lis"><h2>LIS e LIST</h2><p>La LIS è una lingua naturale; la LIST è una modalità tattile distinta. Nessuna traduzione sarà presentata come affidabile senza validazione qualificata.</p></section>
+      </details>
+</aside>
   <aside class="drawer" id="doctorDrawer" role="dialog" aria-modal="true" aria-labelledby="doctorTitle" aria-label="EquaAI Doctor" aria-hidden="true" inert>
     <div class="drawer-head"><div><p class="eyebrow">CONTROLLO E SUPPORTO</p><h2 id="doctorTitle">EquaAI Doctor</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
     <p>Controlla le funzioni disponibili e ti spiega cosa richiede attenzione. Non modifica impostazioni o file senza conferma.</p>
@@ -105,12 +112,7 @@
     <p class="note">L'analisi IA invia al Gateway i metadati GitHub e brevi estratti pubblici di README, client mobile e Worker. Non invia i messaggi della chat né token GitHub.</p>
     <p class="note"><a href="https://github.com/Ubiond1988/equai" target="_blank" rel="noopener noreferrer">Apri repository EquaAI</a> · <a href="https://github.com/Ubiond1988/equai/pulls" target="_blank" rel="noopener noreferrer">Apri tutte le pull request</a></p>
   </aside>
-  <details class="more-tools">
-    <summary>Strumenti di accessibilità e test</summary>
-    <section class="tool-section" id="braille"><h2>Anteprima Braille</h2><label for="brailleInput">Testo da convertire</label><textarea id="brailleInput" rows="2">Ciao EquaAI</textarea><button id="convert" class="secondary" type="button">Mostra Braille</button><div class="braille-output" id="brailleOutput" aria-live="polite">⠉⠊⠁⠕ ⠑⠟⠥⠁⠠⠁⠊</div><p class="note" id="brailleNote">Anteprima dimostrativa, non trascrizione italiana certificata.</p></section>
-    <section class="tool-section" id="tattile"><h2>Segnali aptici</h2><p>Vibrazione facoltativa, se supportata dal dispositivo.</p><div class="actions"><button id="shortVibe" class="secondary" type="button">Prova breve</button><button id="rhythmVibe" class="secondary" type="button">Prova ritmo</button><button id="stopVibe" class="quiet" type="button">Ferma</button></div><p id="hapticStatus" class="status" role="status">Vibrazione non ancora verificata.</p><p class="note">Malossi e Lorm richiedono mappature validate con le comunità interessate.</p></section>
-    <section class="tool-section" id="lis"><h2>LIS e LIST</h2><p>La LIS è una lingua naturale; la LIST è una modalità tattile distinta. Nessuna traduzione sarà presentata come affidabile senza validazione qualificata.</p></section>
-  </details>
+
   <footer>EquaAI · Anteprima pubblica in evoluzione · Privacy e controllo nelle tue mani.</footer>
   <script type="module" src="avatar-3d.js"></script><script type="module" src="app.js"></script><script type="module" src="avatar.js"></script><script src="doctor.js" defer></script>
   <script src="project-manager.js" defer></script>

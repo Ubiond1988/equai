@@ -18,6 +18,10 @@ on:
       - "cloudflare/web-browse.js"
       - ".github/workflows/web-smoke.yml"
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Deploy EquaAI tester portal"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -28,6 +32,7 @@ concurrency:
 
 jobs:
   live-web-smoke:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     name: Read-only deployed Web checks (0 AI Neurons)
     runs-on: ubuntu-latest
     timeout-minutes: 8

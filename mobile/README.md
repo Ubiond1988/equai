@@ -43,3 +43,16 @@ For PWA installation on a phone, deploy the folder over HTTPS. Installation and 
 - Haptic output is not guaranteed on every browser/device.
 
 Communication-system mappings and media require co-design and review by the relevant communities before production use.
+
+## P2P alpha — direct peer messaging
+
+The first experimental P2P slice is available in the PWA settings drawer via the **P2P** button.
+
+- P2P starts OFF and must be enabled temporarily on both peers.
+- Pairing is manual: one peer creates an offer code, the other accepts it and returns an answer code.
+- The messaging channel uses WebRTC DataChannels with browser DTLS transport encryption. Chat messages are additionally signed with an ephemeral ECDSA P-256 identity.
+- Before chatting, both users must compare the displayed identity fingerprints over a separate trusted channel and confirm the peer identity.
+- Keys and chat history are memory-only and are cleared when disconnecting, revoking consent or refreshing the page.
+- This alpha does not configure STUN/TURN relays. It is intended for same-device testing or peers reachable directly on the same/private network; internet traversal across restrictive NATs is not guaranteed.
+- Signaling codes are short-lived (10 minutes) and contain session network metadata. Share them only with the intended peer.
+- File transfer and distributed AI compute are not implemented in this alpha. Their consent controls and workers will be added in later separately reviewed phases.

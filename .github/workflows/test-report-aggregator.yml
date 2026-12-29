@@ -1,0 +1,117 @@
+name: EquaAI test report aggregator
+
+on:
+  issue_comment:
+    types: [created, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  aggregate:
+    if: github.event.issue.number == 86 && !github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    steps:
+      - name: Aggregate collaborator reports
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue_number = 86;
+            const marker = '<!-- equai-test-report-summary -->';
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number,
+              per_page: 100
+            });
+
+            const humanComments = comments.filter(comment =>
+              comment.user &&
+              comment.user.type !== 'Bot' &&
+              comment.user.login !== 'github-actions[bot]' &&
+              !(comment.body || '').includes(marker)
+            );
+
+            const statuses = ['SUPERATO', 'FALLITO', 'BLOCCATO', 'NON ESEGUITO'];
+            const totals = Object.fromEntries(statuses.map(status => [status, 0]));
+            const reports = [];
+
+            for (const comment of humanComments) {
+              const body = comment.body || '';
+              const matches = [...body.matchAll(/^\s*Esito\s*:\s*(SUPERATO|FALLITO|BLOCCATO|NON ESEGUITO)\s*$/gim)];
+              const counts = Object.fromEntries(statuses.map(status => [status, 0]));
+              for (const match of matches) {
+                const status = match[1].toUpperCase().replace(/\s+/g, ' ');
+                counts[status] += 1;
+                totals[status] += 1;
+              }
+              reports.push({
+                login: comment.user.login,
+                url: comment.html_url,
+                created: comment.created_at,
+                counts,
+                valid: matches.length > 0
+              });
+            }
+
+            const totalTests = Object.values(totals).reduce((sum, value) => sum + value, 0);
+            const validReports = reports.filter(report => report.valid).length;
+            const pendingReports = reports.length - validReports;
+
+            const rows = reports.map(report => {
+              const result = report.valid
+                ? statuses.filter(status => report.counts[status] > 0)
+                    .map(status => `${status}: ${report.counts[status]}`).join(', ')
+                : 'Formato da completare: manca una riga Esito: ...';
+              return `| @${report.login} | ${new Date(report.created).toISOString()} | [Apri report](${report.url}) | ${result} |`;
+            });
+
+            const summary = [
+              marker,
+              '## Riepilogo automatico dei test dei collaboratori',
+              '',
+              '> Aggiornato automaticamente quando un collaboratore pubblica o modifica un commento su questa Issue. I risultati sono autodichiarati: non equivalgono a verifiche automatiche indipendenti.',
+              '',
+              `- Commenti ricevuti: **${reports.length}**`,
+              `- Report con esiti leggibili: **${validReports}**`,
+              `- Report da completare: **${pendingReports}**`,
+              `- Test dichiarati: **${totalTests}**`,
+              '',
+              '| Esito | Totale |',
+              '|---|---:|',
+              ...statuses.map(status => `| ${status} | ${totals[status]} |`),
+              '',
+              '| Collaboratore | Data (UTC) | Evidenza | Risultati |',
+              '|---|---|---|---|',
+              ...(rows.length ? rows : ['| — | — | Nessun report ancora | — |']),
+              '',
+              '### Regola di lettura',
+              '- **SUPERATO**: verificato dal collaboratore e documentato.',
+              '- **FALLITO**: problema riproducibile; indicare gravità e passaggi.',
+              '- **BLOCCATO**: test non eseguibile per vincoli o prerequisiti.',
+              '- **NON ESEGUITO**: prova non ancora svolta.',
+              '',
+              'Il responsabile deve verificare le evidenze prima di approvare qualsiasi modifica.'
+            ].join('\n');
+
+            const existing = comments.find(comment =>
+              comment.user &&
+              comment.user.login === 'github-actions[bot]' &&
+              (comment.body || '').includes(marker)
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body: summary
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number,
+                body: summary
+              });
+            }

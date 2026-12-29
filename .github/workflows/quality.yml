@@ -58,6 +58,7 @@ jobs:
           node --check mobile/doctor.js
           node --check mobile/project-manager.js
           node --check mobile/sw.js
+          node --check tester-kit/web-smoke.mjs
 
       - name: Build mobile web bundle
         run: |

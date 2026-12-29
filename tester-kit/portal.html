@@ -27,17 +27,18 @@ small{color:#c0cec2}.actions{display:flex;flex-wrap:wrap;gap:.4rem}.app-preview{
 <label><input id="consent" type="checkbox"> Ho letto l'informativa e autorizzo a includere nel report le sole informazioni tecniche mostrate in anteprima.</label>
 <label><input id="includeUA" type="checkbox"> Includi sistema operativo/browser rilevati automaticamente (user-agent; può contenere dettagli sul dispositivo).</label>
 <p class="muted">Non inserire password, token, chiavi API, dati sanitari o informazioni di altre persone. Il report pubblicato su GitHub sarà pubblico.</p></section>
-<section class="card"><h2>2. Esegui i controlli automatici</h2><p>Le prove verificano solo capacità del browser e collegamenti di base; non certificano la qualità dell'IA né l'accessibilità per ogni persona.</p>
-<div class="actions"><button id="run" type="button" aria-label="Avvia i controlli automatici di EquaAI Tester"><span class="run-icon" aria-hidden="true">▶</span><span>AVVIA CONTROLLO</span></button><button id="clear" class="secondary">Azzera</button></div><div id="results" aria-live="polite"><p class="muted">Non ancora eseguiti.</p></div></section>
-<section class="card" id="appPreview"><h2>3. App EquaAI: schermata completa da testare</h2><div class="notice" style="border-left-color:#8be49b;background:#102719"><strong style="font-size:1.15rem;color:#a6f2b4">INIZIA QUI · EQUAAI DOCTOR</strong><p>Abbiamo portato il Doctor in cima all’app: nell’anteprima qui sotto dovrebbe aprirsi direttamente questa sezione, ben evidenziata.</p><a class="button" href="./mobile/index.html#doctor" target="_blank" rel="noopener">Apri direttamente EquaAI Doctor</a></div>
+<section class="card"><h2>2. Esegui i controlli automatici in blocco</h2><p>Oltre alle API del browser, il portale verifica in sola lettura il Gateway pubblico, il modello, il provider, l'app pubblicata e i file Web. Questi controlli non chiamano il modello AI e non consumano Neurons.</p>
+<label><input id="includeSearch" type="checkbox"> Esegui anche una sola ricerca pubblica di prova. Usa 0 Neurons, ma invia la query generica “Cloudflare Workers AI GPT-OSS-20B official documentation” ai motori di ricerca esterni e consuma una richiesta del limite di ricerca.</label>
+<div class="actions"><button id="run" type="button" aria-label="Avvia i controlli automatici di EquaAI Tester"><span class="run-icon" aria-hidden="true">▶</span><span>AVVIA TUTTI I CONTROLLI</span></button><button id="clear" class="secondary">Azzera</button></div><div id="results" aria-live="polite"><p class="muted">Non ancora eseguiti.</p></div></section>
+<section class="card" id="appPreview"><h2>3. App EquaAI: schermata completa da testare</h2><div class="notice" style="border-left-color:#8be49b;background:#102719"><strong style="font-size:1.15rem;color:#a6f2b4">EQUAAI DOCTOR · DIAGNOSI LOCALE</strong><p>Il Doctor si trova nel pannello Configurazioni dell'app. Apri EquaAI, tocca ⚙ in alto, quindi premi “Apri EquaAI Doctor”. La sezione non viene aperta da un'ancora URL.</p><a class="button" href="./preview/mobile/index.html" target="_blank" rel="noopener">Apri EquaAI Web</a></div>
 <p>Qui trovi l'interfaccia mobile del progetto, distinta dal portale di raccolta report. Nell'anteprima sono visibili avatar Matrix, chat, campi delle impostazioni Gateway, ingrandimento testo, Braille, vibrazione, lettura vocale e dettatura.</p>
 <div class="actions app-links">
-<a class="button" href="./mobile/index.html" target="_blank" rel="noopener">Apri app EquaAI in una nuova scheda</a>
-<a class="button secondary" href="./mobile/index.html#chat" target="_blank" rel="noopener">Apri chat e impostazioni</a>
-<a class="button secondary" href="./mobile/index.html#braille" target="_blank" rel="noopener">Apri accessibilità</a>
+<a class="button" href="./preview/mobile/index.html" target="_blank" rel="noopener">Apri app EquaAI in una nuova scheda</a>
+<a class="button secondary" href="./preview/mobile/index.html#chat" target="_blank" rel="noopener">Apri chat e impostazioni</a>
+<a class="button secondary" href="./preview/mobile/index.html#braille" target="_blank" rel="noopener">Apri accessibilità</a>
 </div>
-<iframe class="app-preview" src="./mobile/index.html#doctor" title="EquaAI Doctor — sezione di diagnosi assistita" loading="eager" allow="microphone"></iframe>
-<div class="notice"><strong>Attenzione: chat non ancora collegata a un servizio pubblico.</strong><p>Il campo predefinito 127.0.0.1:8787 indica il telefono stesso, non il Gateway del PC. La chat funziona soltanto quando viene configurato un Gateway raggiungibile in modo sicuro e autorizzato. Non inserire chiavi API qui e non esporre il prototipo locale su Internet.</p></div>
+<iframe class="app-preview" src="./preview/mobile/index.html" title="Anteprima completa dell'app EquaAI Web" loading="eager" allow="microphone"></iframe>
+<div class="notice" style="border-left-color:#8be49b;background:#102719"><strong>Gateway demo pubblico già configurato.</strong><p>L'app usa in partenza <code>https://equai-mobile-gateway.ubiond1988.workers.dev</code>. Per inviare il primo messaggio devi attivare il consenso cloud nell'app. La demo non richiede token. Non inviare password, dati sanitari o informazioni riservate. Prima della chat puoi verificare Gateway, modello e provider con i controlli automatici sopra.</p></div>
 <p class="muted">L'avatar è una demo visiva. Braille è un'anteprima base. LIS/LIST, Malossi e Lorm non sono ancora traduttori implementati. La presenza dei controlli non equivale a una funzione certificata.</p>
 </section>
 <section class="card" id="manualChecks"><h2>4. Completa i test guidati</h2>
@@ -58,14 +59,17 @@ small{color:#c0cec2}.actions{display:flex;flex-wrap:wrap;gap:.4rem}.app-preview{
 <p class="muted" id="status" role="status">Il report viene inviato solo dopo averlo controllato e premuto il pulsante GitHub. GitHub richiede un account per pubblicare.</p><pre id="report" aria-label="Anteprima del report">L'anteprima apparirà qui.</pre></section>
 <footer class="muted"><p><a href="https://github.com/Ubiond1988/equai/issues" style="color:var(--accent)">Bacheca report</a> · <a href="https://github.com/Ubiond1988/equai" style="color:var(--accent)">Repository EquaAI</a></p><small>Prototipo comunitario. Non effettua scansioni in background né invia telemetria.</small></footer>
 </main>
-<script>
+<script type="module">
+import { runWebSmokeChecks, runOptionalSearchSmoke } from "./web-smoke.mjs";
 (()=>{'use strict';
 const $=id=>document.getElementById(id);let checks=[];
 function add(name,pass,detail){checks.push({name,pass,detail});}
 function render(){ $('results').innerHTML=checks.length?checks.map(x=>'<div class="result"><strong class="'+(x.pass?'ok':'warn')+'">'+(x.pass?'PASS':'ATTENZIONE')+'</strong> · '+escapeHtml(x.name)+'<br><small>'+escapeHtml(x.detail)+'</small></div>').join(''):'<p class="muted">Nessun controllo eseguito.</p>'; }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-$('run').addEventListener('click',()=>{
- checks=[];add('JavaScript',true,'Il codice di controllo è in esecuzione.');
+$('run').addEventListener('click',async()=>{
+ const button=$('run');button.disabled=true;button.querySelector('span:last-child').textContent='CONTROLLO IN CORSO…';
+ checks=[];
+ add('JavaScript',true,'Il codice di controllo è in esecuzione.');
  add('Connessione di rete',navigator.onLine,'Il browser segnala '+(navigator.onLine?'connessione disponibile':'offline')+'; non è un test di velocità.');
  add('HTTPS',location.protocol==='https:','Protocollo pagina: '+location.protocol);
  add('Service Worker', 'serviceWorker' in navigator,'Supporto API: '+('serviceWorker' in navigator?'disponibile':'non disponibile'));
@@ -74,13 +78,28 @@ $('run').addEventListener('click',()=>{
  add('Riconoscimento vocale',!!(window.SpeechRecognition||window.webkitSpeechRecognition),'Supporto API: '+((window.SpeechRecognition||window.webkitSpeechRecognition)?'disponibile':'non disponibile'));
  add('Dimensioni schermo',true,'Viewport: '+innerWidth+' × '+innerHeight+' px; non identifica la persona.');
  add('Memoria locale',(()=>{try{let k='equai-tester-probe';localStorage.setItem(k,'1');localStorage.removeItem(k);return true}catch(e){return false}})(),'Test temporaneo di scrittura/rimozione nel browser.');
- render();$('status').textContent='Controlli completati localmente. Nessun risultato è stato trasmesso.';
+ $('status').textContent='Controlli locali, Gateway e file Web in corso. Nessuna richiesta al modello AI.';
+ try {
+   const live=await runWebSmokeChecks({siteBaseUrl:new URL('./',location.href).href,fetchImpl:window.fetch.bind(window)});
+   live.forEach(item=>add(item.name,item.ok,item.detail));
+   if($('includeSearch').checked){
+     $('status').textContent='Eseguo una sola ricerca pubblica di prova. Il modello AI non viene chiamato.';
+     const search=await runOptionalSearchSmoke({fetchImpl:window.fetch.bind(window)});
+     add(search.name,search.ok&&!search.warning,search.detail+(search.warning?' · nessun risultato: verifica provider o riprova più tardi.':''));
+   }
+ } catch(error) {
+   add('Controlli Gateway e Web',false,String(error?.message||error));
+ }
+ render();
+ const failed=checks.filter(x=>!x.pass).length;
+ $('status').textContent='Controlli completati: '+(checks.length-failed)+' OK, '+failed+' da verificare. I controlli GET non consumano Neurons; nessun messaggio chat è stato inviato.';
+ button.disabled=false;button.querySelector('span:last-child').textContent='RIPETI TUTTI I CONTROLLI';
 });
 $('clear').addEventListener('click',()=>{checks=[];render();$('report').textContent='L’anteprima apparirà qui.';$('status').textContent='Risultati azzerati.';});
 function makeReport(){if(!$('consent').checked)throw Error('Conferma prima il consenso alla creazione del report.');
 const ua=$('includeUA').checked?navigator.userAgent:'Non incluso';
 const manual=[...document.querySelectorAll('#manualChecks input[type="checkbox"]')].map(el=>'- '+(el.checked?'PROVATO':'NON PROVATO')+' — '+el.dataset.label);
-const lines=['# Report test EquaAI','', '- Data UTC: '+new Date().toISOString(),'- Piattaforma dichiarata: '+($('platform').value.trim()||'Non indicata'),'- Browser/OS rilevati: '+ua,'','## Controlli automatici',...(checks.length?checks.map(x=>'- '+(x.pass?'PASS':'ATTENZIONE')+' — '+x.name+': '+x.detail):['- Non eseguiti']),'','## Osservazioni', $('notes').value.trim()||'Nessuna osservazione.','','## Privacy','Report creato localmente su richiesta. Verificato che non contiene intenzionalmente password, token o chiavi API.'];return lines.join('\n');}
+const lines=['# Report test EquaAI','', '- Data UTC: '+new Date().toISOString(),'- Piattaforma dichiarata: '+($('platform').value.trim()||'Non indicata'),'- Browser/OS rilevati: '+ua,'','## Controlli automatici',...(checks.length?checks.map(x=>'- '+(x.pass?'PASS':'ATTENZIONE')+' — '+x.name+': '+x.detail):['- Non eseguiti']),'','## Verifiche manuali',...manual,'','## Osservazioni', $('notes').value.trim()||'Nessuna osservazione.','','## Privacy','I controlli Gateway automatici usano solo GET e non chiamano il modello AI. La ricerca Web aggiuntiva è eseguita solo dopo aver selezionato la relativa casella; invia una query generica ai motori esterni e non usa Neurons. Report creato localmente su richiesta.'];return lines.join('\n');}
 function preview(){const s=makeReport();$('report').textContent=s;return s;}
 $('preview').addEventListener('click',()=>{try{preview();$('status').textContent='Anteprima generata. Controllala prima di pubblicare.'}catch(e){$('status').textContent=e.message}});
 $('download').addEventListener('click',()=>{try{const blob=new Blob([preview()],{type:'text/markdown;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='equai-tester-report.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Report scaricato sul dispositivo.'}catch(e){$('status').textContent=e.message}});

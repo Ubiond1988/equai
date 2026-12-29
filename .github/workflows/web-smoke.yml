@@ -1,0 +1,52 @@
+name: EquaAI live web smoke checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "tester-kit/**"
+      - "cloudflare/worker.js"
+      - "cloudflare/web-browse.js"
+      - ".github/workflows/web-smoke.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "tester-kit/**"
+      - "cloudflare/worker.js"
+      - "cloudflare/web-browse.js"
+      - ".github/workflows/web-smoke.yml"
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Deploy EquaAI tester portal"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: equai-live-web-smoke-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live-web-smoke:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    name: Read-only deployed Web checks (0 AI Neurons)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check smoke test module syntax
+        run: node --check tester-kit/web-smoke.mjs
+
+      - name: Check live Gateway, Pages, assets and CORS
+        run: node --test tester-kit/web-smoke.test.mjs

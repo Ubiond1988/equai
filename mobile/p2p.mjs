@@ -78,7 +78,7 @@ function assertSignalShape(signal, now = Date.now()) {
 }
 
 export function encodeSignalCode(signal) {
-  assertSignalShape(signal, Math.min(Date.now(), signal.createdAt));
+  assertSignalShape(signal);
   const encoded = bytesToBase64Url(encoder.encode(JSON.stringify(signal)));
   if (encoded.length > MAX_SIGNAL_CHARS) throw new RangeError("Codice invito troppo grande.");
   return encoded;

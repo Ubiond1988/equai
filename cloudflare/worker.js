@@ -934,6 +934,13 @@ export default {
       if (typeof rawContent !== "string" || !rawContent.trim()) {
         return json({ error: { message: "Risposta Workers AI non valida", code: "invalid_ai_response" } }, 502, origin);
       }
+      const modelFinishReason = result?.choices?.[0]?.finish_reason;
+      const completionTokens = Number(result?.usage?.completion_tokens);
+      const reachedOutputLimit = Number.isFinite(completionTokens) &&
+        completionTokens >= inferenceBudget.maxTokens;
+      const finishReason = modelFinishReason && modelFinishReason !== "stop"
+        ? modelFinishReason
+        : reachedOutputLimit ? "length" : modelFinishReason || "stop";
       const protectedOutput = applyPrivacyGuard(rawContent, payload.messages, privacyDecision);
       const content = protectedOutput.content;
       return json({
@@ -944,7 +951,7 @@ export default {
         choices: [{
           index: 0,
           message: { role: "assistant", content },
-          finish_reason: "stop"
+          finish_reason: finishReason
         }],
         usage: result.usage || undefined,
         equai_routing: {

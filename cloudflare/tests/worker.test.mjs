@@ -144,6 +144,53 @@ test("chat uses Workers AI without a third-party API key", async () => {
   assert.equal(result.equai_routing.model, "@cf/openai/gpt-oss-20b");
 });
 
+test("reports length when output reaches the configured token budget", async () => {
+  const response = await worker.fetch(chatRequest({
+    messages: [{ role: "user", content: "Rispondi con una frase completa." }],
+    max_tokens: 120
+  }, "198.51.100.91"), {
+    AI: {
+      run: async (_model, payload) => {
+        assert.equal(payload.max_tokens, 120);
+        return {
+          choices: [{
+            index: 0,
+            message: { role: "assistant", content: "Questa risposta ha raggiunto il limite richiesto." },
+            finish_reason: "stop"
+          }],
+          usage: { prompt_tokens: 20, completion_tokens: 120, total_tokens: 140 }
+        };
+      }
+    }
+  });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.choices[0].finish_reason, "length");
+  assert.equal(result.usage.completion_tokens, 120);
+  assert.equal(result.equai_efficiency.max_output_tokens, 120);
+});
+
+test("preserves an explicit finish reason returned by Workers AI", async () => {
+  const response = await worker.fetch(chatRequest({
+    messages: [{ role: "user", content: "Rispondi brevemente." }],
+    max_tokens: 200
+  }, "198.51.100.92"), {
+    AI: {
+      run: async () => ({
+        choices: [{
+          index: 0,
+          message: { role: "assistant", content: "Risposta breve." },
+          finish_reason: "length"
+        }],
+        usage: { prompt_tokens: 20, completion_tokens: 80, total_tokens: 100 }
+      })
+    }
+  });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.choices[0].finish_reason, "length");
+});
+
 test("uses a larger output budget only when the user explicitly asks for detailed work", async () => {
   let maxTokens = 0;
   const response = await worker.fetch(chatRequest({

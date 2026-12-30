@@ -48,7 +48,7 @@ export async function createPeerIdentity(cryptoApi = globalThis.crypto) {
   if (!cryptoApi?.subtle) throw new Error("WebCrypto non è disponibile in questo browser.");
   const pair = await cryptoApi.subtle.generateKey(
     { name: "ECDSA", namedCurve: "P-256" },
-    true,
+    false,
     ["sign", "verify"]
   );
   const publicKey = stablePublicJwk(await cryptoApi.subtle.exportKey("jwk", pair.publicKey));

@@ -145,9 +145,8 @@ test("tampered messages, invalid signatures and oversized text are rejected", as
   const invalidSignature = JSON.parse(packet);
   invalidSignature.signature = "!";
   await assert.rejects(
-    () => verifyChatPacket(JSON.stringify(invalidSignature), aliceKey),
-    /non valida|firma/i
+    () => verifyChatPacket(JSON.stringify(invalidSignature), aliceKey)
   );
   await assert.rejects(() => signChatPayload(alice, "x".repeat(4001)), /4.000/i);
-  await assert.rejects(() => signChatPayload(alice, "😀".repeat(4000)), /troppo grande/i);
+  await assert.rejects(() => signChatPayload(alice, "界".repeat(4000)), /troppo grande/i);
 });

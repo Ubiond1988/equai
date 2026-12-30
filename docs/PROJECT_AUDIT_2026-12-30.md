@@ -59,7 +59,7 @@ Il controllo è basato su pattern: non riconosce ogni possibile dato personale e
 
 Il client Tkinter poteva avviare più thread di richiesta contemporaneamente, con rischio di risposte fuori ordine e aggiornamenti concorrenti della cronologia. Un errore seguito da un nuovo invio poteva inoltre duplicare il turno fallito nel contesto.
 
-**Correzione:** il compositore viene bloccato durante una richiesta; il risultato viene applicato sul thread UI e il turno fallito viene rimosso dal contesto prima di ripristinare il testo per un eventuale nuovo tentativo.
+**Correzione:** il compositore viene bloccato durante una richiesta; il risultato viene applicato sul thread UI e il turno fallito viene rimosso dal contesto prima di ripristinare il testo per un eventuale nuovo tentativo. Anche le eccezioni inattese del worker vengono ora catturate e la UI viene sbloccata, evitando che il compositore resti disabilitato dopo un errore non previsto.
 
 ### 4. Memoria transitoria della chat P2P — corretto
 

@@ -3,6 +3,8 @@ const SIGNAL_TTL_MS = 10 * 60 * 1000;
 const MAX_SIGNAL_CHARS = 100000;
 const MAX_CHAT_CHARS = 4000;
 const MAX_PACKET_BYTES = 12000;
+const MAX_INBOUND_MESSAGES_PER_MINUTE = 60;
+const MAX_SEEN_MESSAGE_IDS = 1024;
 // Public STUN is used only for ICE address discovery; media/data remain end-to-end encrypted.
 // A TURN relay is still required for networks that block direct UDP paths.
 const ICE_SERVERS = [
@@ -31,6 +33,28 @@ function stablePublicJwk(jwk) {
     throw new TypeError("Chiave peer non valida.");
   }
   return { crv: jwk.crv, kty: jwk.kty, x: jwk.x, y: jwk.y };
+}
+
+export function recordInboundMessage(times, now = Date.now(), limit = MAX_INBOUND_MESSAGES_PER_MINUTE, windowMs = 60_000) {
+  if (!Array.isArray(times) || !Number.isFinite(now) ||
+      !Number.isInteger(limit) || limit < 1 ||
+      !Number.isFinite(windowMs) || windowMs < 1) {
+    throw new TypeError("Finestra di rate limit P2P non valida.");
+  }
+  while (times.length && now - times[0] >= windowMs) times.shift();
+  if (times.length >= limit) return false;
+  times.push(now);
+  return true;
+}
+
+export function capRecentMessageIds(seenIds, maxSize = MAX_SEEN_MESSAGE_IDS) {
+  if (!(seenIds instanceof Set) || !Number.isInteger(maxSize) || maxSize < 1) {
+    throw new TypeError("Cache anti-replay P2P non valida.");
+  }
+  while (seenIds.size > maxSize) {
+    seenIds.delete(seenIds.values().next().value);
+  }
+  return seenIds;
 }
 
 export function formatFingerprint(value) {
@@ -277,9 +301,6 @@ export function initEquaAIP2P(doc = globalThis.document) {
   let trusted = false;
   const seenIds = new Set();
   const inboundMessageTimes = [];
-  const MAX_INBOUND_MESSAGES_PER_MINUTE = 60;
-  const MAX_SEEN_MESSAGE_IDS = 1024;
-
   const status = (message) => { $("p2pStatus").textContent = message; };
   const addChatLine = (speaker, text) => {
     const line = doc.createElement("p");
@@ -360,22 +381,15 @@ export function initEquaAIP2P(doc = globalThis.document) {
         status("Messaggio ignorato: identità peer non ancora confermata.");
         return;
       }
-      const now = Date.now();
-      while (inboundMessageTimes.length && now - inboundMessageTimes[0] >= 60_000) {
-        inboundMessageTimes.shift();
-      }
-      if (inboundMessageTimes.length >= MAX_INBOUND_MESSAGES_PER_MINUTE) {
+      if (!recordInboundMessage(inboundMessageTimes)) {
         status("Limite temporaneo raggiunto: il peer sta inviando troppi messaggi. Attendi prima di continuare.");
         return;
       }
-      inboundMessageTimes.push(now);
       try {
         const payload = await verifyChatPacket(event.data, remoteIdentity.publicKey, seenIds);
-        // Keep enough recent IDs to cover the full accepted message timestamp
-        // window, while preventing an unbounded replay cache.
-        if (seenIds.size > MAX_SEEN_MESSAGE_IDS) {
-          seenIds.delete(seenIds.values().next().value);
-        }
+        // The accepted timestamp skew and inbound rate limit keep this bounded
+        // cache larger than the maximum number of still-valid packets.
+        capRecentMessageIds(seenIds);
         addChatLine("Peer", payload.text);
       } catch (error) {
         status("Messaggio rifiutato: " + formatError(error));

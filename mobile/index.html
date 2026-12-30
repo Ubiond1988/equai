@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050b08">
   <meta name="description" content="EquaAI: parla con la tua intelligenza artificiale, in modo accessibile e inclusivo.">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=compact-one-screen-1">
+  <link rel="stylesheet" href="styles.css?v=device-capabilities-1">
   <link rel="stylesheet" href="project-manager.css">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","@capacitor/core":"https://esm.sh/@capacitor/core@7.4.3","@capacitor-community/speech-recognition":"https://esm.sh/@capacitor-community/speech-recognition@7.0.1?external=@capacitor/core","@capacitor-community/text-to-speech":"https://esm.sh/@capacitor-community/text-to-speech@6.1.0?external=@capacitor/core"}}</script>
   <title>EquaAI</title>
@@ -47,10 +47,17 @@
         <p>La chat usa il Gateway cloud EquaAI. I messaggi inviati vengono elaborati da Cloudflare Workers AI. Non inserire password o informazioni sensibili. Puoi revocare il consenso in Configurazioni.</p>
         <button id="enableCloud" class="secondary" type="button">Accetto e attiva la connessione</button>
       </section>
-      <div class="composer"><label class="sr-only" for="chatInput">Il tuo messaggio</label><textarea id="chatInput" rows="1" maxlength="8000" placeholder="Scrivi o chiedimi qualcosa…"></textarea><button id="sendChat" class="send-button" type="button" aria-label="Invia messaggio">➤</button></div>
+      <section id="mediaPreviewList" class="media-preview-list" aria-label="Anteprime locali di immagini e video" aria-live="polite" hidden></section><p id="mediaPreviewStatus" class="chat-status" role="status" aria-live="polite" hidden></p><div class="composer"><button id="openMedia" class="media-attach-button" type="button" aria-label="Apri immagini o video" title="Apri immagini o video">＋</button><input id="mediaPicker" class="sr-only" type="file" accept="image/*,video/*" multiple><label class="sr-only" for="chatInput">Il tuo messaggio</label><textarea id="chatInput" rows="1" maxlength="8000" placeholder="Scrivi o chiedimi qualcosa…"></textarea><button id="sendChat" class="send-button" type="button" aria-label="Invia messaggio">➤</button></div>
       <p id="chatStatus" class="chat-status" role="status">Ricerca web automatica attiva · apri le fonti direttamente dalle risposte · Gateway senza token.</p>
     </section>
   </main>
+
+  <dialog id="mediaViewer" class="media-viewer" aria-labelledby="mediaViewerTitle">
+    <div class="media-viewer-head"><strong id="mediaViewerTitle">Anteprima media</strong><button id="closeMediaViewer" class="close-drawer" type="button" aria-label="Chiudi anteprima">×</button></div>
+    <div id="mediaViewerContent" class="media-viewer-content-wrap"></div>
+    <p id="mediaViewerStatus" class="note" role="status"></p>
+  </dialog>
+
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
   <aside class="drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-label="Configurazioni" aria-hidden="true" inert>
     <div class="drawer-head"><div><p class="eyebrow">PERSONALIZZA</p><h2 id="settingsTitle">Configurazioni</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
@@ -66,6 +73,34 @@
     <label class="consent"><input id="autoSpeak" type="checkbox" checked> Leggi automaticamente ogni risposta di EquaAI</label>
     <p class="note">La voce automatica è attiva per impostazione iniziale. Puoi disattivarla qui; il pulsante Ascolta resta disponibile. La lettura usa le voci italiane installate su Android/browser.</p>
     <button id="textSizeReset" class="secondary wide" type="button">Ripristina dimensione testo</button>
+
+    <details class="device-capabilities-details">
+      <summary>Funzioni del dispositivo e consensi</summary>
+      <p class="note">EquaAI chiede ogni autorizzazione soltanto quando premi il relativo pulsante. Le prove indicate qui restano sul dispositivo: non inviano coordinate, immagini, video, audio o dati dei sensori al Gateway. Puoi interrompere le funzioni attive e revocare i permessi dalle impostazioni Android/browser.</p>
+      <div class="capability-list">
+        <div class="capability-row"><div><strong>Posizione / GPS</strong><small id="requestLocationStatus">Richiede una lettura singola; usa il GPS se disponibile e non attiva il tracciamento.</small></div><button id="requestLocation" class="secondary" type="button">Consenti GPS</button></div>
+        <div class="capability-row"><div><strong>Fotocamera</strong><small id="requestCameraStatus">Anteprima temporanea; nessuna registrazione o invio.</small></div><button id="requestCamera" class="secondary" type="button">Apri fotocamera</button></div>
+        <div class="capability-row"><div><strong>Bluetooth LE</strong><small id="requestBluetoothStatus">Scegli un dispositivo. La connessione non parte da sola.</small></div><button id="requestBluetooth" class="secondary" type="button">Scegli Bluetooth</button></div>
+        <div class="capability-row"><div><strong>NFC</strong><small id="requestNfcStatus">Lettura di tag NDEF compatibili; nessun link viene aperto automaticamente.</small></div><button id="requestNfc" class="secondary" type="button">Avvia NFC</button></div>
+        <div class="capability-row"><div><strong>Wi-Fi e rete</strong><small id="wifiStatus">La PWA può mostrare solo informazioni di rete limitate: non può leggere SSID o password né scansionare le reti.</small></div><button id="inspectWifi" class="secondary" type="button">Verifica rete</button></div>
+        <div class="capability-row"><div><strong>Accelerometro e giroscopio</strong><small id="requestMotionStatus">Lettura di prova per pochi secondi, solo su richiesta.</small></div><button id="requestMotion" class="secondary" type="button">Prova sensori</button></div>
+        <div class="capability-row"><div><strong>Notifiche</strong><small id="requestNotificationsStatus">Richiede il permesso; non invia notifiche durante la prova.</small></div><button id="requestNotifications" class="secondary" type="button">Consenti notifiche</button></div>
+        <div class="capability-row"><div><strong>Condivisione schermo</strong><small id="requestScreenStatus">Scegli manualmente una finestra o uno schermo; puoi fermare in ogni momento.</small></div><button id="requestScreen" class="secondary" type="button">Condividi schermo</button></div>
+        <div class="capability-row"><div><strong>USB</strong><small id="requestUsbStatus">Selezione esplicita di una periferica compatibile; nessuna interfaccia viene aperta.</small></div><button id="requestUsb" class="secondary" type="button">Scegli USB</button></div>
+        <div class="capability-row"><div><strong>Porta seriale</strong><small id="requestSerialStatus">Seleziona una porta; EquaAI non legge né scrive dati.</small></div><button id="requestSerial" class="secondary" type="button">Scegli porta</button></div>
+        <div class="capability-row"><div><strong>Periferiche HID</strong><small id="requestHidStatus">Tastiere, controller e dispositivi compatibili; nessun input viene letto.</small></div><button id="requestHid" class="secondary" type="button">Scegli HID</button></div>
+        <div class="capability-row"><div><strong>Dispositivi MIDI</strong><small id="requestMidiStatus">Mostra porte disponibili; non invia messaggi MIDI.</small></div><button id="requestMidi" class="secondary" type="button">Verifica MIDI</button></div>
+      </div>
+      <video id="capabilityVideoPreview" class="capability-video-preview" playsinline muted autoplay hidden></video>
+      <div class="actions">
+        <button id="stopCapabilityMedia" class="quiet" type="button">Ferma fotocamera/schermo</button>
+        <button id="stopNfc" class="quiet" type="button">Ferma NFC</button>
+        <button id="stopMotion" class="quiet" type="button">Ferma sensori</button>
+      </div>
+      <p id="capabilityFeedback" class="status" role="status" aria-live="polite">Nessun accesso richiesto. Scegli soltanto la funzione che vuoi provare.</p>
+      <p class="note">Microfono: già gestito dal pulsante Parla e dalle autorizzazioni vocali Android/browser. Foto e video selezionati con il pulsante ＋ restano in anteprima locale; l'attuale chat testuale non li invia al modello.</p>
+    </details>
+
   
       <details class="more-tools">
         <summary>Strumenti di accessibilità e test</summary>
@@ -116,7 +151,7 @@
   </aside>
 
   <footer>EquaAI · Anteprima pubblica in evoluzione · Privacy e controllo nelle tue mani.</footer>
-  <script type="module" src="analytics.js"></script><script type="module" src="avatar-3d.js"></script><script type="module" src="app.js"></script><script type="module" src="avatar.js"></script><script src="doctor.js" defer></script>
+  <script type="module" src="analytics.js"></script><script type="module" src="avatar-3d.js"></script><script type="module" src="app.js"></script><script type="module" src="avatar.js"></script><script type="module" src="device-capabilities.mjs?v=device-capabilities-1"></script><script src="doctor.js" defer></script>
   <script src="project-manager.js" defer></script>
   <script>
     (() => {

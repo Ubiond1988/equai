@@ -1,13 +1,14 @@
 const CACHE_PREFIX = "equai-mobile-";
-const CACHE = "equai-mobile-v13";
+const CACHE = "equai-mobile-v14";
 const appAsset = (path) => new URL(path, self.registration.scope).href;
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css",
+  "./styles.css?v=device-capabilities-1",
   "./app.js",
   "./analytics.js",
   "./core.mjs",
+  "./device-capabilities.mjs?v=device-capabilities-1",
   "./avatar.js",
   "./native-voice.js",
   "./avatar-3d.js",

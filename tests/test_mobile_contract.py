@@ -1,6 +1,7 @@
 from pathlib import Path
 import re
 import unittest
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 MOBILE = ROOT / "mobile"
@@ -13,10 +14,11 @@ class MobileContractTests(unittest.TestCase):
     def test_javascript_dom_ids_exist(self):
         html_ids = set(re.findall(r'\bid="([^"]+)"', self.html))
         missing = []
-        for filename in ("app.js", "avatar.js", "avatar-3d.js", "doctor.js"):
+        for filename in ("app.js", "avatar.js", "avatar-3d.js", "doctor.js", "device-capabilities.mjs"):
             source = (MOBILE / filename).read_text(encoding="utf-8")
             refs = re.findall(r"""getElementById\(["']([^"']+)["']\)""", source)
             refs += re.findall(r"""\$\(["']([^"']+)["']\)""", source)
+            refs += re.findall(r"""byId\(["']([^"']+)["']\)""", source)
             missing.extend(f"{filename}: #{item}" for item in refs if item not in html_ids)
         self.assertEqual([], missing, "JavaScript refers to missing HTML elements")
 
@@ -26,7 +28,7 @@ class MobileContractTests(unittest.TestCase):
         self.assertIsNotNone(match, "APP_SHELL list not found")
         paths = re.findall(r"""["'](\./[^"']+)["']""", match.group(1))
         self.assertTrue(paths, "APP_SHELL is empty")
-        missing = [item for item in paths if not (MOBILE / item.removeprefix("./")).is_file()]
+        missing = [item for item in paths if not (MOBILE / urlsplit(item).path.removeprefix("./")).is_file()]
         self.assertEqual([], missing, "Service worker precaches missing files")
 
     def test_android_chat_declares_remote_consent(self):
@@ -55,7 +57,7 @@ class MobileContractTests(unittest.TestCase):
         self.assertIn("localStorage.removeItem('equai.gatewayUrl')", self.html)
 
     def test_html_loads_required_client_scripts(self):
-        for name in ("app.js", "avatar.js", "avatar-3d.js", "doctor.js"):
+        for name in ("app.js", "avatar.js", "avatar-3d.js", "doctor.js", "device-capabilities.mjs"):
             self.assertIn(name, self.html)
 
 
@@ -88,14 +90,17 @@ class MobileContractTests(unittest.TestCase):
     def test_primary_controls_have_event_wiring(self):
         sources = self.html + "\\n" + "\\n".join(
             (MOBILE / filename).read_text(encoding="utf-8")
-            for filename in ("app.js", "avatar.js", "doctor.js", "project-manager.js")
+            for filename in ("app.js", "avatar.js", "doctor.js", "project-manager.js", "device-capabilities.mjs")
         )
         for control_id in (
             "sendChat", "newConversation", "enableCloud", "dictate", "readReply",
             "stopSpeech", "avatarMode", "openSettings", "openDoctorFromSettings",
             "openProjectManager", "saveSettings", "runDoctor", "doctorAi",
             "doctorResetText", "doctorReload", "convert", "shortVibe",
-            "rhythmVibe", "stopVibe", "pmRefresh", "pmAnalyze", "pmCreatePr"
+            "rhythmVibe", "stopVibe", "pmRefresh", "pmAnalyze", "pmCreatePr",
+            "openMedia", "requestLocation", "requestCamera", "requestBluetooth",
+            "requestNfc", "inspectWifi", "requestMotion", "requestNotifications",
+            "requestScreen", "requestUsb", "requestSerial", "requestHid", "requestMidi"
         ):
             with self.subTest(control=control_id):
                 self.assertIn(f'"{control_id}"', sources)

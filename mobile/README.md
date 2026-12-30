@@ -43,3 +43,14 @@ For PWA installation on a phone, deploy the folder over HTTPS. Installation and 
 - Haptic output is not guaranteed on every browser/device.
 
 Communication-system mappings and media require co-design and review by the relevant communities before production use.
+
+## Media viewer and device permissions
+
+- The attachment control opens the Android/browser picker for images and videos. Selected files can be previewed locally or opened in the in-app media viewer; files are not uploaded to the text chat.
+- Image and video links in web sources open in the media viewer when their URL has a recognized media extension. Other links keep their normal navigation behaviour.
+- Device access is opt-in and granular: location (single reading), camera preview, Bluetooth LE device selection, NFC NDEF scanning, motion-sensor sample, notifications, screen sharing, USB, serial, HID and MIDI.
+- Wi-Fi support in the PWA is intentionally limited to coarse network information where the browser exposes it. The web app cannot read a Wi-Fi password or reliably discover the SSID or scan nearby Wi-Fi networks.
+- Browser support varies. Web Bluetooth, Web NFC, WebUSB, Web Serial, WebHID and Web MIDI are limited/experimental APIs and may be unavailable in Android WebView or a particular browser.
+- Permission prompts are started by a user action only. Active camera/screen streams, NFC scans and sensor listeners can be stopped from Settings. To revoke a site/app permission, use Android or browser settings; the web Permission API does not provide a general revoke operation.
+- The current chat Gateway is text-only. Image/video preview does not imply upload, cloud storage or AI analysis. Multimodal upload and analysis require a separate, explicitly consented implementation.
+

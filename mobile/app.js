@@ -11,6 +11,7 @@ import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
   const REQUEST_TIMEOUT_MS = 60000;
   const CONSENT_KEY = "equai.cloudConsent";
   const GATEWAY_KEY = "equai.gatewayUrl";
+  const RETIRED_GATEWAY_URL = "https://equai.ubiond1988.workers.dev";
 
   const braille = {
     a:"⠁",b:"⠃",c:"⠉",d:"⠙",e:"⠑",f:"⠋",g:"⠛",h:"⠓",i:"⠊",j:"⠚",
@@ -71,7 +72,12 @@ import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
 
   if (gatewayInput) {
     const savedGateway = safeGatewayUrl(storageGet(GATEWAY_KEY));
-    gatewayInput.value = savedGateway || safeGatewayUrl(gatewayInput.value) || DEFAULT_GATEWAY_URL;
+    if (savedGateway === RETIRED_GATEWAY_URL) {
+      gatewayInput.value = DEFAULT_GATEWAY_URL;
+      storageSet(GATEWAY_KEY, DEFAULT_GATEWAY_URL);
+    } else {
+      gatewayInput.value = savedGateway || safeGatewayUrl(gatewayInput.value) || DEFAULT_GATEWAY_URL;
+    }
   }
 
   if (cloudConsent) cloudConsent.checked = storageGet(CONSENT_KEY) === "yes";

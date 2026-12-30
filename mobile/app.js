@@ -239,7 +239,7 @@ import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
   function responseError(status, data) {
     if (status === 429) return "La demo è momentaneamente occupata. Attendi circa un minuto e riprova.";
     if (status === 403) return "Il Gateway ha rifiutato la richiesta. Verifica che la pagina EquaAI provenga dal dominio GitHub Pages autorizzato.";
-    if (status === 401) return "Il Gateway richiede un token. La demo pubblica dovrebbe funzionare senza token: controlliamo la configurazione del Worker.";
+    if (status === 401) return "Autenticazione inattesa: il Gateway demo pubblico EquaAI non richiede un token personale. Verifica che l’indirizzo punti al Gateway demo ufficiale o controlla la configurazione del servizio.";
     if (status === 503) return "Gateway raggiungibile, ma l'IA non è pronta o la quota gratuita è esaurita. Riprova più tardi.";
     if (status === 502) return "Il Gateway è online ma il modello IA non ha completato la risposta. Riprova tra poco.";
     return data?.error?.message || ("Errore HTTP " + status);

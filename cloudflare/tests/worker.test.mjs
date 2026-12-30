@@ -32,7 +32,14 @@ test("health endpoint returns safe status", async () => {
   const response = await worker.fetch(new Request("https://gateway.example/health"), {});
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
-    ok: true, service: "EquaAI Gateway", mode: "public-demo", authentication: "disabled"
+    ok: true,
+    service: "EquaAI Gateway",
+    mode: "public-demo",
+    authentication_required: false,
+    personal_token_required: false,
+    provider_api_key_required: false,
+    processing: "cloudflare-workers-ai",
+    authentication: "disabled"
   });
 });
 
@@ -58,15 +65,29 @@ test("rejects unapproved browser origins", async () => {
   assert.equal(response.status, 403);
 });
 
-test("chat endpoint accepts requests without authorization in public demo mode", async () => {
+test("chat endpoint accepts requests without authorization and declares public demo access", async () => {
+  let runtimePrompt = "";
+  const AI = {
+    run: async (_model, payload) => {
+      runtimePrompt = payload.messages[0]?.content || "";
+      return { response: "Ciao da Workers AI!" };
+    }
+  };
   const response = await worker.fetch(new Request("https://gateway.example/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ messages })
-  }), { AI: aiBinding() });
+  }), { AI });
   assert.equal(response.status, 200);
   const result = await response.json();
   assert.equal(result.choices[0].message.content, "Ciao da Workers AI!");
+  assert.equal(result.equai_access.mode, "public-demo");
+  assert.equal(result.equai_access.authentication_required, false);
+  assert.equal(result.equai_access.personal_token_required, false);
+  assert.equal(result.equai_access.provider_api_key_required, false);
+  assert.equal(result.equai_access.processing, "cloudflare-workers-ai");
+  assert.match(runtimePrompt, /senza token personale/);
+  assert.match(runtimePrompt, /consenso.*distinto dall'autenticazione/i);
 });
 
 test("rejects oversized streamed body when Content-Length is absent", async () => {
@@ -96,6 +117,9 @@ test("models endpoint advertises the fixed Workers AI model and readiness", asyn
   const result = await response.json();
   assert.deepEqual(result.data.map((model) => model.id), ["@cf/openai/gpt-oss-20b"]);
   assert.equal(result.equai.provider, "cloudflare-workers-ai");
+  assert.equal(result.equai.personal_token_required, false);
+  assert.equal(result.equai.authentication_required, false);
+  assert.equal(result.equai.provider_api_key_required, false);
   assert.equal(result.equai.default_model_available, true);
   assert.equal(result.equai.ready, true);
 });

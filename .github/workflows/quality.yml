@@ -47,14 +47,15 @@ jobs:
         working-directory: backend
         run: python -m pytest -q
 
-      - name: Check mobile JavaScript syntax
+      - name: Check mobile JavaScript syntax and tests
         run: |
           node --check mobile/app.js
           node --check mobile/core.mjs
           node --check mobile/device-capabilities.mjs
           node --check mobile/avatar.js
+          node --check mobile/avatar-render-policy.mjs
           node --check mobile/native-voice.js
-          node --test mobile/core.test.mjs mobile/analytics.test.mjs mobile/device-capabilities.test.mjs
+          node --test mobile/core.test.mjs mobile/analytics.test.mjs mobile/device-capabilities.test.mjs mobile/avatar-render-policy.test.mjs
           node --check mobile/avatar-3d.js
           node --check mobile/doctor.js
           node --check mobile/project-manager.js

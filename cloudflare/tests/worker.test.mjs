@@ -323,6 +323,52 @@ test("natural weather questions automatically search and read a current public s
   }
 });
 
+test("chat rejects weather search results for a different city", async () => {
+  const previousFetch = globalThis.fetch;
+  let pageReads = 0;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "html.duckduckgo.com") {
+      return new Response(
+        '<div class="result"><a class="result__a" href="https://meteo.example/fegersheim">Meteo Fegersheim (67640) - Bas-Rhin : Prévisions météo</a><a class="result__snippet">Aujourd\'hui à Fegersheim, le ciel restera très chargé.</a></div>',
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    if (url.hostname === "www.bing.com") {
+      return new Response(
+        '<rss><channel><item><title>Meteo Fegersheim (67640) - Bas-Rhin</title><link>https://meteo.example/fegersheim</link><description>Prévisions générales pour l\'intero territorio francese.</description></item></channel></rss>',
+        { status: 200, headers: { "content-type": "application/rss+xml" } }
+      );
+    }
+    if (url.hostname === "meteo.example") {
+      pageReads += 1;
+      return new Response(
+        "<html><title>Previsioni Fegersheim</title><body><main><p>Previsioni per Fegersheim, Francia.</p></main></body></html>",
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+
+  try {
+    const response = await worker.fetch(chatRequest({
+      messages: [{ role: "user", content: "Che tempo fa oggi a Caserta?" }]
+    }, "198.51.100.125"), {
+      AI: { run: async () => ({ response: "Non ho trovato una fonte meteo specifica per Caserta." }) }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.equai_web.research_intent, "current_weather");
+    assert.equal(result.equai_web.browsing_attempted, true);
+    assert.equal(result.equai_web.page_read, false);
+    assert.equal(result.equai_web.sources.length, 0);
+    assert.deepEqual(result.equai_web.providers, []);
+    assert.equal(pageReads, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("chat discards irrelevant search results instead of presenting them as evidence", async () => {
   const previousFetch = globalThis.fetch;
   let pageReads = 0;

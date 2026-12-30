@@ -342,6 +342,27 @@ function classifyWebResearchIntent(text) {
   return { shouldResearch: false, reason: "not_needed" };
 }
 
+const WEATHER_LOCATION_NOISE = new Set([
+  ...WEB_RESEARCH_STOP_WORDS,
+  "meteo", "tempo", "previsioni", "previsione", "piove", "piovera", "pioggia",
+  "temperature", "temperatura", "gradi", "vento", "oggi", "domani", "ieri",
+  "ora", "adesso", "attualmente", "provincia", "regione", "comune", "citta",
+  "dintorni"
+]);
+
+function extractWeatherLocationTerms(query) {
+  const normalized = normalizeWebIntentText(query);
+  const isWeatherQuery = /\b(?:che\s+tempo\s+fa|come\s+e\s+il\s+tempo|come\s+sara\s+il\s+tempo|meteo|previsioni|piove|piovera|pioggia|temperature?|quanti\s+gradi|vento)\b/i.test(normalized);
+  if (!isWeatherQuery) return [];
+
+  // A location supplied by the user is a required match, not an optional
+  // keyword. Capture up to four words so multi-word towns remain supported.
+  const match = normalized.match(/\b(?:a|ad|in|per|presso)\s+([a-z0-9][a-z0-9'-]*(?:\s+[a-z0-9][a-z0-9'-]*){0,3})/i);
+  if (!match) return [];
+  return match[1].split(/\s+/)
+    .filter((term) => term.length >= 3 && !WEATHER_LOCATION_NOISE.has(term));
+}
+
 function isRelevantSearchResult(query, result) {
   const terms = [...new Set(normalizeWebIntentText(query).match(/[a-z0-9]{3,}/g) || [])]
     .filter((term) => !WEB_RESEARCH_STOP_WORDS.has(term));
@@ -349,8 +370,14 @@ function isRelevantSearchResult(query, result) {
   const haystack = normalizeWebIntentText([
     result?.title,
     result?.snippet,
-    result?.domain
+    result?.domain,
+    result?.url
   ].filter(Boolean).join(" "));
+  const haystackTerms = new Set(haystack.match(/[a-z0-9]+/g) || []);
+  const locationTerms = extractWeatherLocationTerms(query);
+  // Never accept a forecast for a different city just because it contains
+  // generic words such as "meteo" or "weather".
+  if (locationTerms.length && !locationTerms.every((term) => haystackTerms.has(term))) return false;
   const matches = terms.filter((term) => haystack.includes(term)).length;
   const requiredMatches = Math.min(2, Math.max(1, Math.ceil(terms.length * 0.34)));
   return matches >= requiredMatches;

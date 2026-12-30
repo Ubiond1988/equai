@@ -37,6 +37,10 @@ class FreeFirstRouter:
     ) -> RouteResult:
         if requested_provider not in {"auto", "local", "remote"}:
             raise ValueError("provider must be auto, local, or remote")
+        # Consent is per request, including an explicit remote-provider choice.
+        # Global provider eligibility alone must never authorize data egress.
+        if requested_provider == "remote" and not allow_remote_for_request:
+            raise ProviderError("Remote processing requires explicit consent for this request.")
         if requested_provider in {"auto", "local"}:
             if await self.local.available():
                 model = self.settings.ollama_model

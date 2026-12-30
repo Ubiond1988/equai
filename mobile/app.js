@@ -1,4 +1,5 @@
 import { EquaAICore } from "./core.mjs";
+import { parseInlineMarkdown } from "./markdown.mjs";
 
 (() => {
   "use strict";
@@ -30,7 +31,6 @@ import { EquaAICore } from "./core.mjs";
   const chatStatus = $("chatStatus");
   const sendButton = $("sendChat");
   const gatewayInput = $("gatewayUrl");
-  const tokenInput = $("gatewayToken");
   const cloudConsent = $("cloudConsent");
   const consentPrompt = $("cloudConsentPrompt");
   const enableCloudButton = $("enableCloud");
@@ -130,13 +130,28 @@ import { EquaAICore } from "./core.mjs";
     }
   }
 
+  function appendFormattedMessage(target, text) {
+    for (const token of parseInlineMarkdown(text)) {
+      if (token.type === "text") {
+        target.append(document.createTextNode(token.text));
+        continue;
+      }
+      // The parser returns only fixed, safe element names. Never interpret
+      // model output as HTML or assign it to innerHTML.
+      const element = document.createElement(token.type);
+      element.textContent = token.text;
+      target.append(element);
+    }
+    target.style.whiteSpace = "pre-wrap";
+  }
+
   function addMessage(role, text, meta = "", sources = [], searchQuery = "") {
     const item = document.createElement("article");
     item.className = "chat-message " + role;
     const heading = document.createElement("strong");
     heading.textContent = role === "user" ? "Tu" : "EquaAI";
     const body = document.createElement("p");
-    body.textContent = text;
+    appendFormattedMessage(body, text);
     item.append(heading, body);
     if (meta) {
       const detail = document.createElement("small");
@@ -294,7 +309,6 @@ import { EquaAICore } from "./core.mjs";
   $("sendChat")?.addEventListener("click", async () => {
     const text = chatInput?.value.trim() || "";
     const base = safeGatewayUrl(gatewayInput?.value.trim() || "");
-    const token = tokenInput?.value.trim() || "";
 
     if (!text || sendButton.disabled) return;
 
@@ -340,13 +354,12 @@ import { EquaAICore } from "./core.mjs";
     trimConversation();
     chatInput.value = "";
     sendButton.disabled = true;
-    setStatus(token ? "Invio al Gateway protetto…" : "Invio al Gateway demo senza token…");
+    setStatus("Invio al Gateway demo pubblico senza token personale…");
 
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
       const headers = { "Content-Type": "application/json" };
-      if (token) headers.Authorization = "Bearer " + token;
       setStatus("Invio la domanda al Gateway. La ricerca web e la lettura delle pagine accessibili sono gestite dal servizio…");
       const task = assistantCore.classify(text);
       const webInstructions = assistantCore.buildSystemPrompt({ task, webResults: [] });
@@ -391,6 +404,10 @@ import { EquaAICore } from "./core.mjs";
       const tokenUsage = data.usage || {};
       if (Number.isFinite(Number(tokenUsage.prompt_tokens)) && Number.isFinite(Number(tokenUsage.completion_tokens))) {
         metaParts.push("Token input/output: " + Number(tokenUsage.prompt_tokens) + "/" + Number(tokenUsage.completion_tokens));
+      }
+      const access = data.equai_access || {};
+      if (access.mode === "public-demo" && access.personal_token_required === false) {
+        metaParts.push("Demo pubblica · nessun token personale necessario");
       }
       const efficiency = data.equai_efficiency || {};
       if (efficiency.profile && Number.isFinite(Number(efficiency.max_output_tokens))) {

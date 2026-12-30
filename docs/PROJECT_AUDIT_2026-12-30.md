@@ -83,14 +83,14 @@ Aggiornati README principale, piano QA e README Cloudflare:
 
 ## Evidenze CI sulla PR #114
 
-Sul commit più recente del branch `6a1775b3200d31f2a45dbcf9c56ae71d9b5baa6d`, che include anche la correzione della documentazione per il kit tester, tutti i workflow GitHub Actions della PR sono terminati con successo:
+Sul commit di codice `e6622cfde3cc455db5e96d8039c7b3f3bb8f0e66`, che include anche il recupero della UI desktop in caso di eccezioni inattese, tutti i workflow GitHub Actions della PR sono terminati con successo:
 
 | Workflow | Run | Esito |
 |---|---:|---|
-| EquaAI quality checks | #297 | **Success** |
-| Gateway tests | #29 | **Success** |
-| Cloudflare Worker tests | #129 | **Success** |
-| EquaAI live web smoke checks | #88 | **Success** |
+| EquaAI quality checks | #301 | **Success** |
+| Gateway tests | #33 | **Success** |
+| Cloudflare Worker tests | #133 | **Success** |
+| EquaAI live web smoke checks | #92 | **Success** |
 
 Evidenze dai log:
 - 24 test Python standard-library superati;

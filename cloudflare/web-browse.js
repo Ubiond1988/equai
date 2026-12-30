@@ -116,7 +116,9 @@ export async function fetchWebPage(rawUrl) {
       headers: {
         "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9",
         "Accept-Language": "it-IT,it;q=0.9,en;q=0.7",
-        "User-Agent": "Mozilla/5.0 (compatible; EquaAI-WebReader/1.0; +https://ubiond1988.github.io/)"
+        "User-Agent": "Mozilla/5.0 (compatible; EquaAI-WebReader/1.0; +https://ubiond1988.github.io/)",
+        "Cache-Control": "no-cache, no-store, max-age=0",
+        "Pragma": "no-cache"
       },
       signal: AbortSignal.timeout(9000)
     });
@@ -152,6 +154,7 @@ export async function fetchWebPage(rawUrl) {
     title: parsed.title || current.hostname,
     url: current.href,
     content_type: contentType.split(";")[0],
+    fetched_at: new Date().toISOString(),
     text: parsed.text
   };
 }

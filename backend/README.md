@@ -3,9 +3,9 @@
 A small provider-neutral API foundation for the agreed EquaAI policy:
 
 - **Free-first:** the router uses the local model first. An optional remote endpoint is eligible only when explicitly enabled and labelled `free` in private server configuration.
-- **Local-first privacy:** remote requests are disabled by default. In automatic mode, a remote fallback also requires `allow_remote: true` on that individual request. Choosing `provider: remote` is itself an explicit provider selection.
+- **Local-first privacy:** remote requests are disabled by default. Every remote call, including an explicit `provider: remote` selection, requires `allow_remote: true` on that individual request. Selecting a provider alone is not consent.
 - **Hybrid infrastructure:** local Ollama now; an OpenAI-compatible remote adapter can be configured later. Distributed volunteer nodes are not implemented yet.
-- **All platforms:** HTTP API is platform-neutral; the existing desktop client and PWA are not yet connected to this gateway.
+- **Platform integration:** the Windows Tkinter client can connect in Gateway mode. The published PWA uses the separate Cloudflare demo Gateway by default; it is not automatically connected to this FastAPI service.
 
 ## Run on Windows, macOS or Linux
 

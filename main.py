@@ -273,7 +273,7 @@ class App:
             if routing:
                 label = f"\n[Instradata automaticamente: {routing.get('provider', 'provider')} / {routing.get('model', 'modello')} · {routing.get('pricing_class', 'n/d')}]"
             self.root.after(0, lambda: self._complete_request(answer=answer, label=label))
-        except (HTTPError, URLError, TimeoutError, ValueError, RuntimeError, KeyError, IndexError) as exc:
+        except Exception as exc:
             detail = getattr(exc, "code", None)
             message = f"{self.t('error')}: {detail or str(exc)}"
             self.root.after(0, lambda: self._complete_request(error=message))

@@ -258,6 +258,10 @@ function initCapabilities() {
   byId("requestCamera")?.addEventListener("click", async () => {
     if (!support.camera || !video) return;
     try {
+      stopStream(video, cameraStream);
+      stopStream(video, screenStream);
+      cameraStream = null;
+      screenStream = null;
       cameraStream = await nav.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
       video.srcObject = cameraStream;
       video.hidden = false;
@@ -292,6 +296,7 @@ function initCapabilities() {
   byId("requestNfc")?.addEventListener("click", async () => {
     if (!support.nfc) return;
     try {
+      nfcAbort?.abort();
       const reader = new win.NDEFReader();
       nfcAbort = new AbortController();
       reader.addEventListener("reading", (event) => {
@@ -380,6 +385,10 @@ function initCapabilities() {
   byId("requestScreen")?.addEventListener("click", async () => {
     if (!support.screen || !video) return;
     try {
+      stopStream(video, cameraStream);
+      stopStream(video, screenStream);
+      cameraStream = null;
+      screenStream = null;
       screenStream = await nav.mediaDevices.getDisplayMedia({ video: true, audio: false });
       video.srcObject = screenStream;
       video.hidden = false;

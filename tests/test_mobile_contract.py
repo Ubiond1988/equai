@@ -50,7 +50,9 @@ class MobileContractTests(unittest.TestCase):
         self.assertNotIn("tokenInput", app_source)
         self.assertNotIn('headers.Authorization = "Bearer " + token;', app_source)
         self.assertIn("Demo pubblica", app_source)
-        self.assertIn("demo pubblica può funzionare senza token", doctor_source)
+        self.assertIn("chat pubblica non richiede un token personale", doctor_source)
+        self.assertNotIn("gatewayToken", doctor_source)
+        self.assertNotIn('Authorization = "Bearer "', doctor_source)
         self.assertNotIn('id="gatewayToken"', self.html)
         self.assertIn("La chat demo pubblica non richiede un token personale", self.html)
 

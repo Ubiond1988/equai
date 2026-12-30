@@ -486,6 +486,7 @@ async function collectWebResearch(rawQuery, env, selection = null) {
       url: page.url || item.url,
       domain: new URL(page.url || item.url).hostname.replace(/^www\./, ""),
       snippet: page.text.slice(0, 700),
+      fetched_at: page.fetched_at,
       page_read: true,
       page_text: page.text.slice(0, MAX_RESEARCH_TEXT_CHARS)
     };
@@ -999,6 +1000,7 @@ export default {
                 url: browsedPage.url,
                 domain: new URL(browsedPage.url).hostname.replace(/^www\./, ""),
                 snippet: browsedPage.text.slice(0, 700),
+                fetched_at: browsedPage.fetched_at,
                 page_read: true
               }]
             } : {}),

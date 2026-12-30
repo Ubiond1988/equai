@@ -21,7 +21,7 @@ The Wrangler configuration declares the Workers AI binding as `AI`. After deploy
 - `GET /v1/models`: returns the configured Cloudflare Workers AI model.
 - `GET /v1/providers`: checks whether the AI binding exists.
 - `POST /v1/chat/completions`: OpenAI-compatible chat endpoint.
-- `POST /v1/search`: web search results with safe external URLs; DuckDuckGo is the no-key default, and Brave Search is used when `BRAVE_SEARCH_API_KEY` is configured.
+- `POST /v1/search`: web search results with safe external URLs; DuckDuckGo is the no-key default, and Brave Search is used when `BRAVE_SEARCH_API_KEY` is configured. Direct searches containing detected personal contact details, labelled identifiers or credential-like values are rejected before any external provider is contacted.
 
 ## Required configuration
 
@@ -37,7 +37,7 @@ Default model: `@cf/openai/gpt-oss-20b`.
 
 Cloudflare documents a free allocation of 10,000 Neurons per day for Workers AI. On the Workers Free plan, requests stop when the daily allocation is exhausted; usage beyond it requires a Workers Paid plan. This is a limited free allowance, not unlimited inference. Check current Cloudflare pricing and model availability before launch.
 
-The Gateway owns the web-research pipeline for chat clients: it searches public web indexes (DuckDuckGo and Bing; optional Brave when configured), then attempts to read up to three public result pages and passes bounded page text to the model as untrusted context. The response exposes the providers, sources, and whether each page was actually read. The mobile app displays those same source records, avoiding a separate client-side search. Direct public HTTP(S) URLs are read through the same bounded reader.
+The Gateway owns the web-research pipeline for chat clients: it searches public web indexes (DuckDuckGo and Bing; optional Brave when configured), then attempts to read up to two public result pages and passes bounded page text to the model as untrusted context. The response exposes the providers, sources, and whether each page was actually read. The mobile app displays those same source records, avoiding a separate client-side search. Direct public HTTP(S) URLs are read through the same bounded reader.
 
 This is broad public-web access, not unrestricted access to every website. EquaAI cannot bypass logins, paywalls, CAPTCHAs, robots or upstream blocks; pages that require client-side JavaScript, unsupported formats such as PDFs, very large pages, private/local hosts, or unavailable domains may not be readable. Redirects are manually revalidated and private destinations are rejected. Search providers can rate-limit or change their response formats, so live research remains best-effort and must report when sources could not be verified.
 

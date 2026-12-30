@@ -352,14 +352,14 @@ const WEATHER_LOCATION_NOISE = new Set([
 
 function extractWeatherLocationTerms(query) {
   const normalized = normalizeWebIntentText(query);
-  const isWeatherQuery = /\\b(?:che\\s+tempo\\s+fa|come\\s+e\\s+il\\s+tempo|come\\s+sara\\s+il\\s+tempo|meteo|previsioni|piove|piovera|pioggia|temperature?|quanti\\s+gradi|vento)\\b/i.test(normalized);
+  const isWeatherQuery = /\b(?:che\s+tempo\s+fa|come\s+e\s+il\s+tempo|come\s+sara\s+il\s+tempo|meteo|previsioni|piove|piovera|pioggia|temperature?|quanti\s+gradi|vento)\b/i.test(normalized);
   if (!isWeatherQuery) return [];
 
   // A location supplied by the user is a required match, not an optional
   // keyword. Capture up to four words so multi-word towns remain supported.
-  const match = normalized.match(/\\b(?:a|ad|in|per|presso)\\s+([a-z0-9][a-z0-9'-]*(?:\\s+[a-z0-9][a-z0-9'-]*){0,3})/i);
+  const match = normalized.match(/\b(?:a|ad|in|per|presso)\s+([a-z0-9][a-z0-9'-]*(?:\s+[a-z0-9][a-z0-9'-]*){0,3})/i);
   if (!match) return [];
-  return match[1].split(/\\s+/)
+  return match[1].split(/\s+/)
     .filter((term) => term.length >= 3 && !WEATHER_LOCATION_NOISE.has(term));
 }
 

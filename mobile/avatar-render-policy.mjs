@@ -63,5 +63,5 @@ export function shouldRenderAvatarFrame(now, lastRenderAt, intervalMs = 1000 / 3
     return false;
   }
   if (!Number.isFinite(lastRenderAt)) return true;
-  return now - lastRenderAt >= intervalMs;
+  return now - lastRenderAt >= intervalMs * 0.9;
 }

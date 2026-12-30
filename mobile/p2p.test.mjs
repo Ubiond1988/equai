@@ -44,6 +44,7 @@ async function importVerifyKey(identity) {
 
 test("peer identity fingerprint is stable and formatted", async () => {
   const identity = await createPeerIdentity();
+  assert.equal(identity.privateKey.extractable, false, "private P2P signing key must not be exportable");
   assert.equal(await fingerprintPublicJwk(identity.publicKey), identity.fingerprint);
   assert.match(identity.fingerprint, /^[a-f0-9]{64}$/);
   assert.equal(formatFingerprint(identity.fingerprint).replaceAll(" ", ""), identity.fingerprint.toUpperCase());

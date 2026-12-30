@@ -83,14 +83,14 @@ Aggiornati README principale, piano QA e README Cloudflare:
 
 ## Evidenze CI sulla PR #114
 
-Sul commit del branch `5c847b7c5daee7252c7a98bbbf6772965fce8815`, che contiene tutte le correzioni di codice e il report aggiornato, i workflow GitHub Actions sono terminati con successo:
+Sul commit del branch `df980d4b858447fb97dfaca5821488daf0ca3a80`, che contiene anche i test per il limite di traffico e la cache anti-replay P2P, i workflow GitHub Actions sono terminati con successo:
 
 | Workflow | Run | Esito |
 |---|---:|---|
-| EquaAI quality checks | #291 | **Success** |
-| Gateway tests | #22 | **Success** |
-| Cloudflare Worker tests | #123 | **Success** |
-| EquaAI live web smoke checks | #82 | **Success** |
+| EquaAI quality checks | #294 | **Success** |
+| Gateway tests | #25 | **Success** |
+| Cloudflare Worker tests | #126 | **Success** |
+| EquaAI live web smoke checks | #85 | **Success** |
 
 Evidenze dai log:
 - 24 test Python standard-library superati;

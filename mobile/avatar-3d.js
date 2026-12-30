@@ -85,8 +85,8 @@ import {
 
   sphere(fallbackHead, "neck", skin, [0, -1.05, 0], [0.34, 0.58, 0.34]);
   sphere(fallbackHead, "shoulders", mat(0x173b29), [0, -1.55, -0.05], [1.0, 0.38, 0.48]);
-  sphere(fallbackHead, "face", skin, [0, 0.02, 0], [0.77, 1.04, 0.58], 48);
-  sphere(fallbackHead, "hair-cap", hair, [0, 0.58, -0.04], [0.8, 0.65, 0.61], 40);
+  sphere(fallbackHead, "face", skin, [0, 0.02, 0], [0.77, 1.04, 0.58], quality.sphereSegments + 16);
+  sphere(fallbackHead, "hair-cap", hair, [0, 0.58, -0.04], [0.8, 0.65, 0.61], quality.sphereSegments + 8);
   sphere(fallbackHead, "left-lock", hair, [-0.62, 0.12, 0.02], [0.2, 0.72, 0.35]);
   sphere(fallbackHead, "right-lock", hair, [0.62, 0.12, 0.02], [0.2, 0.72, 0.35]);
 
@@ -170,7 +170,7 @@ import {
     if (!canRender() || reducedMotion) return;
 
     if (shouldRenderAvatarFrame(now, lastRenderAt, frameIntervalMs)) {
-      if (Number.isFinite(lastRenderAt) && now - lastRenderAt > frameIntervalMs * 1.8) {
+      if (Number.isFinite(lastRenderAt) && now - lastRenderAt > frameIntervalMs * 1.4) {
         slowFrameStreak += 1;
       } else {
         slowFrameStreak = 0;

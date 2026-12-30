@@ -237,7 +237,9 @@ function buildSearchQuery(rawQuery, selection = null) {
     // A model-identity question is local runtime metadata, not a useful search phrase.
     .filter((part) => !/^(?:(?:quale|che)\s+modello(?:\s+(?:ia|ai))?\s+(?:stai\s+(?:usando|utilizzando)|usi|utilizzi)|what\s+model\s+are\s+you\s+using)$/i.test(part));
 
-  const query = candidates.join(" ").slice(0, MAX_SEARCH_QUERY_CHARS).trim();
+  const query = candidates.join(" ")
+    .replace(/^(?:che\s+tempo\s+fa|come\s+e\s+il\s+tempo|come\s+sara\s+il\s+tempo)\s+/i, "meteo ")
+    .slice(0, MAX_SEARCH_QUERY_CHARS).trim();
   if (query) return query;
 
   // When the user explicitly asks to research the active model but gives no
@@ -322,6 +324,13 @@ function classifyWebResearchIntent(text) {
 
   if (/^(?:ciao|salve|buongiorno|buonasera|buon\s+pom[ae]riggio|grazie|ok|okay|si|no|va\s+bene|perfetto)[.!?\s]*$/i.test(query)) {
     return { shouldResearch: false, reason: "small_talk" };
+  }
+
+  // Weather questions are inherently time-sensitive, even when the user does not
+  // use the literal word "meteo" (for example: "Che tempo fa oggi a Caserta?").
+  const weatherRequest = /\\b(?:che\\s+tempo\\s+fa|come\\s+e\\s+il\\s+tempo|come\\s+sara\\s+il\\s+tempo|meteo|previsioni(?:\\s+del\\s+tempo)?|piove|piovera|pioggia|temperature?|quanti\\s+gradi|vento)\\b/i.test(query);
+  if (weatherRequest) {
+    return { shouldResearch: true, reason: "current_weather" };
   }
 
   const timeSensitive = /\b(?:oggi|ieri|domani|adesso|attualmente|ora|in\s+questo\s+momento|ultim[ei]|recent[ei]|aggiornament[oi]|questa\s+settimana|questo\s+mese|quest'anno|202[5-9]|2030|in\s+tempo\s+reale)\b/i.test(query);

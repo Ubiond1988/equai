@@ -156,7 +156,7 @@
     <div class="drawer-head"><div><p class="eyebrow">RETE VOLONTARIA</p><h2 id="p2pTitle">EquaAI P2P · Alpha</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
     <p class="note"><strong>Messaggi diretti tra due dispositivi.</strong> P2P è disattivato all'apertura. Non usa il Gateway AI, non cerca peer automaticamente e non salva messaggi o chiavi.</p>
     <label class="consent"><input id="p2pConsent" type="checkbox"> Attiva temporaneamente le connessioni P2P su questo dispositivo.</label>
-    <p class="note">La connessione usa WebRTC cifrato, ma in questa alpha non usa server STUN/TURN: prova dispositivi sulla stessa rete o direttamente raggiungibili. I codici contengono dati temporanei di connessione e possono esporre IP di rete locale: condividili solo con il destinatario.</p>
+    <p class="note">La connessione usa WebRTC cifrato e server STUN pubblici per individuare un percorso diretto. STUN comunica al servizio l'indirizzo IP pubblico; non trasporta i messaggi. Alcune reti (NAT/firewall restrittivi) richiedono comunque un relay TURN, non ancora configurato. I codici contengono dati temporanei di connessione e possono esporre IP di rete: condividili solo con il destinatario.</p>
     <div class="actions">
       <button id="p2pCreateOffer" class="primary" type="button" disabled>Crea invito</button>
       <button id="p2pAcceptOffer" class="secondary" type="button" disabled>Accetta invito</button>

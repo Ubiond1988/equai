@@ -83,21 +83,20 @@ Aggiornati README principale, piano QA e README Cloudflare:
 
 ## Evidenze CI sulla PR #114
 
-Sul commit del branch `df980d4b858447fb97dfaca5821488daf0ca3a80`, che contiene anche i test per il limite di traffico e la cache anti-replay P2P, i workflow GitHub Actions sono terminati con successo:
+Sul commit più recente del branch `6a1775b3200d31f2a45dbcf9c56ae71d9b5baa6d`, che include anche la correzione della documentazione per il kit tester, tutti i workflow GitHub Actions della PR sono terminati con successo:
 
 | Workflow | Run | Esito |
 |---|---:|---|
-| EquaAI quality checks | #294 | **Success** |
-| Gateway tests | #25 | **Success** |
-| Cloudflare Worker tests | #126 | **Success** |
-| EquaAI live web smoke checks | #85 | **Success** |
+| EquaAI quality checks | #297 | **Success** |
+| Gateway tests | #29 | **Success** |
+| Cloudflare Worker tests | #129 | **Success** |
+| EquaAI live web smoke checks | #88 | **Success** |
 
 Evidenze dai log:
 - 24 test Python standard-library superati;
 - 6 test backend FastAPI superati;
 - 24 test mobile/core superati;
-- 12 test P2P superati;
-- 5 test del nucleo di trasferimento file superati;
+- 9 test P2P superati e 5 test del nucleo di trasferimento file superati (14 test combinati);
 - 64 test Cloudflare Worker superati, incluso il nuovo test che impedisce l'inoltro di query sensibili da `POST /v1/search`;
 - compilazione Python, controlli sintassi JavaScript, build web e verifica degli asset completati;
 - smoke suite pubblica in sola lettura su Gateway, Pages, asset e CORS superata senza consumare Neurons AI.

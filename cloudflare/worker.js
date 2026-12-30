@@ -4,7 +4,8 @@ import { analyzePrivacyRequest, applyPrivacyGuard, withSecurityPolicy } from "./
 
 const ALLOWED_ORIGINS = new Set([
   "https://ubiond1988.github.io",
-  "https://hoppscotch.io"
+  "https://hoppscotch.io",
+  "https://equai.ubiond1988.workers.dev"
 ]);
 
 const MAX_BODY_BYTES = 256_000;

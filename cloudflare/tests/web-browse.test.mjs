@@ -81,7 +81,7 @@ test("does not follow a redirect to a loopback address", async () => {
   const originalFetch = globalThis.fetch;
   const requested = [];
   globalThis.fetch = async (url, options) => {
-    requested.push({ url: String(url), redirect: options.redirect });
+    requested.push({ url: String(url), redirect: options.redirect, headers: options.headers });
     return new Response(null, {
       status: 302,
       headers: { location: "http://127.0.0.1:8080/admin" }
@@ -103,7 +103,7 @@ test("revalidates each redirect and follows a safe public redirect", async () =>
   const originalFetch = globalThis.fetch;
   const requested = [];
   globalThis.fetch = async (url, options) => {
-    requested.push({ url: String(url), redirect: options.redirect });
+    requested.push({ url: String(url), redirect: options.redirect, headers: options.headers });
     if (requested.length === 1) {
       return new Response(null, {
         status: 302,
@@ -119,7 +119,9 @@ test("revalidates each redirect and follows a safe public redirect", async () =>
     const page = await fetchWebPage("https://public.example.com/start");
     assert.equal(requested.length, 2);
     assert.ok(requested.every(item => item.redirect === "manual"));
+    assert.ok(requested.every(item => item.headers["Cache-Control"] === "no-cache, no-store, max-age=0"));
     assert.equal(page.url, "https://public.example.com/final");
+    assert.ok(Number.isFinite(Date.parse(page.fetched_at)));
     assert.match(page.text, /Contenuto pubblico/);
   } finally {
     globalThis.fetch = originalFetch;

@@ -183,7 +183,13 @@ import { EquaAICore } from "./core.mjs";
         link.textContent = "[" + (index + 1) + "] " + source.title;
         row.append(link);
         const description = document.createElement("small");
-        description.textContent = [source.domain || new URL(url).hostname, source.snippet || ""].filter(Boolean).join(" · ");
+        const fetchedAt = source.fetched_at ? new Date(source.fetched_at) : null;
+        const freshness = source.page_read
+          ? (fetchedAt && Number.isFinite(fetchedAt.getTime())
+              ? "Letta il " + fetchedAt.toLocaleString("it-IT")
+              : "Pagina letta")
+          : "Testo della pagina non verificato";
+        description.textContent = [source.domain || new URL(url).hostname, freshness, source.snippet || ""].filter(Boolean).join(" · ");
         row.append(description);
         list.append(row);
       });

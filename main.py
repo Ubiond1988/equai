@@ -282,15 +282,13 @@ class App:
         """Apply the result on Tk's UI thread and unlock the composer."""
         if error:
             self._append(error)
+            # Remove the failed turn from model context before restoring it to
+            # the composer; pressing Send again must not duplicate it in history.
+            last_user = ""
+            if self.history and self.history[-1].get("role") == "user":
+                last_user = self.history.pop().get("content", "")
             if not self.prompt.get("1.0", "end").strip():
                 self.prompt.configure(state="normal")
-                # The failed request stays visible in the transcript and is
-                # restored to the input so the user can retry it.
-                last_user = next(
-                    (item["content"] for item in reversed(self.history)
-                     if item.get("role") == "user"),
-                    ""
-                )
                 self.prompt.insert("1.0", last_user)
         else:
             self.history.append({"role": "assistant", "content": answer})

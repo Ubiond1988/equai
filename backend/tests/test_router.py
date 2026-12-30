@@ -38,6 +38,24 @@ async def test_auto_remote_fallback_requires_per_request_consent():
 
 
 @pytest.mark.asyncio
+async def test_explicit_remote_requires_per_request_consent():
+    settings = Settings(allow_remote=True, remote_base_url="https://example.test/v1",
+                        remote_model="free-model", remote_api_key="secret",
+                        remote_access_class="free")
+    remote = FakeRemote()
+    router = FreeFirstRouter(settings, FakeLocal(ready=True), remote)
+    with pytest.raises(ProviderError, match="explicit consent"):
+        await router.route([{"role": "user", "content": "hello"}], "remote",
+                           allow_remote_for_request=False)
+    assert remote.calls == 0
+
+    result = await router.route([{"role": "user", "content": "hello"}], "remote",
+                                allow_remote_for_request=True)
+    assert result.provider == "configured-free-remote"
+    assert remote.calls == 1
+
+
+@pytest.mark.asyncio
 async def test_remote_is_blocked_by_default():
     settings = Settings()
     router = FreeFirstRouter(settings, FakeLocal(ready=False), FakeRemote())

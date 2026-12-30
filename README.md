@@ -13,14 +13,31 @@ EquaAI aims to make AI tools accessible across languages, devices and abilities.
 
 ## Current implementation status
 
-- **Windows desktop:** Python/Tkinter starter client in the repository root.
-- **Mobile:** responsive PWA prototype in `mobile/`; not yet a full AI chat client or native store application.
-- **Gateway prototype:** FastAPI service in `backend/` with local Ollama routing, an optional OpenAI-compatible remote adapter, basic task classification, health/model endpoints and routing tests.
-- **Not implemented yet:** desktop/PWA integration with the gateway, live provider catalogue/quotas, native mobile apps, distributed compute nodes, authentication and production deployment.
+- **Windows desktop:** Python/Tkinter starter client with local Ollama and optional development Gateway / OpenAI-compatible remote modes. It is a functional development client, not a packaged release.
+- **Mobile:** responsive PWA in `mobile/` with chat, the public Cloudflare demo Gateway, web research/source metadata, optional Italian speech, local commands, an optional avatar, basic Braille preview, haptics, and opt-in browser device-capability tools.
+- **P2P:** voluntary WebRTC messaging alpha (protocol v2) with STUN discovery, signed signaling and message packets, manual fingerprint confirmation and replay checks. TURN and real two-device acceptance testing remain outstanding.
+- **Media and device capabilities:** images/videos can be previewed locally; the current AI Gateway remains text-only. Browser capability support varies by device and browser.
+- **Automated quality:** GitHub Actions checks Python, the mobile modules and web bundle; separate workflows cover Cloudflare Worker tests and live, read-only web smoke checks.
 
-See [Gateway README](backend/README.md) and [Universal Gateway Architecture](docs/UNIVERSAL_AI_GATEWAY.md).
+### Gateway components — do not confuse the three prototypes
 
-## Run the mobile prototype
+1. **Cloudflare public demo Gateway:** `cloudflare/` serves the published PWA API through Workers AI at `https://equai-mobile-gateway.ubiond1988.workers.dev`. The current temporary demo does not require a personal token. Cloud processing is explicitly consent-gated in the PWA. It is not a production multi-user service.
+2. **FastAPI local-first Gateway:** `backend/` prefers local Ollama and can use a configured remote OpenAI-compatible provider only when its eligibility and per-request consent checks allow it.
+3. **Standard-library development Gateway:** `gateway/server.py` is a separate loopback-only development prototype that requires a Gateway token. It must not be exposed directly to the Internet.
+
+These components are not yet one consolidated, production-hardened Gateway contract.
+
+### Not production-complete
+
+Persistent user identity and per-user quotas, distributed abuse protection, managed secret lifecycle, TURN relay, production authentication, native Android/iOS store releases, integrated P2P file transfer, complete Italian Braille transcription, LIS/LIST/Malossi/Lorm translation, community compute and production deployment still require implementation, testing and review.
+
+See [Gateway README](cloudflare/README.md), [FastAPI Gateway README](backend/README.md), [development Gateway README](gateway/README.md), and [Universal Gateway Architecture](docs/UNIVERSAL_AI_GATEWAY.md).
+
+## Open the published mobile preview
+
+Canonical preview: https://ubiond1988.github.io/equai/preview/mobile/index.html
+
+The PWA is also available for local development. From the repository root:
 
 From the repository root:
 
@@ -28,7 +45,7 @@ From the repository root:
 python -m http.server 8000
 ```
 
-Open `http://localhost:8000/mobile/`. For phone installation, deploy to HTTPS and use the browser's install/add-to-home-screen command. Support varies by browser.
+Open `http://localhost:8000/mobile/`. Phone installation and browser APIs vary by browser and operating system.
 
 ## Windows desktop
 
@@ -46,12 +63,7 @@ The mobile prototype includes a basic Latin-to-Unicode-Braille preview (not a ce
 
 ## Universal AI Gateway (cloud, free-first)
 
-The project now includes the architecture and a **local development prototype** for an automatic, community-key gateway:
-- [Gateway architecture and privacy/security rules](UNIVERSAL_AI_GATEWAY_ARCHITECTURE.md)
-- [Local gateway setup](gateway/README.md)
-- [Gateway server prototype](gateway/server.py)
-
-Community provider keys must remain on a controlled server and must never be embedded in the Windows app, PWA, APK or public repository. The current prototype binds only to loopback, supports OpenAI-compatible endpoints and routes only to administrator-configured models marked free. It is not yet a public multi-user service: authentication identities, persistent per-user quotas, distributed abuse protection, secret management and production deployment still need implementation and security review. Free-tier conditions and limits can change; unlimited availability is not guaranteed.
+EquaAI currently includes multiple Gateway components at different maturity levels; they are described above and must not be treated as interchangeable. Community provider keys must remain on a controlled server and must never be embedded in the Windows app, PWA, APK or public repository. The local development Gateway binds only to loopback. The Cloudflare public demo is deliberately temporary and its isolate-local rate limiting is not a production abuse-control system. Free-tier conditions and limits can change; unlimited availability is not guaranteed.
 
 ## Models and licences
 
@@ -76,4 +88,4 @@ The selected governance direction is **mixed**: the community/member assembly de
 
 ## Development status
 
-EquaAI is an early prototype, not a production-ready universal AI service or accessibility communicator. Contributions, testing and community review are welcome.
+EquaAI is an evolving multi-platform prototype. The public PWA and several backend foundations are implemented, but the project is not a production-ready universal AI service or accessibility communicator. A green CI run does not replace real-device, accessibility, privacy or security acceptance tests. Contributions, testing and community review are welcome.

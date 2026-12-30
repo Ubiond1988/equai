@@ -6,22 +6,40 @@ import {
   formatFingerprint,
   encodeSignalCode,
   decodeSignalCode,
+  signSignal,
+  verifySignalIdentity,
   signChatPayload,
-  verifyChatPacket
+  verifyChatPacket,
+  waitForIceGathering
 } from "./p2p.mjs";
 
-function sampleSignal(identity, now = Date.now()) {
-  return {
-    protocol: "equai-p2p-v1",
+async function sampleSignal(identity, now = Date.now()) {
+  return signSignal({
+    protocol: "equai-p2p-v2",
     kind: "offer",
     createdAt: now,
     expiresAt: now + 10 * 60 * 1000,
     description: {
       type: "offer",
-      sdp: "v=0\r\na=fingerprint:sha-256 AA:BB:CC\r\na=ice-ufrag:demo\r\n"
-    },
-    identity: { publicKey: identity.publicKey, fingerprint: identity.fingerprint }
-  };
+      sdp: [
+        "v=0",
+        "a=fingerprint:sha-256 AA:BB:CC",
+        "a=ice-ufrag:demo",
+        "a=candidate:1 1 UDP 2122252543 192.0.2.10 54321 typ host",
+        ""
+      ].join("\r\n")
+    }
+  }, identity);
+}
+
+async function importVerifyKey(identity) {
+  return crypto.subtle.importKey(
+    "jwk",
+    { ...identity.publicKey, key_ops: ["verify"], ext: true },
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["verify"]
+  );
 }
 
 test("peer identity fingerprint is stable and formatted", async () => {
@@ -31,55 +49,105 @@ test("peer identity fingerprint is stable and formatted", async () => {
   assert.equal(formatFingerprint(identity.fingerprint).replaceAll(" ", ""), identity.fingerprint.toUpperCase());
 });
 
-test("offer code round-trips with bounded, versioned data", async () => {
+test("signed offer code round-trips and validates the sender", async () => {
   const identity = await createPeerIdentity();
-  const code = encodeSignalCode(sampleSignal(identity));
+  const code = encodeSignalCode(await sampleSignal(identity));
   const decoded = decodeSignalCode(code);
-  assert.equal(decoded.protocol, "equai-p2p-v1");
+  assert.equal(decoded.protocol, "equai-p2p-v2");
   assert.equal(decoded.kind, "offer");
   assert.equal(decoded.identity.fingerprint, identity.fingerprint);
   assert.ok(code.length < 100000);
+  const verified = await verifySignalIdentity(decoded);
+  assert.equal(verified.fingerprint, identity.fingerprint);
 });
 
-test("invalid and expired invitation codes are rejected", async () => {
+test("rejects malformed, expired and candidate-free invitation codes", async () => {
   const identity = await createPeerIdentity();
   assert.throws(() => decodeSignalCode("not-a-valid-code"), /codice|invito/i);
-  const expired = sampleSignal(identity, Date.now() - 20 * 60 * 1000);
+  const expired = await sampleSignal(identity, Date.now() - 20 * 60 * 1000);
   expired.expiresAt = Date.now() - 10 * 60 * 1000;
   assert.throws(() => encodeSignalCode(expired), /scaduto|data/i);
+
+  const noCandidate = await sampleSignal(identity);
+  noCandidate.description.sdp = noCandidate.description.sdp
+    .split("\r\n")
+    .filter((line) => !line.startsWith("a=candidate:"))
+    .join("\r\n");
+  assert.throws(() => encodeSignalCode(noCandidate), /candidati ICE/i);
 });
 
-test("message signatures verify and replay is rejected", async () => {
+test("signaling signature binds the identity, offer/answer metadata and complete SDP", async () => {
   const alice = await createPeerIdentity();
+  const bob = await createPeerIdentity();
+  const original = await sampleSignal(alice);
+
+  const changedSdp = {
+    ...original,
+    description: {
+      ...original.description,
+      sdp: original.description.sdp.replace("192.0.2.10", "198.51.100.20")
+    }
+  };
+  await assert.rejects(() => verifySignalIdentity(changedSdp), /firma.*alterat/i);
+
+  const substitutedIdentity = {
+    ...original,
+    identity: { publicKey: bob.publicKey, fingerprint: bob.fingerprint }
+  };
+  await assert.rejects(() => verifySignalIdentity(substitutedIdentity), /firma.*alterat/i);
+});
+
+test("ICE gathering waits for completion and never silently accepts a timeout", async () => {
+  const completingPeer = new EventTarget();
+  completingPeer.iceGatheringState = "gathering";
+  const pending = waitForIceGathering(completingPeer, 500);
+  setTimeout(() => {
+    completingPeer.iceGatheringState = "complete";
+    completingPeer.dispatchEvent(new Event("icegatheringstatechange"));
+  }, 10);
+  assert.equal(await pending, true);
+
+  const stalledPeer = new EventTarget();
+  stalledPeer.iceGatheringState = "gathering";
+  await assert.rejects(() => waitForIceGathering(stalledPeer, 15), /timeout.*ICE|ICE.*timeout/i);
+  const completePeer = { iceGatheringState: "complete" };
+  assert.equal(await waitForIceGathering(completePeer), true);
+});
+
+test("message signatures verify, bind to the sender and reject replay", async () => {
+  const alice = await createPeerIdentity();
+  const bob = await createPeerIdentity();
   const seen = new Set();
   const packet = await signChatPayload(alice, "Ciao dal peer");
-  const remoteKey = await crypto.subtle.importKey(
-    "jwk",
-    { ...alice.publicKey, key_ops: ["verify"], ext: true },
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["verify"]
-  );
-  const verified = await verifyChatPacket(packet, remoteKey, seen);
+  const aliceKey = await importVerifyKey(alice);
+  const bobKey = await importVerifyKey(bob);
+
+  const verified = await verifyChatPacket(packet, aliceKey, seen);
   assert.equal(verified.text, "Ciao dal peer");
-  await assert.rejects(() => verifyChatPacket(packet, remoteKey, seen), /ripetuto/i);
+  await assert.rejects(() => verifyChatPacket(packet, aliceKey, seen), /ripetuto/i);
+  await assert.rejects(() => verifyChatPacket(packet, bobKey), /firma/i);
+  await assert.rejects(
+    () => verifyChatPacket(packet, aliceKey, new Set(), crypto, Date.now() + 6 * 60 * 1000),
+    /scaduto/i
+  );
 });
 
-test("tampered messages and oversized text are rejected", async () => {
+test("tampered messages, invalid signatures and oversized text are rejected", async () => {
   const alice = await createPeerIdentity();
+  const aliceKey = await importVerifyKey(alice);
   const packet = await signChatPayload(alice, "messaggio integro");
-  const remoteKey = await crypto.subtle.importKey(
-    "jwk",
-    { ...alice.publicKey, key_ops: ["verify"], ext: true },
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["verify"]
-  );
   const tampered = JSON.parse(packet);
   tampered.payload.text = "messaggio alterato";
   await assert.rejects(
-    () => verifyChatPacket(JSON.stringify(tampered), remoteKey),
+    () => verifyChatPacket(JSON.stringify(tampered), aliceKey),
     /firma/i
   );
+  const invalidSignature = JSON.parse(packet);
+  invalidSignature.signature = "!";
+  await assert.rejects(
+    () => verifyChatPacket(JSON.stringify(invalidSignature), aliceKey),
+    /non valida|firma/i
+  );
   await assert.rejects(() => signChatPayload(alice, "x".repeat(4001)), /4.000/i);
+  await assert.rejects(() => signChatPayload(alice, "😀".repeat(4000)), /troppo grande/i);
 });

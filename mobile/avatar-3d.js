@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import {
-  AVATAR_MAX_FPS,
   getAvatarPixelRatio,
+  getAvatarQualityProfile,
   shouldRenderAvatarFrame
 } from "./avatar-render-policy.mjs";
 
@@ -14,12 +14,19 @@ import {
   const fallbackImage = document.getElementById("avatarFallback");
   if (!canvas || !stage) return;
 
+  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  const quality = getAvatarQualityProfile({
+    deviceMemory: navigator.deviceMemory,
+    hardwareConcurrency: navigator.hardwareConcurrency,
+    saveData: Boolean(connection?.saveData)
+  });
+
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: true,
+      antialias: quality.antialias,
       powerPreference: "low-power"
     });
   } catch (_) {
@@ -29,7 +36,7 @@ import {
 
   const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)") ?? null;
   let reducedMotion = motionQuery?.matches ?? false;
-  renderer.setPixelRatio(getAvatarPixelRatio(window.devicePixelRatio || 1, reducedMotion));
+  renderer.setPixelRatio(getAvatarPixelRatio(window.devicePixelRatio || 1, reducedMotion ? 1 : quality.maxPixelRatio));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(0x000000, 0);
 
@@ -64,9 +71,9 @@ import {
   const dark = mat(0x211914, 0.3);
   const lips = mat(0x9d4e58, 0.48);
 
-  function sphere(parent, name, material, position, scale, segments = 32) {
+  function sphere(parent, name, material, position, scale, segments = quality.sphereSegments) {
     const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(1, segments, Math.max(16, segments / 2)),
+      new THREE.SphereGeometry(1, segments, Math.max(12, Math.floor(segments / 2))),
       material
     );
     mesh.name = name;
@@ -106,13 +113,15 @@ import {
   let blinkUntil = 0;
   let lastBlink = 0;
   let lastRenderAt = Number.NEGATIVE_INFINITY;
+  let slowFrameStreak = 0;
+  let autoQualityReduced = false;
   let animationFrameId = 0;
   let isInViewport = true;
   let pagePaused = false;
   let contextLost = false;
   let disposed = false;
 
-  const frameIntervalMs = 1000 / AVATAR_MAX_FPS;
+  let frameIntervalMs = 1000 / quality.maxFps;
   const canRender = () =>
     !disposed &&
     !contextLost &&
@@ -161,6 +170,17 @@ import {
     if (!canRender() || reducedMotion) return;
 
     if (shouldRenderAvatarFrame(now, lastRenderAt, frameIntervalMs)) {
+      if (Number.isFinite(lastRenderAt) && now - lastRenderAt > frameIntervalMs * 1.8) {
+        slowFrameStreak += 1;
+      } else {
+        slowFrameStreak = 0;
+      }
+      if (!autoQualityReduced && quality.level !== "low" && slowFrameStreak >= 6) {
+        autoQualityReduced = true;
+        frameIntervalMs = 1000 / 20;
+        renderer.setPixelRatio(getAvatarPixelRatio(window.devicePixelRatio || 1, 1));
+        if (state) state.textContent = "Qualità grafica ridotta automaticamente per mantenere la fluidità.";
+      }
       lastRenderAt = now;
       const t = now / 1000;
       const targetY = pointer.x * 0.42 + Math.sin(t * 0.55) * 0.035;
@@ -253,7 +273,7 @@ import {
 
   function handleMotionPreferenceChange(event) {
     reducedMotion = event.matches;
-    renderer.setPixelRatio(getAvatarPixelRatio(window.devicePixelRatio || 1, reducedMotion));
+    renderer.setPixelRatio(getAvatarPixelRatio(window.devicePixelRatio || 1, reducedMotion ? 1 : quality.maxPixelRatio));
     lastRenderAt = Number.NEGATIVE_INFINITY;
     resize();
   }
@@ -306,6 +326,6 @@ import {
 
   window.addEventListener("beforeunload", dispose, { once: true });
   resize();
-  if (state) state.textContent = "Avatar pronto. Tocca il volto o trascina per interagire.";
+  if (state) state.textContent = `Avatar pronto · qualità ${quality.level}. Tocca il volto o trascina per interagire.`;
   updateRendering();
 })();

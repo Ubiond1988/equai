@@ -11,11 +11,19 @@ function bytes(value) {
   return value;
 }
 function safeName(value) {
-  if (typeof value !== "string" || !value.trim() || value.length > 180 ||
-      /[\\/\\0-\\x1f\\x7f]/.test(value) || value === "." || value === "..") {
+  if (typeof value !== "string" || !value.trim() || value.length > 180) {
     throw new TypeError("Nome file non valido.");
   }
-  return value.trim();
+  const name = value.trim();
+  // Character checks avoid escaping ambiguities in regex literals across tooling.
+  for (const character of name) {
+    const code = character.codePointAt(0);
+    if (character === "/" || character === "\\" || code <= 0x1f || code === 0x7f) {
+      throw new TypeError("Nome file non valido.");
+    }
+  }
+  if (name === "." || name === "..") throw new TypeError("Nome file non valido.");
+  return name;
 }
 async function sha256(data, cryptoApi = globalThis.crypto) {
   if (!cryptoApi?.subtle) throw new Error("WebCrypto non è disponibile.");

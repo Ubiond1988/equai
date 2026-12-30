@@ -17,6 +17,13 @@ const MAX_REQUESTS_PER_WINDOW = 12;
 // Cloudflare Workers AI model: no third-party API key is required.
 // Free allocation is limited by Cloudflare's daily Neurons quota.
 const DEFAULT_CHAT_MODEL = "@cf/openai/gpt-oss-20b";
+const PUBLIC_DEMO_ACCESS = Object.freeze({
+  mode: "public-demo",
+  authentication_required: false,
+  personal_token_required: false,
+  provider_api_key_required: false,
+  processing: "cloudflare-workers-ai"
+});
 
 // Best-effort preview limiter only: isolate-local and not suitable for public multi-user launch.
 const requests = new Map();
@@ -635,6 +642,9 @@ function withEquaiRuntimeContext(messages, selection) {
   const securedMessages = withSecurityPolicy(messages);
   securedMessages[0].content += [
     "Contesto verificato: assistente/progetto EquaAI; provider attivo " + selection.provider + "; modello selezionato " + selection.model + ". Se richiesto, indica questi valori senza confondere progetto, modello e piattaforma.",
+    "Accesso verificato: la demo pubblica EquaAI accetta le richieste a /v1/chat/completions senza autenticazione, senza token personale e senza chiave API di terze parti. Non affermare che l'utente debba procurarsi un token personale per conversare.",
+    "Privacy: il consenso esplicito richiesto dal client prima di inviare messaggi al cloud è distinto dall'autenticazione e non è un token.",
+    "Elaborazione: l'inferenza avviene nel cloud tramite Cloudflare Workers AI, non localmente sul telefono o sul PC. Non dichiarare che questo endpoint esegua inferenza sul dispositivo.",
     "Rispondi in modo diretto e proporzionato; evita ripetizioni e dettagli non richiesti. Approfondisci quando l'utente lo chiede."
   ].join("\n");
   return securedMessages;
@@ -694,7 +704,12 @@ export default {
     if (projectManagerResponse) return projectManagerResponse;
 
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "EquaAI Gateway", mode: "public-demo", authentication: "disabled" }, 200, origin);
+      return json({
+        ok: true,
+        service: "EquaAI Gateway",
+        ...PUBLIC_DEMO_ACCESS,
+        authentication: "disabled"
+      }, 200, origin);
     }
 
     if (request.method === "GET" && url.pathname === "/v1/models") {
@@ -708,6 +723,7 @@ export default {
           owned_by: "cloudflare"
         }],
         equai: {
+          ...PUBLIC_DEMO_ACCESS,
           provider: "cloudflare-workers-ai",
           ready,
           default_model: DEFAULT_CHAT_MODEL,
@@ -991,6 +1007,7 @@ export default {
           finish_reason: finishReason
         }],
         usage: result.usage || undefined,
+        equai_access: { ...PUBLIC_DEMO_ACCESS },
         equai_routing: {
           selection: "automatic",
           provider: "cloudflare-workers-ai",

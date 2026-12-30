@@ -4,7 +4,6 @@ import threading
 import tkinter as tk
 from tkinter import ttk
 from urllib.request import Request, urlopen
-from urllib.error import URLError, HTTPError
 from pathlib import Path
 from i18n import LANGUAGES, detect_language, tr
 from doctor import open_doctor

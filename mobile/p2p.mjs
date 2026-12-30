@@ -3,6 +3,12 @@ const SIGNAL_TTL_MS = 10 * 60 * 1000;
 const MAX_SIGNAL_CHARS = 100000;
 const MAX_CHAT_CHARS = 4000;
 const MAX_PACKET_BYTES = 12000;
+// Public STUN is used only for ICE address discovery; media/data remain end-to-end encrypted.
+// A TURN relay is still required for networks that block direct UDP paths.
+const ICE_SERVERS = [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun.cloudflare.com:3478" }
+];
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -300,12 +306,12 @@ export function initEquaAIP2P(doc = globalThis.document) {
   };
   const ensurePeer = () => {
     if (!globalThis.RTCPeerConnection) throw new Error("WebRTC non è supportato da questo browser.");
-    // Intentionally no STUN/TURN: this alpha avoids third-party relays and is for
-    // same-device or directly reachable peers. Internet traversal comes later.
-    peer = new RTCPeerConnection({ iceServers: [] });
+    // STUN discovers reachable addresses. It does not relay traffic or guarantee
+    // connectivity; TURN credentials are needed for restrictive NAT/firewall paths.
+    peer = new RTCPeerConnection({ iceServers: ICE_SERVERS });
     peer.onconnectionstatechange = () => {
       if (peer?.connectionState === "failed") {
-        status("Connessione diretta non riuscita. In questa versione non è configurato un relay.");
+        status("Connessione WebRTC non riuscita: la rete può bloccare UDP o richiedere un relay TURN. Prova prima entrambi i dispositivi sulla stessa Wi-Fi; se fallisce ancora, serve configurare TURN.");
         sync();
       }
     };

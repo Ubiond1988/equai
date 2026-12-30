@@ -95,6 +95,9 @@ test("signaling signature binds the identity, offer/answer metadata and complete
     identity: { publicKey: bob.publicKey, fingerprint: bob.fingerprint }
   };
   await assert.rejects(() => verifySignalIdentity(substitutedIdentity), /firma.*alterat/i);
+
+  const changedExpiry = { ...original, expiresAt: original.expiresAt - 1000 };
+  await assert.rejects(() => verifySignalIdentity(changedExpiry), /firma.*alterat/i);
 });
 
 test("ICE gathering waits for completion and never silently accepts a timeout", async () => {

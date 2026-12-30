@@ -81,24 +81,28 @@ Aggiornati README principale, piano QA e README Cloudflare:
 - trigger CI effettivi su `main`;
 - limite reale di due pagine web lette per ricerca, non tre.
 
-## Evidenze CI già disponibili sul commit base
+## Evidenze CI sulla PR #114
+
+Sul commit del branch `5c847b7c5daee7252c7a98bbbf6772965fce8815`, che contiene tutte le correzioni di codice e il report aggiornato, i workflow GitHub Actions sono terminati con successo:
 
 | Workflow | Run | Esito |
 |---|---:|---|
-| EquaAI quality checks | #288 | **Success** |
-| EquaAI live web smoke checks | #78 | **Success** |
-| Deploy EquaAI tester portal | #65 | **Success** |
+| EquaAI quality checks | #291 | **Success** |
+| Gateway tests | #22 | **Success** |
+| Cloudflare Worker tests | #123 | **Success** |
+| EquaAI live web smoke checks | #82 | **Success** |
 
-Nel log quality del commit base risultano:
+Evidenze dai log:
 - 24 test Python standard-library superati;
+- 6 test backend FastAPI superati;
 - 24 test mobile/core superati;
 - 12 test P2P superati;
 - 5 test del nucleo di trasferimento file superati;
-- backend pytest, compilazione Python, controlli sintassi JavaScript e build web completati con successo.
+- 64 test Cloudflare Worker superati, incluso il nuovo test che impedisce l'inoltro di query sensibili da `POST /v1/search`;
+- compilazione Python, controlli sintassi JavaScript, build web e verifica degli asset completati;
+- smoke suite pubblica in sola lettura su Gateway, Pages, asset e CORS superata senza consumare Neurons AI.
 
-La smoke suite pubblica ha verificato in sola lettura Gateway, Pages, asset e CORS senza consumare Neurons AI. Non prova qualità delle risposte del modello, collegamento P2P reale o funzionamento su ogni telefono.
-
-Le correzioni di questo branch richiedono ora una nuova esecuzione dei workflow PR, inclusi i test Cloudflare attivati dai cambiamenti sotto `cloudflare/`.
+Questi esiti dimostrano il superamento degli scenari automatizzati presenti. Non dimostrano collegamento P2P reale, corretto funzionamento su ogni telefono, sicurezza indipendente o conformità di accessibilità.
 
 ## Rischi e limiti che restano aperti
 

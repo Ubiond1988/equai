@@ -44,7 +44,7 @@
         add("Indirizzo Gateway", gatewayValid, gatewayValid ? "Formato sicuro; il servizio non è ancora stato contattato." : "URL assente o non valido.", "Controlla indirizzo e protocollo. Per endpoint remoti usa HTTPS.");
       }
     } catch (_) { add("Indirizzo Gateway", false, "Indirizzo assente o non valido.", "Inserisci un URL Gateway valido solo se disponi di un server autorizzato."); }
-    add("Autenticazione demo", true, "La chat pubblica non richiede un token personale o una chiave API del provider.", "Il consenso cloud è una scelta separata, necessaria prima di inviare messaggi al servizio remoto.");
+    add("Autenticazione demo", true, "Il Gateway demo pubblico EquaAI accetta la chat senza token personale o chiave API del provider.", "Gateway esterni personalizzati possono avere requisiti diversi. Il consenso cloud resta distinto dall’autenticazione.");
     add("Consenso cloud", !!$("cloudConsent")?.checked, $("cloudConsent")?.checked ? "Consenso attivo nel browser." : "Consenso non attivo.", "Attiva il consenso solo se desideri inviare testo a un servizio esterno.");
     return { gatewayValid, checks: [...checks] };
   }

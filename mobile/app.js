@@ -6,7 +6,7 @@ import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
   const assistantCore = new EquaAICore();
   window.EquaAICore = assistantCore;
 
-  const DEFAULT_GATEWAY_URL = "https://equai-mobile-gateway.ubiond1988.workers.dev";
+  const DEFAULT_GATEWAY_URL = window.location.origin;
   const MAX_MESSAGE_CHARS = 8000;
   const REQUEST_TIMEOUT_MS = 60000;
   const CONSENT_KEY = "equai.cloudConsent";

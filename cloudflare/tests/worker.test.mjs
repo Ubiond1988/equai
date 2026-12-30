@@ -893,6 +893,36 @@ test("web search rejects empty or overly long queries", async () => {
   assert.equal(long.status, 400);
 });
 
+test("direct web search blocks personal data and credentials before contacting external providers", async () => {
+  const previousFetch = globalThis.fetch;
+  let outboundCalls = 0;
+  globalThis.fetch = async () => {
+    outboundCalls += 1;
+    throw new Error("Sensitive search queries must never reach external providers");
+  };
+  const sensitiveQueries = [
+    "email: test.person@example.com",
+    "telefono +390000000001",
+    "codice cliente TEST-77120",
+    "api_key=SECRET_VALUE_123"
+  ];
+  try {
+    for (const [index, query] of sensitiveQueries.entries()) {
+      const response = await worker.fetch(
+        searchRequest({ query }, "198.51.100." + (140 + index)),
+        {}
+      );
+      assert.equal(response.status, 400, query);
+      const result = await response.json();
+      assert.equal(result.error.code, "sensitive_search_query", query);
+      assert.equal(response.headers.get("access-control-allow-origin"), origin);
+    }
+    assert.equal(outboundCalls, 0, "no sensitive query may reach DuckDuckGo, Bing or Brave");
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("web search rate-limits repeated requests per IP", async () => {
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response("", { status: 200 });

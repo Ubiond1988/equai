@@ -332,6 +332,7 @@ export function initEquaAIP2P(doc = globalThis.document) {
     remoteIdentity = null;
     role = "";
     seenIds.clear();
+    inboundMessageTimes.length = 0;
     setCode("");
     $("p2pLocalCode").value = "";
     $("p2pRemoteCode").value = "";

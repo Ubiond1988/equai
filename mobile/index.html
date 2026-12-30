@@ -62,11 +62,10 @@
   <aside class="drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-label="Configurazioni" aria-hidden="true" inert>
     <div class="drawer-head"><div><p class="eyebrow">PERSONALIZZA</p><h2 id="settingsTitle">Configurazioni</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
     <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="https://equai-mobile-gateway.ubiond1988.workers.dev" placeholder="https://indirizzo-del-tuo-gateway" autocomplete="url" spellcheck="false">
-    <label for="gatewayToken">Token di accesso (facoltativo per la demo)</label><input id="gatewayToken" type="password" autocomplete="off" placeholder="Token Gateway, solo se richiesto">
     <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud.</label>
     <label class="consent"><input id="analyticsConsent" type="checkbox"> Consento facoltativamente alla raccolta di statistiche d’uso anonime per migliorare EquaAI (PostHog). Nessun testo di chat, audio o dato personale viene inviato.</label>
     <p class="note">Le statistiche sono separate dal consenso cloud, disattivate per impostazione iniziale e revocabili qui. PostHog non registra sessioni né acquisisce automaticamente clic o contenuti.</p>
-    <p class="note">Su Android, 127.0.0.1 indica il telefono, non il PC. Il Gateway EquaAI pubblico di prova è già impostato e non richiede token. Il consenso cloud viene ricordato su questo dispositivo e può essere revocato qui.</p>
+    <p class="note">Su Android, 127.0.0.1 indica il telefono, non il PC. La chat demo pubblica non richiede un token personale né una chiave API del provider. Il consenso cloud, distinto dall’autenticazione, viene ricordato su questo dispositivo e può essere revocato qui.</p>
     <button class="primary wide" id="saveSettings" type="button">Salva configurazione</button>
     <button class="secondary wide" id="openDoctorFromSettings" type="button" aria-controls="doctorDrawer" aria-expanded="false">Apri EquaAI Doctor</button><hr>
     <h3>Voce e visualizzazione</h3>

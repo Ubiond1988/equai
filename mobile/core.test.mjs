@@ -71,3 +71,40 @@ test("EquaAI does not evaluate unsafe or invalid arithmetic expressions", () => 
   assert.equal(core.executeLocalCommand("2 ** 8"), null);
   assert.equal(core.executeLocalCommand("1 / (2 - 2)"), null);
 });
+
+test("safe inline Markdown parser formats common emphasis and code", async () => {
+  const { parseInlineMarkdown } = await import("./core.mjs");
+  assert.deepEqual(parseInlineMarkdown("Modello **GPT-OSS** su `Workers AI`, _demo_ e __pubblica__."), [
+    { type: "text", text: "Modello " },
+    { type: "strong", text: "GPT-OSS" },
+    { type: "text", text: " su " },
+    { type: "code", text: "Workers AI" },
+    { type: "text", text: ", " },
+    { type: "em", text: "demo" },
+    { type: "text", text: " e " },
+    { type: "strong", text: "pubblica" },
+    { type: "text", text: "." }
+  ]);
+});
+
+test("safe inline Markdown parser preserves newlines and plain text", async () => {
+  const { parseInlineMarkdown } = await import("./core.mjs");
+  assert.deepEqual(parseInlineMarkdown("Prima riga\nSeconda riga"), [
+    { type: "text", text: "Prima riga\nSeconda riga" }
+  ]);
+});
+
+test("safe inline Markdown parser never treats HTML as markup", async () => {
+  const { parseInlineMarkdown } = await import("./core.mjs");
+  assert.deepEqual(parseInlineMarkdown("<img src=x onerror=alert(1)> **testo**"), [
+    { type: "text", text: "<img src=x onerror=alert(1)> " },
+    { type: "strong", text: "testo" }
+  ]);
+});
+
+test("safe inline Markdown parser leaves unmatched delimiters untouched", async () => {
+  const { parseInlineMarkdown } = await import("./core.mjs");
+  assert.deepEqual(parseInlineMarkdown("Un *asterisco non chiuso e `codice"), [
+    { type: "text", text: "Un *asterisco non chiuso e `codice" }
+  ]);
+});

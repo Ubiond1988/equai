@@ -1,5 +1,4 @@
-import { EquaAICore } from "./core.mjs";
-import { parseInlineMarkdown } from "./markdown.mjs";
+import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
 
 (() => {
   "use strict";

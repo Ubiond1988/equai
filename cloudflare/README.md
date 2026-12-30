@@ -1,10 +1,12 @@
 # EquaAI Cloudflare Gateway — public demo preview
 
+La PWA è pubblicata separatamente su GitHub Pages: https://ubiond1988.github.io/equai/preview/mobile/index.html. Questo Worker è il solo endpoint API; non aprire il dominio del Gateway come interfaccia web.
+
 This Worker uses Cloudflare Workers AI directly. Groq and third-party API keys are not required.
 
 ## Cloudflare Workers configuration
 
-For the Worker named `equai-mobile-gateway`:
+Deploy the Worker named `equai-mobile-gateway`:
 
 - Production branch: `main` (after merging this pull request)
 - Root directory: `cloudflare`

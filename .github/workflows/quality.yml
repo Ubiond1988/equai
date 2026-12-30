@@ -57,7 +57,7 @@ jobs:
           node --check mobile/avatar-render-policy.mjs
           node --check mobile/native-voice.js
           node --test mobile/core.test.mjs mobile/analytics.test.mjs mobile/device-capabilities.test.mjs mobile/avatar-render-policy.test.mjs
-          node --test mobile/p2p.test.mjs
+          node --test mobile/p2p.test.mjs mobile/p2p-file-transfer.test.mjs
           node --check mobile/avatar-3d.js
           node --check mobile/doctor.js
           node --check mobile/project-manager.js
@@ -76,6 +76,7 @@ jobs:
           test -s www/styles.css
           test -s www/app.js
           test -s www/p2p.mjs
+          test -s www/p2p-file-transfer.mjs
           test -s www/analytics.js
           test -s www/core.mjs
           test -s www/device-capabilities.mjs

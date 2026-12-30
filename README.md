@@ -39,8 +39,6 @@ Canonical preview: https://ubiond1988.github.io/equai/preview/mobile/index.html
 
 The PWA is also available for local development. From the repository root:
 
-From the repository root:
-
 ```bash
 python -m http.server 8000
 ```

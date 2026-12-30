@@ -276,6 +276,9 @@ export function initEquaAIP2P(doc = globalThis.document) {
   let role = "";
   let trusted = false;
   const seenIds = new Set();
+  const inboundMessageTimes = [];
+  const MAX_INBOUND_MESSAGES_PER_MINUTE = 60;
+  const MAX_SEEN_MESSAGE_IDS = 1024;
 
   const status = (message) => { $("p2pStatus").textContent = message; };
   const addChatLine = (speaker, text) => {
@@ -287,6 +290,11 @@ export function initEquaAIP2P(doc = globalThis.document) {
     body.textContent = text;
     line.append(label, body);
     $("p2pChat").append(line);
+    // Keep the transient conversation bounded even if a trusted peer sends
+    // many messages during a long-running session.
+    while ($("p2pChat").childElementCount > 200) {
+      $("p2pChat").firstElementChild?.remove();
+    }
     $("p2pChat").scrollTop = $("p2pChat").scrollHeight;
   };
   const setCode = (value) => { $("p2pLocalCode").value = value; };
@@ -351,8 +359,22 @@ export function initEquaAIP2P(doc = globalThis.document) {
         status("Messaggio ignorato: identità peer non ancora confermata.");
         return;
       }
+      const now = Date.now();
+      while (inboundMessageTimes.length && now - inboundMessageTimes[0] >= 60_000) {
+        inboundMessageTimes.shift();
+      }
+      if (inboundMessageTimes.length >= MAX_INBOUND_MESSAGES_PER_MINUTE) {
+        status("Limite temporaneo raggiunto: il peer sta inviando troppi messaggi. Attendi prima di continuare.");
+        return;
+      }
+      inboundMessageTimes.push(now);
       try {
         const payload = await verifyChatPacket(event.data, remoteIdentity.publicKey, seenIds);
+        // Keep enough recent IDs to cover the full accepted message timestamp
+        // window, while preventing an unbounded replay cache.
+        if (seenIds.size > MAX_SEEN_MESSAGE_IDS) {
+          seenIds.delete(seenIds.values().next().value);
+        }
         addChatLine("Peer", payload.text);
       } catch (error) {
         status("Messaggio rifiutato: " + formatError(error));

@@ -84,6 +84,13 @@ function initMediaViewer() {
 
   if (!picker || !opener || !previewList || !viewer || !viewerContent) return;
 
+  function mediaNotice(message) {
+    setText("mediaPreviewStatus", message);
+    const status = byId("mediaPreviewStatus");
+    if (status) status.hidden = false;
+    setFeedback(message);
+  }
+
   function openViewer(source, kind, title, isRemote) {
     viewerContent.replaceChildren();
     if (viewerTitle) viewerTitle.textContent = title || (kind === "image" ? "Immagine" : "Video");
@@ -115,7 +122,7 @@ function initMediaViewer() {
     const files = Array.from(picker.files || []);
     if (!files.length) return;
     if (previewList.children.length + files.length > maxFiles) {
-      setFeedback("Puoi tenere aperti al massimo " + maxFiles + " file alla volta. Rimuovine qualcuno prima di aggiungerne altri.");
+      mediaNotice("Puoi tenere aperti al massimo " + maxFiles + " file alla volta. Rimuovine qualcuno prima di aggiungerne altri.");
       picker.value = "";
       return;
     }
@@ -165,7 +172,11 @@ function initMediaViewer() {
         card.remove();
         URL.revokeObjectURL(url);
         objectUrls.delete(url);
-        if (!previewList.children.length) previewList.hidden = true;
+        if (!previewList.children.length) {
+          previewList.hidden = true;
+          const status = byId("mediaPreviewStatus");
+          if (status) status.hidden = true;
+        }
       });
       details.append(name, open, remove);
       card.append(thumbnail, details);
@@ -173,7 +184,7 @@ function initMediaViewer() {
       added += 1;
     }
     previewList.hidden = previewList.children.length === 0;
-    setFeedback(added
+    mediaNotice(added
       ? added + " file pronti per l'anteprima locale. Nessun file è stato caricato o inviato a EquaAI."
       : "Nessun file compatibile aggiunto.");
     picker.value = "";

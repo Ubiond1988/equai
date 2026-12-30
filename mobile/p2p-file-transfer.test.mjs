@@ -42,3 +42,13 @@ test("rejects expired transfers and path traversal in received metadata", async 
   const unsafe = { ...manifest, name: "../../x" };
   await assert.rejects(() => assembleFileChunks(unsafe, chunks), /Nome file/);
 });
+
+test("accepts ordinary filenames and rejects separators and control characters", async () => {
+  for (const name of ["foto.bin", "immagine-01.jpg", "report 2026.pdf", "a_b-c.txt"]) {
+    const manifest = await createFileTransferManifest({ name, data: sample(1) });
+    assert.equal(manifest.name, name);
+  }
+  for (const name of ["../segreto", "folder\\\\file.txt", "bad\\nname.txt", "bad\\u0000name"]) {
+    await assert.rejects(() => createFileTransferManifest({ name, data: sample(1) }), /Nome file/);
+  }
+});

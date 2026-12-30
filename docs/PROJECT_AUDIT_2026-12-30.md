@@ -140,7 +140,7 @@ Le correzioni di questo branch richiedono ora una nuova esecuzione dei workflow 
 
 - Repository: https://github.com/Ubiond1988/equai
 - Branch audit: https://github.com/Ubiond1988/equai/tree/fix/audit-remote-consent-gate
-- Pull request: da aprire dopo il completamento delle correzioni e la verifica dei test
+- Pull request draft #114: https://github.com/Ubiond1988/equai/pull/114
 - PWA: https://ubiond1988.github.io/equai/preview/mobile/index.html
 - Gateway health: https://equai-mobile-gateway.ubiond1988.workers.dev/health
 - Gateway models: https://equai-mobile-gateway.ubiond1988.workers.dev/v1/models

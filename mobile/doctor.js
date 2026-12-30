@@ -25,7 +25,6 @@
     add("Dettatura", nativeSttReady || browserSttReady, nativeSttReady ? "Riconoscimento vocale Android nativo collegato." : browserSttReady ? "Riconoscimento vocale del browser disponibile." : "Nessun motore di dettatura rilevato.", "Concedi il permesso microfono e verifica che sia disponibile il servizio di riconoscimento vocale.");
     add("Vibrazione", "vibrate" in navigator, "Supporto API: " + ("vibrate" in navigator ? "disponibile" : "non disponibile"), "La vibrazione dipende da browser, sistema e impostazioni.");
     const gateway = $("gatewayUrl")?.value.trim() || "";
-    const tokenPresent = !!$("gatewayToken")?.value.trim();
     let gatewayValid = false;
     try {
       const parsed = new URL(gateway);
@@ -38,16 +37,16 @@
       if (isMobileDevice && isLoopback) {
         add("Indirizzo Gateway", false, "localhost e 127.0.0.1 indicano questo telefono, non il PC.", "Inserisci l'indirizzo HTTPS del Gateway raggiungibile dal telefono. Non esporre direttamente il prototipo locale.");
       } else if (hasSensitiveUrlParts) {
-        add("Indirizzo Gateway", false, "L'URL contiene credenziali, parametri o frammenti non ammessi.", "Rimuovi username, password, query e frammento dall'URL. Conserva il token soltanto nel campo dedicato.");
+        add("Indirizzo Gateway", false, "L'URL contiene credenziali, parametri o frammenti non ammessi.", "Rimuovi username, password, query e frammento dall'URL.");
       } else if (parsed.protocol === "http:" && !isLoopback) {
-        add("Indirizzo Gateway", false, "Un endpoint remoto HTTP non protegge il token durante il transito.", "Usa HTTPS per ogni Gateway remoto. HTTP è ammesso soltanto per un servizio loopback sullo stesso dispositivo.");
+        add("Indirizzo Gateway", false, "Un endpoint remoto HTTP non protegge i dati durante il transito.", "Usa HTTPS per ogni Gateway remoto. HTTP è ammesso soltanto per un servizio loopback sullo stesso dispositivo.");
       } else {
         add("Indirizzo Gateway", gatewayValid, gatewayValid ? "Formato sicuro; il servizio non è ancora stato contattato." : "URL assente o non valido.", "Controlla indirizzo e protocollo. Per endpoint remoti usa HTTPS.");
       }
     } catch (_) { add("Indirizzo Gateway", false, "Indirizzo assente o non valido.", "Inserisci un URL Gateway valido solo se disponi di un server autorizzato."); }
-    add("Token Gateway", true, tokenPresent ? "È presente un token; il suo valore non viene mostrato né incluso nel report." : "Nessun token inserito: la demo pubblica può funzionare senza token; un Gateway protetto può richiederlo.", "Il token è facoltativo per la demo pubblica. Non incollare mai chiavi API dei provider.");
+    add("Autenticazione demo", true, "La chat pubblica non richiede un token personale o una chiave API del provider.", "Il consenso cloud è una scelta separata, necessaria prima di inviare messaggi al servizio remoto.");
     add("Consenso cloud", !!$("cloudConsent")?.checked, $("cloudConsent")?.checked ? "Consenso attivo nel browser." : "Consenso non attivo.", "Attiva il consenso solo se desideri inviare testo a un servizio esterno.");
-    return { gatewayValid, tokenPresent, checks: [...checks] };
+    return { gatewayValid, checks: [...checks] };
   }
   function render(result) {
     output.innerHTML = result.checks.map((item) => '<article class="doctor-result"><strong class="' + (item.ok ? "doctor-ok" : "doctor-warn") + '">' + (item.ok ? "OK" : "DA CONTROLLARE") + " · " + safeText(item.name) + '</strong><p>' + safeText(item.detail) + '</p><small>' + safeText(item.advice) + "</small></article>").join("");
@@ -66,7 +65,6 @@
     const result = diagnose();
     render(result);
     const base = $("gatewayUrl")?.value.trim().replace(/\/+$/, "");
-    const token = $("gatewayToken")?.value.trim();
     if (!$("cloudConsent")?.checked) { status.textContent = "Per chiedere l'analisi all'IA devi prima attivare il consenso cloud."; return; }
     if (!base) { status.textContent = "Configura l'indirizzo Gateway prima dell'analisi IA. Nessun dato è stato inviato."; return; }
     if (!result.gatewayValid) { status.textContent = "L'indirizzo Gateway non è valido. Correggilo prima dell'analisi IA."; return; }
@@ -77,11 +75,7 @@
     try {
       const response = await fetch(base + "/v1/chat/completions", {
         method: "POST",
-        headers: (() => {
-          const headers = {"Content-Type":"application/json"};
-          if (token) headers.Authorization = "Bearer " + token;
-          return headers;
-        })(),
+        headers: {"Content-Type":"application/json"},
         body: JSON.stringify({model:"auto",stream:false,allow_remote:true,messages:[
           {role:"system",content:"Sei EquaAI Doctor. Analizza un riepilogo tecnico minimizzato. Non chiedere segreti o dati personali. Non fingere di aver eseguito riparazioni o test di rete. Proponi solo passaggi reversibili, spiegando rischi e chiedendo conferma prima di ogni modifica. Distingui fatti, ipotesi e controlli non eseguiti. Rispondi in italiano."},
           {role:"user",content:"Analizza questi controlli locali EquaAI e suggerisci una procedura assistita:\n"+summary}

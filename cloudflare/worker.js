@@ -328,7 +328,7 @@ function classifyWebResearchIntent(text) {
 
   // Weather questions are inherently time-sensitive, even when the user does not
   // use the literal word "meteo" (for example: "Che tempo fa oggi a Caserta?").
-  const weatherRequest = /\\b(?:che\\s+tempo\\s+fa|come\\s+e\\s+il\\s+tempo|come\\s+sara\\s+il\\s+tempo|meteo|previsioni(?:\\s+del\\s+tempo)?|piove|piovera|pioggia|temperature?|quanti\\s+gradi|vento)\\b/i.test(query);
+  const weatherRequest = /\b(?:che\s+tempo\s+fa|come\s+e\s+il\s+tempo|come\s+sara\s+il\s+tempo|meteo|previsioni(?:\s+del\s+tempo)?|piove|piovera|pioggia|temperature?|quanti\s+gradi|vento)\b/i.test(query);
   if (weatherRequest) {
     return { shouldResearch: true, reason: "current_weather" };
   }

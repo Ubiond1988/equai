@@ -51,9 +51,10 @@ jobs:
         run: |
           node --check mobile/app.js
           node --check mobile/core.mjs
+          node --check mobile/device-capabilities.mjs
           node --check mobile/avatar.js
           node --check mobile/native-voice.js
-          node --test mobile/core.test.mjs mobile/analytics.test.mjs
+          node --test mobile/core.test.mjs mobile/analytics.test.mjs mobile/device-capabilities.test.mjs
           node --check mobile/avatar-3d.js
           node --check mobile/doctor.js
           node --check mobile/project-manager.js
@@ -73,6 +74,7 @@ jobs:
           test -s www/app.js
           test -s www/analytics.js
           test -s www/core.mjs
+          test -s www/device-capabilities.mjs
           test -s www/avatar-3d.js
           test -s www/native-voice.js
           test -s www/doctor.js

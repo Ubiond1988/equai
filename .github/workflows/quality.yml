@@ -50,12 +50,14 @@ jobs:
       - name: Check mobile JavaScript syntax and tests
         run: |
           node --check mobile/app.js
+          node --check mobile/p2p.mjs
           node --check mobile/core.mjs
           node --check mobile/device-capabilities.mjs
           node --check mobile/avatar.js
           node --check mobile/avatar-render-policy.mjs
           node --check mobile/native-voice.js
           node --test mobile/core.test.mjs mobile/analytics.test.mjs mobile/device-capabilities.test.mjs mobile/avatar-render-policy.test.mjs
+          node --test mobile/p2p.test.mjs
           node --check mobile/avatar-3d.js
           node --check mobile/doctor.js
           node --check mobile/project-manager.js
@@ -73,6 +75,7 @@ jobs:
           test -s www/index.html
           test -s www/styles.css
           test -s www/app.js
+          test -s www/p2p.mjs
           test -s www/analytics.js
           test -s www/core.mjs
           test -s www/device-capabilities.mjs

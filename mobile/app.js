@@ -296,6 +296,7 @@ import { EquaAICore } from "./core.mjs";
     const localAction = assistantCore.executeLocalCommand(text);
     if (localAction) {
       const isZeroNeuronReply = localAction.handled && localAction.action.startsWith("local");
+      window.EquaAIMetrics?.capture("local_command");
       addMessage("user", text);
       addMessage("assistant", localAction.message, localAction.handled
         ? (isZeroNeuronReply
@@ -327,6 +328,7 @@ import { EquaAICore } from "./core.mjs";
       return;
     }
 
+    window.EquaAIMetrics?.capture("chat_sent");
     const userMessage = addMessage("user", text);
     conversation.push({ role: "user", content: text });
     trimConversation();
@@ -398,6 +400,7 @@ import { EquaAICore } from "./core.mjs";
               ? "Ricerca web sospesa per non inviare dati personali a motori esterni"
               : "Navigazione web non necessaria per questo messaggio");
       addMessage("assistant", answer, metaParts.join(" · "), webResults, webInfo.query || "");
+      window.EquaAIMetrics?.capture("chat_response");
       window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: answer } }));
       setStatus(webInfo.page_read
         ? "Risposta pronta · EquaAI ha letto " + webResults.filter((source) => source.page_read).length + " pagine web. Apri le fonti qui sotto."
@@ -409,6 +412,7 @@ import { EquaAICore } from "./core.mjs";
               ? "Risposta pronta · ricerca web sospesa per proteggere i dati personali."
               : "Risposta pronta.");
     } catch (error) {
+      window.EquaAIMetrics?.capture("chat_error");
       conversation.pop();
       userMessage.remove();
       if (!chatInput.value.trim()) chatInput.value = text;

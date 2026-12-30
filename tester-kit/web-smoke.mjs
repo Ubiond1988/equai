@@ -33,7 +33,8 @@ export async function runWebSmokeChecks({
   siteBaseUrl = "https://ubiond1988.github.io/equai/",
   gatewayUrl = DEFAULT_GATEWAY_URL,
   fetchImpl = globalThis.fetch,
-  timeoutMs = 10000
+  timeoutMs = 10000,
+  checkRootEntrypoint = true
 } = {}) {
   const root = new URL("./", siteBaseUrl).href;
   const pageOrigin = new URL(root).origin;
@@ -109,6 +110,19 @@ export async function runWebSmokeChecks({
         detail: "HTTP " + response.status + " · componenti principali " + found + "/" + required.length
       };
     }),
+    ...(checkRootEntrypoint ? [execute("Ingresso principale EquaAI", async () => {
+      const { response, text } = await request(fetchImpl, root, {}, timeoutMs);
+      const hasMarker = text.includes('name="equai-entrypoint" content="mobile-preview"');
+      const hasRedirect = text.includes('url=./preview/mobile/index.html');
+      const hasFallback = text.includes('href="./preview/mobile/index.html"');
+      const ok = response.status === 200 && hasMarker && hasRedirect && hasFallback;
+      return {
+        ok,
+        url: root,
+        detail: "HTTP " + response.status +
+          " · instradamento verso /preview/mobile/ " + (ok ? "presente" : "non trovato")
+      };
+    })] : []),
     execute("Portale Tester", async () => {
       const { response, text } = await request(fetchImpl, portalUrl, {}, timeoutMs);
       const ok = response.status === 200 && text.includes("Portale EquaAI Tester") &&

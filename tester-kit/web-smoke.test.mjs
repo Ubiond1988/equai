@@ -1,8 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { runWebSmokeChecks } from "./web-smoke.mjs";
 
-const checks = await runWebSmokeChecks();
+const entrypointHtml = await readFile(new URL("./index.html", import.meta.url), "utf8");
+
+test("static Pages root entrypoint redirects to the published mobile app", () => {
+  assert.match(entrypointHtml, /name="equai-entrypoint" content="mobile-preview"/);
+  assert.match(entrypointHtml, /http-equiv="refresh" content="0; url=\.\/preview\/mobile\/index\.html"/);
+  assert.match(entrypointHtml, /href="\.\/preview\/mobile\/index\.html"/);
+});
+
+const verifyDeployedRoot = ["workflow_run", "workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME);
+const checks = await runWebSmokeChecks({ checkRootEntrypoint: verifyDeployedRoot });
 
 for (const check of checks) {
   test("live web smoke: " + check.name, () => {

@@ -800,6 +800,17 @@ export default {
       if (!query || query.length > MAX_SEARCH_QUERY_CHARS) {
         return json({ error: { message: "La ricerca deve contenere da 1 a 400 caratteri." } }, 400, origin);
       }
+      // Apply the same outbound privacy gate used by chat research. The public
+      // /v1/search route must not become a shortcut for sending identifiers,
+      // contact details or credentials to external search providers.
+      if (!isSafeSearchQuery(query)) {
+        return json({
+          error: {
+            message: "La ricerca contiene dati personali o credenziali e non è stata inoltrata ai motori esterni.",
+            code: "sensitive_search_query"
+          }
+        }, 400, origin);
+      }
       const requestedLimit = Number(payload.limit);
       const limit = Number.isInteger(requestedLimit) ? Math.max(1, Math.min(MAX_SEARCH_RESULTS, requestedLimit)) : 6;
       const attempts = [

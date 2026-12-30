@@ -29,7 +29,7 @@ class AuthTests(unittest.TestCase):
         return status
 
     def test_non_ascii_token_gets_401(self):
-        self.assertEqual(self.post("Bearer \\u00e8"), 401)
+        self.assertEqual(self.post("Bearer \u00e8"), 401)
 
     def test_failed_attempts_are_limited(self):
         limit = server.MAX_REQUESTS_PER_WINDOW

@@ -271,6 +271,58 @@ test("ordinary greetings and conversational questions do not trigger web search"
   }
 });
 
+test("natural weather questions automatically search and read a current public source", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (input, options = {}) => {
+    const url = new URL(String(input));
+    if (url.hostname === "html.duckduckgo.com") {
+      return new Response(
+        '<div class="result"><a class="result__a" href="https://weather.example/caserta">Meteo Caserta oggi: previsioni</a><div class="result__snippet">Meteo e temperatura aggiornati per Caserta.</div></div>',
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    if (url.hostname === "www.bing.com") {
+      return new Response(
+        '<rss><channel><item><title>Meteo Caserta oggi: previsioni</title><link>https://weather.example/caserta</link><description>Temperatura e condizioni a Caserta.</description></item></channel></rss>',
+        { status: 200, headers: { "content-type": "application/rss+xml" } }
+      );
+    }
+    if (url.hostname === "weather.example") {
+      assert.equal(options.headers?.["Cache-Control"], "no-cache, no-store, max-age=0");
+      return new Response(
+        "<html><title>Meteo Caserta oggi</title><body><main><h1>Caserta</h1><p>Condizioni osservate alla consultazione: cielo sereno, temperatura 17 gradi.</p></main></body></html>",
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+
+  try {
+    const weatherMessages = [{ role: "user", content: "Che tempo fa oggi a Caserta?" }];
+    const response = await worker.fetch(chatRequest({ messages: weatherMessages }, "198.51.100.124"), {
+      AI: {
+        run: async (_model, payload) => {
+          assert.ok(payload.messages.some((item) =>
+            item.role === "user" && item.content.includes("Condizioni osservate alla consultazione")
+          ));
+          return { response: "Ho consultato una pagina meteo aggiornata per Caserta [1]." };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.equai_web.research_intent, "current_weather");
+    assert.equal(result.equai_web.query, "meteo oggi a Caserta");
+    assert.equal(result.equai_web.browsing_attempted, true);
+    assert.equal(result.equai_web.page_read, true);
+    assert.equal(result.equai_web.sources.length, 1);
+    assert.equal(result.equai_web.sources[0].page_read, true);
+    assert.ok(Number.isFinite(Date.parse(result.equai_web.sources[0].fetched_at)));
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("chat discards irrelevant search results instead of presenting them as evidence", async () => {
   const previousFetch = globalThis.fetch;
   let pageReads = 0;

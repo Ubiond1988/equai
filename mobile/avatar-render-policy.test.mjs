@@ -44,6 +44,7 @@ test("frame pacing renders immediately and then respects the interval", () => {
   assert.equal(shouldRenderAvatarFrame(0, Number.NEGATIVE_INFINITY, interval), true);
   assert.equal(shouldRenderAvatarFrame(20, 0, interval), false);
   assert.equal(shouldRenderAvatarFrame(34, 0, interval), true);
+  assert.equal(shouldRenderAvatarFrame(16.7, 0, 1000 / 60), true);
 });
 
 test("frame pacing rejects invalid timestamps and intervals", () => {

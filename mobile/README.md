@@ -64,7 +64,7 @@ La PWA include una prima prova di messaggistica peer-to-peer, separata dalla cha
 - I messaggi viaggiano su un WebRTC DataChannel con cifratura DTLS del trasporto e firma ECDSA P-256 per verificare l'integrità e l'origine dei pacchetti.
 - Prima di inviare messaggi, entrambi devono confrontare le impronte digitali mostrate dall'app attraverso un canale separato e attendibile e confermare esplicitamente l'identità del peer.
 - Le chiavi e la cronologia P2P restano in memoria e vengono cancellate disconnettendo, revocando il consenso o ricaricando la pagina.
-- Questa alpha non configura relay STUN/TURN: le connessioni sono limitate ai peer direttamente raggiungibili, ad esempio sulla stessa rete. La connessione Internet tra reti con NAT restrittivo non è garantita.
+- Questa alpha usa server STUN pubblici per tentare la connessione diretta tra reti diverse; il servizio STUN può vedere l'indirizzo IP pubblico, ma non trasporta i messaggi. Non è ancora configurato un relay TURN: reti con NAT/firewall restrittivi possono quindi impedire la connessione. In quel caso serve un TURN configurato con credenziali temporanee.
 - I codici di segnalazione scadono dopo 10 minuti e contengono metadati temporanei di rete. Condividili solo con il destinatario previsto.
 - In questa fase non sono implementati trasferimento file, condivisione di storage, nodi di calcolo o AI distribuita. Queste funzioni richiedono componenti, consensi e verifiche separati.
 

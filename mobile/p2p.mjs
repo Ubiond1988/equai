@@ -72,7 +72,8 @@ function assertSignalShape(signal, now = Date.now()) {
     throw new TypeError("Descrizione WebRTC incompleta o senza candidati ICE. Attendi la raccolta completa.");
   }
   if (!Number.isFinite(signal.createdAt) || !Number.isFinite(signal.expiresAt) ||
-      signal.expiresAt <= now || signal.expiresAt - signal.createdAt > SIGNAL_TTL_MS ||
+      signal.expiresAt <= now || signal.expiresAt <= signal.createdAt ||
+      signal.expiresAt - signal.createdAt > SIGNAL_TTL_MS ||
       signal.createdAt > now + 30000) {
     throw new TypeError("Codice invito scaduto o con data non valida. Creane uno nuovo.");
   }
@@ -193,8 +194,10 @@ export async function verifyChatPacket(packetText, remotePublicKey, seenIds = ne
   if (!payload || payload.protocol !== PROTOCOL || payload.kind !== "chat" ||
       typeof payload.id !== "string" || payload.id.length > 80 ||
       typeof payload.text !== "string" || !payload.text.trim() ||
+      !/^[0-9a-f-]{36}$/i.test(payload.id) ||
       payload.text.length > MAX_CHAT_CHARS || !Number.isFinite(payload.sentAt) ||
-      Math.abs(now - payload.sentAt) > 5 * 60 * 1000 || typeof packet.signature !== "string") {
+      Math.abs(now - payload.sentAt) > 5 * 60 * 1000 ||
+      typeof packet.signature !== "string" || !/^[A-Za-z0-9_-]{80,100}$/.test(packet.signature)) {
     throw new TypeError("Messaggio P2P non valido o scaduto.");
   }
   if (seenIds.has(payload.id)) throw new TypeError("Messaggio ripetuto rifiutato.");

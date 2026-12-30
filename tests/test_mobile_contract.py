@@ -14,7 +14,7 @@ class MobileContractTests(unittest.TestCase):
     def test_javascript_dom_ids_exist(self):
         html_ids = set(re.findall(r'\bid="([^"]+)"', self.html))
         missing = []
-        for filename in ("app.js", "avatar.js", "avatar-3d.js", "doctor.js", "device-capabilities.mjs"):
+        for filename in ("app.js", "avatar.js", "avatar-3d.js", "doctor.js", "device-capabilities.mjs", "p2p.mjs"):
             source = (MOBILE / filename).read_text(encoding="utf-8")
             refs = re.findall(r"""getElementById\(["']([^"']+)["']\)""", source)
             refs += re.findall(r"""\$\(["']([^"']+)["']\)""", source)
@@ -61,7 +61,7 @@ class MobileContractTests(unittest.TestCase):
         self.assertIn("localStorage.removeItem('equai.gatewayUrl')", self.html)
 
     def test_html_loads_required_client_scripts(self):
-        for name in ("app.js", "avatar.js", "avatar-3d.js", "doctor.js", "device-capabilities.mjs"):
+        for name in ("app.js", "avatar.js", "avatar-3d.js", "doctor.js", "device-capabilities.mjs", "p2p.mjs"):
             self.assertIn(name, self.html)
 
 
@@ -104,7 +104,9 @@ class MobileContractTests(unittest.TestCase):
             "rhythmVibe", "stopVibe", "pmRefresh", "pmAnalyze", "pmCreatePr",
             "openMedia", "requestLocation", "requestCamera", "requestBluetooth",
             "requestNfc", "inspectWifi", "requestMotion", "requestNotifications",
-            "requestScreen", "requestUsb", "requestSerial", "requestHid", "requestMidi"
+            "requestScreen", "requestUsb", "requestSerial", "requestHid", "requestMidi",
+            "openP2P", "p2pCreateOffer", "p2pAcceptOffer", "p2pApplyAnswer",
+            "p2pCopyCode", "p2pSend", "p2pDisconnect"
         ):
             with self.subTest(control=control_id):
                 self.assertIn(f'"{control_id}"', sources)

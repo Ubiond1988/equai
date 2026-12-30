@@ -1,4 +1,4 @@
-const PROTOCOL = "equai-p2p-v1";
+const PROTOCOL = "equai-p2p-v2";
 const SIGNAL_TTL_MS = 10 * 60 * 1000;
 const MAX_SIGNAL_CHARS = 100000;
 const MAX_CHAT_CHARS = 4000;
@@ -48,7 +48,7 @@ export async function createPeerIdentity(cryptoApi = globalThis.crypto) {
   if (!cryptoApi?.subtle) throw new Error("WebCrypto non è disponibile in questo browser.");
   const pair = await cryptoApi.subtle.generateKey(
     { name: "ECDSA", namedCurve: "P-256" },
-    true,
+    false,
     ["sign", "verify"]
   );
   const publicKey = stablePublicJwk(await cryptoApi.subtle.exportKey("jwk", pair.publicKey));
@@ -67,11 +67,13 @@ function assertSignalShape(signal, now = Date.now()) {
       signal.description.sdp.length < 20 ||
       signal.description.sdp.length > 80000 ||
       !/a=fingerprint:sha-256 /i.test(signal.description.sdp) ||
-      !/a=ice-ufrag:/i.test(signal.description.sdp)) {
-    throw new TypeError("Descrizione WebRTC incompleta o non valida.");
+      !/a=ice-ufrag:/i.test(signal.description.sdp) ||
+      !/(?:^|\r?\n)a=candidate:/im.test(signal.description.sdp)) {
+    throw new TypeError("Descrizione WebRTC incompleta o senza candidati ICE. Attendi la raccolta completa.");
   }
   if (!Number.isFinite(signal.createdAt) || !Number.isFinite(signal.expiresAt) ||
-      signal.expiresAt <= now || signal.expiresAt - signal.createdAt > SIGNAL_TTL_MS ||
+      signal.expiresAt <= now || signal.expiresAt <= signal.createdAt ||
+      signal.expiresAt - signal.createdAt > SIGNAL_TTL_MS ||
       signal.createdAt > now + 30000) {
     throw new TypeError("Codice invito scaduto o con data non valida. Creane uno nuovo.");
   }
@@ -79,6 +81,9 @@ function assertSignalShape(signal, now = Date.now()) {
   if (typeof signal.identity?.fingerprint !== "string" ||
       !/^[a-f0-9]{64}$/i.test(signal.identity.fingerprint)) {
     throw new TypeError("Impronta di identità mancante o non valida.");
+  }
+  if (typeof signal.signature !== "string" || !/^[A-Za-z0-9_-]{80,100}$/.test(signal.signature)) {
+    throw new TypeError("Firma della segnalazione mancante o non valida.");
   }
   return signal;
 }
@@ -103,6 +108,38 @@ export function decodeSignalCode(code, now = Date.now()) {
   return assertSignalShape(signal, now);
 }
 
+function signalSigningBytes(signal) {
+  const canonical = {
+    protocol: signal.protocol,
+    kind: signal.kind,
+    createdAt: signal.createdAt,
+    expiresAt: signal.expiresAt,
+    description: { type: signal.description.type, sdp: signal.description.sdp },
+    identity: {
+      publicKey: stablePublicJwk(signal.identity.publicKey),
+      fingerprint: signal.identity.fingerprint.toLowerCase()
+    }
+  };
+  return encoder.encode(JSON.stringify(canonical));
+}
+
+export async function signSignal(signal, identity, cryptoApi = globalThis.crypto) {
+  if (!cryptoApi?.subtle) throw new Error("WebCrypto non è disponibile in questo browser.");
+  const unsigned = {
+    ...signal,
+    identity: {
+      publicKey: stablePublicJwk(identity.publicKey),
+      fingerprint: identity.fingerprint.toLowerCase()
+    }
+  };
+  const signature = await cryptoApi.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" },
+    identity.privateKey,
+    signalSigningBytes(unsigned)
+  );
+  return { ...unsigned, signature: bytesToBase64Url(new Uint8Array(signature)) };
+}
+
 export async function verifySignalIdentity(signal, cryptoApi = globalThis.crypto) {
   const fingerprint = await fingerprintPublicJwk(signal.identity.publicKey, cryptoApi);
   if (fingerprint !== signal.identity.fingerprint.toLowerCase()) {
@@ -115,6 +152,13 @@ export async function verifySignalIdentity(signal, cryptoApi = globalThis.crypto
     false,
     ["verify"]
   );
+  const valid = await cryptoApi.subtle.verify(
+    { name: "ECDSA", hash: "SHA-256" },
+    publicKey,
+    base64UrlToBytes(signal.signature),
+    signalSigningBytes(signal)
+  );
+  if (!valid) throw new TypeError("Firma della segnalazione non valida: invito o descrizione WebRTC alterati.");
   return { publicKey, fingerprint };
 }
 
@@ -150,8 +194,10 @@ export async function verifyChatPacket(packetText, remotePublicKey, seenIds = ne
   if (!payload || payload.protocol !== PROTOCOL || payload.kind !== "chat" ||
       typeof payload.id !== "string" || payload.id.length > 80 ||
       typeof payload.text !== "string" || !payload.text.trim() ||
+      !/^[0-9a-f-]{36}$/i.test(payload.id) ||
       payload.text.length > MAX_CHAT_CHARS || !Number.isFinite(payload.sentAt) ||
-      Math.abs(now - payload.sentAt) > 5 * 60 * 1000 || typeof packet.signature !== "string") {
+      Math.abs(now - payload.sentAt) > 5 * 60 * 1000 ||
+      typeof packet.signature !== "string" || !/^[A-Za-z0-9_-]{80,100}$/.test(packet.signature)) {
     throw new TypeError("Messaggio P2P non valido o scaduto.");
   }
   if (seenIds.has(payload.id)) throw new TypeError("Messaggio ripetuto rifiutato.");
@@ -167,34 +213,44 @@ export async function verifyChatPacket(packetText, remotePublicKey, seenIds = ne
   return payload;
 }
 
-function waitForIceGathering(peer, timeoutMs = 12000) {
-  if (peer.iceGatheringState === "complete") return Promise.resolve();
-  return new Promise((resolve) => {
+export function waitForIceGathering(peer, timeoutMs = 12000) {
+  if (peer.iceGatheringState === "complete") return Promise.resolve(true);
+  return new Promise((resolve, reject) => {
     let settled = false;
+    let timer;
+    const cleanup = () => {
+      peer.removeEventListener("icegatheringstatechange", onState);
+      clearTimeout(timer);
+    };
     const finish = () => {
       if (settled) return;
       settled = true;
-      peer.removeEventListener("icegatheringstatechange", onState);
-      clearTimeout(timer);
-      resolve();
+      cleanup();
+      resolve(true);
     };
     const onState = () => {
       if (peer.iceGatheringState === "complete") finish();
     };
-    const timer = setTimeout(finish, timeoutMs);
     peer.addEventListener("icegatheringstatechange", onState);
+    timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error("Timeout durante la raccolta dei candidati ICE. Non condividere un codice incompleto; verifica la rete e riprova."));
+    }, timeoutMs);
+    onState();
   });
 }
 
-function signalFromDescription(kind, peer, identity) {
-  return {
+async function signalFromDescription(kind, peer, identity) {
+  return signSignal({
     protocol: PROTOCOL,
     kind,
     createdAt: Date.now(),
     expiresAt: Date.now() + SIGNAL_TTL_MS,
     description: { type: kind, sdp: peer.localDescription?.sdp || "" },
     identity: { publicKey: identity.publicKey, fingerprint: identity.fingerprint }
-  };
+  }, identity);
 }
 
 function formatError(error) {
@@ -344,7 +400,7 @@ export function initEquaAIP2P(doc = globalThis.document) {
       const offer = await connection.createOffer();
       await connection.setLocalDescription(offer);
       await waitForIceGathering(connection);
-      const code = encodeSignalCode(signalFromDescription("offer", connection, identity));
+      const code = encodeSignalCode(await signalFromDescription("offer", connection, identity));
       setCode(code);
       status("Invito creato. Copialo sul dispositivo peer e attendi la risposta.");
       sync();
@@ -369,7 +425,7 @@ export function initEquaAIP2P(doc = globalThis.document) {
       const answer = await connection.createAnswer();
       await connection.setLocalDescription(answer);
       await waitForIceGathering(connection);
-      setCode(encodeSignalCode(signalFromDescription("answer", connection, identity)));
+      setCode(encodeSignalCode(await signalFromDescription("answer", connection, identity)));
       status("Risposta creata. Copiala e inviala al peer che ha creato l'invito.");
       sync();
     } catch (error) {

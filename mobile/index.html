@@ -72,6 +72,8 @@
     <label class="consent"><input id="autoSpeak" type="checkbox" checked> Leggi automaticamente ogni risposta di EquaAI</label>
     <p class="note">La voce automatica è attiva per impostazione iniziale. Puoi disattivarla qui; il pulsante Ascolta resta disponibile. La lettura usa le voci italiane installate su Android/browser.</p>
     <button id="textSizeReset" class="secondary wide" type="button">Ripristina dimensione testo</button>
+    <button id="openP2P" class="secondary wide" type="button" aria-controls="p2pDrawer" aria-expanded="false">Apri rete peer-to-peer · Alpha</button>
+    <p class="note">La rete P2P è separata dalla chat cloud, rimane disattivata finché non la abiliti e richiede un consenso temporaneo su ciascun dispositivo.</p>
 
     <details class="device-capabilities-details">
       <summary>Funzioni del dispositivo e consensi</summary>
@@ -149,21 +151,55 @@
     <p class="note"><a href="https://github.com/Ubiond1988/equai" target="_blank" rel="noopener noreferrer">Apri repository EquaAI</a> · <a href="https://github.com/Ubiond1988/equai/pulls" target="_blank" rel="noopener noreferrer">Apri tutte le pull request</a></p>
   </aside>
 
+  <aside class="drawer" id="p2pDrawer" role="dialog" aria-modal="true" aria-labelledby="p2pTitle" aria-label="Rete peer-to-peer EquaAI" aria-hidden="true" inert>
+    <div class="drawer-head"><div><p class="eyebrow">RETE VOLONTARIA</p><h2 id="p2pTitle">EquaAI P2P · Alpha</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
+    <p class="note"><strong>Messaggi diretti tra due dispositivi.</strong> P2P è disattivato all'apertura. Non usa il Gateway AI, non cerca peer automaticamente e non salva messaggi o chiavi.</p>
+    <label class="consent"><input id="p2pConsent" type="checkbox"> Attiva temporaneamente le connessioni P2P su questo dispositivo.</label>
+    <p class="note">La connessione usa WebRTC cifrato, ma in questa alpha non usa server STUN/TURN: prova dispositivi sulla stessa rete o direttamente raggiungibili. I codici contengono dati temporanei di connessione e possono esporre IP di rete locale: condividili solo con il destinatario.</p>
+    <div class="actions">
+      <button id="p2pCreateOffer" class="primary" type="button" disabled>Crea invito</button>
+      <button id="p2pAcceptOffer" class="secondary" type="button" disabled>Accetta invito</button>
+    </div>
+    <label for="p2pLocalCode">Il tuo codice di invito / risposta</label>
+    <textarea id="p2pLocalCode" rows="4" readonly spellcheck="false" aria-label="Codice P2P generato dal dispositivo"></textarea>
+    <button id="p2pCopyCode" class="secondary wide" type="button" disabled>Copia codice</button>
+    <label for="p2pRemoteCode">Codice ricevuto dall'altro dispositivo</label>
+    <textarea id="p2pRemoteCode" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Incolla qui il codice P2P ricevuto"></textarea>
+    <button id="p2pApplyAnswer" class="secondary wide" type="button" disabled>Completa connessione con la risposta</button>
+    <div class="p2p-fingerprints">
+      <p><strong>La tua impronta</strong><span id="p2pLocalFingerprint">Non disponibile</span></p>
+      <p><strong>Impronta del peer</strong><span id="p2pRemoteFingerprint">Non disponibile</span></p>
+    </div>
+    <label class="consent"><input id="p2pTrustConfirm" type="checkbox" disabled> Ho confrontato l'impronta del peer tramite un canale separato e attendibile.</label>
+    <div id="p2pChatPanel" hidden>
+      <h3>Chat diretta P2P</h3>
+      <div id="p2pChat" class="p2p-chat-log" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <label for="p2pChatInput">Messaggio peer</label>
+      <textarea id="p2pChatInput" rows="2" maxlength="4000" placeholder="Scrivi un messaggio…" disabled></textarea>
+      <button id="p2pSend" class="primary wide" type="button" disabled>Invia al peer</button>
+    </div>
+    <button id="p2pDisconnect" class="quiet wide" type="button" disabled>Disconnetti e cancella i dati temporanei</button>
+    <p id="p2pStatus" class="status" role="status" aria-live="polite">P2P disattivato. Nessun dispositivo viene cercato o contattato.</p>
+  </aside>
+
   <footer>EquaAI · Anteprima pubblica in evoluzione · Privacy e controllo nelle tue mani.</footer>
   <script type="module" src="analytics.js"></script><script type="module" src="avatar-3d.js"></script><script type="module" src="app.js"></script><script type="module" src="avatar.js"></script><script type="module" src="device-capabilities.mjs?v=device-capabilities-1"></script><script src="doctor.js" defer></script>
   <script src="project-manager.js" defer></script>
+  <script type="module" src="p2p.mjs"></script>
   <script>
     (() => {
       const drawers = [
         document.getElementById('settingsDrawer'),
         document.getElementById('doctorDrawer'),
-        document.getElementById('projectManagerDrawer')
+        document.getElementById('projectManagerDrawer'),
+        document.getElementById('p2pDrawer')
       ];
       const backdrop = document.getElementById('drawerBackdrop');
       const openers = [
         { button: document.getElementById('openSettings'), drawer: drawers[0] },
         { button: document.getElementById('openDoctorFromSettings'), drawer: drawers[1] },
-        { button: document.getElementById('openProjectManager'), drawer: drawers[2] }
+        { button: document.getElementById('openProjectManager'), drawer: drawers[2] },
+        { button: document.getElementById('openP2P'), drawer: drawers[3] }
       ];
       let activeDrawer = null;
       let returnFocus = null;

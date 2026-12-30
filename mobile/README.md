@@ -54,3 +54,29 @@ Communication-system mappings and media require co-design and review by the rele
 - Permission prompts are started by a user action only. Active camera/screen streams, NFC scans and sensor listeners can be stopped from Settings. To revoke a site/app permission, use Android or browser settings; the web Permission API does not provide a general revoke operation.
 - The current chat Gateway is text-only. Image/video preview does not imply upload, cloud storage or AI analysis. Multimodal upload and analysis require a separate, explicitly consented implementation.
 
+
+## P2P alpha — messaggistica diretta volontaria
+
+La PWA include una prima prova di messaggistica peer-to-peer, separata dalla chat AI e dal Gateway cloud.
+
+- P2P parte disattivato. L'utente deve attivare il consenso temporaneo su entrambi i dispositivi prima di creare o accettare un invito.
+- L'abbinamento è manuale: il primo dispositivo crea un codice d'invito; il secondo lo accetta e restituisce un codice di risposta.
+- I messaggi viaggiano su un WebRTC DataChannel con cifratura DTLS del trasporto e firma ECDSA P-256 per verificare l'integrità e l'origine dei pacchetti.
+- Prima di inviare messaggi, entrambi devono confrontare le impronte digitali mostrate dall'app attraverso un canale separato e attendibile e confermare esplicitamente l'identità del peer.
+- Le chiavi e la cronologia P2P restano in memoria e vengono cancellate disconnettendo, revocando il consenso o ricaricando la pagina.
+- Questa alpha non configura relay STUN/TURN: le connessioni sono limitate ai peer direttamente raggiungibili, ad esempio sulla stessa rete. La connessione Internet tra reti con NAT restrittivo non è garantita.
+- I codici di segnalazione scadono dopo 10 minuti e contengono metadati temporanei di rete. Condividili solo con il destinatario previsto.
+- In questa fase non sono implementati trasferimento file, condivisione di storage, nodi di calcolo o AI distribuita. Queste funzioni richiedono componenti, consensi e verifiche separati.
+
+### Prova manuale
+
+1. Apri EquaAI in due schede Chrome o su due dispositivi, preferibilmente collegati alla stessa Wi-Fi.
+2. Apri **Configurazioni** e seleziona **Apri rete peer-to-peer · Alpha** su entrambi.
+3. Attiva il consenso temporaneo in entrambe le sessioni.
+4. Sul dispositivo A premi **Crea invito** e condividi il codice con B.
+5. Sul dispositivo B incolla il codice e premi **Accetta invito**; poi invia ad A il codice di risposta.
+6. Sul dispositivo A incolla la risposta e premi **Completa connessione con la risposta**.
+7. Confrontate le due impronte attraverso un canale separato e attendibile. Solo dopo, confermate l'identità su entrambi i dispositivi.
+8. Scambiate un messaggio di prova e poi premete **Disconnetti** per chiudere la sessione e cancellare i dati temporanei.
+
+Non usare contenuti sensibili durante questa prova alpha. La compatibilità WebRTC dipende dal browser e dalla rete; il mancato collegamento attraverso reti differenti non significa che la chat AI o il Gateway siano guasti.

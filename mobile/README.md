@@ -39,6 +39,7 @@ For PWA installation on a phone, deploy the folder over HTTPS. Installation and 
 - Cloud processing starts only after the user activates the consent control. Consent is stored locally in the browser and can be revoked from Settings.
 - A browser refresh clears the in-memory chat history. Persistent accounts and synced conversations are not implemented.
 - When a compatible local llama.cpp server is running on the same Android device, chat requests go directly to its loopback API and do not reach Cloudflare. The local model does not provide web search.
+- The llama.cpp server must listen on loopback (`127.0.0.1`) and allow browser CORS for the EquaAI origin. Keep the listener bound to loopback; never use `--host 0.0.0.0` for this phone-only setup. Current Chrome versions may show a Local Network Access permission prompt when EquaAI connects to localhost; approve it only for the EquaAI site you trust.
 - When no local model is available, chat remains disabled until the user explicitly consents to the optional HTTPS cloud Gateway. The UI shell can be cached, but AI chat is not available offline.
 - Native Android APK generation is handled by the repository GitHub Actions workflow; any APK must pass a successful build and device test before being considered ready.
 - No iOS native package is provided yet.

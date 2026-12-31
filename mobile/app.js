@@ -457,7 +457,9 @@ import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalM
     const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
       const headers = { "Content-Type": "application/json" };
-      setStatus("Invio la domanda al Gateway. La ricerca web e la lettura delle pagine accessibili sono gestite dal servizio…");
+      setStatus(useLocal
+        ? "Elaborazione locale Qwen in corso…"
+        : "Invio la domanda al Gateway. La ricerca web e la lettura delle pagine accessibili sono gestite dal servizio…");
       const task = assistantCore.classify(text);
       const webInstructions = assistantCore.buildSystemPrompt({ task, webResults: [] });
       // Keep full context on-device. The 2K-context phone model receives fewer, shorter history turns.

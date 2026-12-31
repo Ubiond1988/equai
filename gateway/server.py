@@ -102,7 +102,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def authorized(self) -> bool:
         supplied = self.headers.get("Authorization", "")
-        return bool(TOKEN) and secrets.compare_digest(supplied, "Bearer " + TOKEN)
+        # Confronto su byte: compare_digest rifiuta le stringhe non ASCII.
+        return bool(TOKEN) and secrets.compare_digest(
+            supplied.encode("latin-1"), ("Bearer " + TOKEN).encode("utf-8"))
 
     def rate_limited(self) -> bool:
         now = time.time()
@@ -151,11 +153,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/v1/chat/completions":
             self.send_json(404, {"error": {"message": "Not found"}})
             return
-        if not self.authorized():
-            self.send_json(401, {"error": {"message": "Gateway token missing or invalid"}})
-            return
         if self.rate_limited():
             self.send_json(429, {"error": {"message": "Development rate limit reached"}})
+            return
+        if not self.authorized():
+            self.send_json(401, {"error": {"message": "Gateway token missing or invalid"}})
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))

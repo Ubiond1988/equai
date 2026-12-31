@@ -4,7 +4,6 @@ import threading
 import tkinter as tk
 from tkinter import ttk
 from urllib.request import Request, urlopen
-from urllib.error import URLError, HTTPError
 from pathlib import Path
 from i18n import LANGUAGES, detect_language, tr
 from doctor import open_doctor
@@ -20,6 +19,7 @@ class App:
         self.root = root
         self.lang = detect_language()
         self.history = []
+        self.request_in_flight = False
         self.root.title("EquaAI")
         self._fit_window()
         self.root.configure(bg="#101611")
@@ -96,8 +96,9 @@ class App:
                               bg="#eefaf0", fg="#102317", insertbackground="#102317",
                               relief="flat", padx=10, pady=8)
         self.prompt.pack(side="left", fill="x", expand=True)
-        ttk.Button(composer, text="Invia  ➤", command=self.send,
-                   style="Accent.TButton").pack(side="left", padx=(9, 0), fill="y")
+        self.send_button = ttk.Button(composer, text="Invia  ➤", command=self.send,
+                                      style="Accent.TButton")
+        self.send_button.pack(side="left", padx=(9, 0), fill="y")
         self.prompt.bind("<Control-Return>", lambda _event: (self.send(), "break"))
         self._append("Ciao! Sono EquaAI. Scrivimi per iniziare una conversazione.")
 
@@ -219,6 +220,8 @@ class App:
         self.chat.configure(state="disabled")
 
     def send(self):
+        if self.request_in_flight:
+            return
         prompt = self.prompt.get("1.0", "end").strip()
         if not prompt:
             return
@@ -234,6 +237,11 @@ class App:
         self.history.append({"role": "user", "content": prompt})
         config = {"mode": mode, "url": self.url.get().strip().rstrip("/"),
                   "model": self.model.get().strip(), "token": self.key.get().strip()}
+        # Serialize requests so concurrent worker threads cannot append answers
+        # to a shared conversation history out of order.
+        self.request_in_flight = True
+        self.send_button.configure(state="disabled")
+        self.prompt.configure(state="disabled")
         threading.Thread(target=self._request, args=(list(self.history), config), daemon=True).start()
 
     def _request(self, messages, config):
@@ -263,12 +271,31 @@ class App:
             label = ""
             if routing:
                 label = f"\n[Instradata automaticamente: {routing.get('provider', 'provider')} / {routing.get('model', 'modello')} · {routing.get('pricing_class', 'n/d')}]"
-            self.history.append({"role": "assistant", "content": answer})
-            self.root.after(0, lambda: self._append("EquaAI: " + answer + label))
-        except (HTTPError, URLError, TimeoutError, ValueError, RuntimeError, KeyError, IndexError) as exc:
+            self.root.after(0, lambda: self._complete_request(answer=answer, label=label))
+        except Exception as exc:
             detail = getattr(exc, "code", None)
             message = f"{self.t('error')}: {detail or str(exc)}"
-            self.root.after(0, lambda: self._append(message))
+            self.root.after(0, lambda: self._complete_request(error=message))
+
+    def _complete_request(self, answer=None, label="", error=None):
+        """Apply the result on Tk's UI thread and unlock the composer."""
+        if error:
+            self._append(error)
+            # Remove the failed turn from model context before restoring it to
+            # the composer; pressing Send again must not duplicate it in history.
+            last_user = ""
+            if self.history and self.history[-1].get("role") == "user":
+                last_user = self.history.pop().get("content", "")
+            if not self.prompt.get("1.0", "end").strip():
+                self.prompt.configure(state="normal")
+                self.prompt.insert("1.0", last_user)
+        else:
+            self.history.append({"role": "assistant", "content": answer})
+            self._append("EquaAI: " + answer + label)
+        self.request_in_flight = False
+        self.prompt.configure(state="normal")
+        self.send_button.configure(state="normal")
+        self.prompt.focus_set()
 
 
 if __name__ == "__main__":

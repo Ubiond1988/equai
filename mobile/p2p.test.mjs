@@ -10,7 +10,9 @@ import {
   verifySignalIdentity,
   signChatPayload,
   verifyChatPacket,
-  waitForIceGathering
+  waitForIceGathering,
+  recordInboundMessage,
+  capRecentMessageIds
 } from "./p2p.mjs";
 
 async function sampleSignal(identity, now = Date.now()) {
@@ -116,6 +118,24 @@ test("ICE gathering waits for completion and never silently accepts a timeout", 
   await assert.rejects(() => waitForIceGathering(stalledPeer, 15), /timeout.*ICE|ICE.*timeout/i);
   const completePeer = { iceGatheringState: "complete" };
   assert.equal(await waitForIceGathering(completePeer), true);
+});
+
+test("P2P inbound traffic is rate-limited with a rolling one-minute window", () => {
+  const times = [];
+  for (let index = 0; index < 60; index++) {
+    assert.equal(recordInboundMessage(times, index * 10), true);
+  }
+  assert.equal(recordInboundMessage(times, 600), false);
+  assert.equal(times.length, 60);
+  // The oldest timestamp expires after 60 seconds; one slot becomes available.
+  assert.equal(recordInboundMessage(times, 60_000), true);
+  assert.equal(times.length, 60);
+});
+
+test("P2P anti-replay cache keeps only the newest bounded IDs", () => {
+  const seen = new Set(["id-1", "id-2", "id-3", "id-4"]);
+  assert.equal(capRecentMessageIds(seen, 3), seen);
+  assert.deepEqual([...seen], ["id-2", "id-3", "id-4"]);
 });
 
 test("message signatures verify, bind to the sender and reject replay", async () => {

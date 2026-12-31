@@ -1,4 +1,5 @@
 import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
+import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalModelLabel } from "./local-provider.mjs";
 
 (() => {
   "use strict";
@@ -11,6 +12,8 @@ import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
   const REQUEST_TIMEOUT_MS = 60000;
   const CONSENT_KEY = "equai.cloudConsent";
   const GATEWAY_KEY = "equai.gatewayUrl";
+  const LOCAL_API_KEY = "equai.localApiUrl";
+  const LOCAL_PREFERENCE_KEY = "equai.preferLocalAI";
   const RETIRED_GATEWAY_URL = "https://equai.ubiond1988.workers.dev";
 
   const braille = {
@@ -31,10 +34,14 @@ import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
   const chatStatus = $("chatStatus");
   const sendButton = $("sendChat");
   const gatewayInput = $("gatewayUrl");
+  const localApiInput = $("localApiUrl");
+  const preferLocalInput = $("preferLocalAI");
+  const localProviderStatus = $("localProviderStatus");
   const cloudConsent = $("cloudConsent");
   const consentPrompt = $("cloudConsentPrompt");
   const enableCloudButton = $("enableCloud");
   const conversation = [];
+  let localProviderState = { available: false, modelId: "", checkedAt: 0 };
 
   function storageGet(key) {
     try { return window.localStorage.getItem(key) || ""; }
@@ -67,7 +74,78 @@ import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
   let consentGranted = !!(cloudConsent && cloudConsent.checked);
 
   function syncConsentPrompt() {
-    if (consentPrompt) consentPrompt.hidden = hasCloudConsent();
+    const localReady = preferLocalInput?.checked !== false && localProviderState.available;
+    if (consentPrompt) consentPrompt.hidden = hasCloudConsent() || localReady;
+  }
+
+  if (localApiInput) {
+    localApiInput.value = normalizeLocalApiUrl(storageGet(LOCAL_API_KEY)) ||
+      normalizeLocalApiUrl(localApiInput.value) || DEFAULT_LOCAL_API_URL;
+  }
+  if (preferLocalInput) {
+    preferLocalInput.checked = storageGet(LOCAL_PREFERENCE_KEY) !== "no";
+  }
+
+  async function checkLocalProvider({ silent = false } = {}) {
+    if (preferLocalInput?.checked === false) {
+      localProviderState = { available: false, modelId: "", checkedAt: Date.now() };
+      if (localProviderStatus) localProviderStatus.textContent = "Preferenza locale disattivata.";
+      syncConsentPrompt();
+      return false;
+    }
+    const base = normalizeLocalApiUrl(localApiInput?.value.trim() || DEFAULT_LOCAL_API_URL);
+    if (!base) {
+      localProviderState = { available: false, modelId: "", checkedAt: Date.now() };
+      if (localProviderStatus) localProviderStatus.textContent = "Indirizzo locale non valido. Sono consentiti solo endpoint loopback.";
+      syncConsentPrompt();
+      return false;
+    }
+
+    if (!silent && localProviderStatus) localProviderStatus.textContent = "Ricerca del modello locale in corso…";
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 3500);
+    try {
+      const response = await fetch(base + "/models", {
+        method: "GET",
+        mode: "cors",
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller.signal
+      });
+      const data = await response.json().catch(() => ({}));
+      const modelId = response.ok ? getLocalModelId(data) : "";
+      if (!response.ok || !modelId) throw new Error("Il server locale non ha restituito un modello compatibile.");
+      localProviderState = { available: true, modelId, checkedAt: Date.now() };
+      if (localProviderStatus) {
+        localProviderStatus.textContent = "Disponibile · " + getLocalModelLabel(modelId) + " · connessione loopback sul dispositivo.";
+      }
+      syncConsentPrompt();
+      if (!silent) setStatus("Qwen locale disponibile. Le richieste verranno elaborate su questo telefono.");
+      return true;
+    } catch (error) {
+      localProviderState = { available: false, modelId: "", checkedAt: Date.now() };
+      if (localProviderStatus) {
+        localProviderStatus.textContent = error?.name === "AbortError"
+          ? "Verifica locale scaduta. Controlla che llama-server sia attivo su 127.0.0.1:8080."
+          : "Modello locale non rilevato. Avvia llama-server in Termux; nessun messaggio sarà inviato al cloud senza consenso.";
+      }
+      syncConsentPrompt();
+      if (!silent) setStatus("Qwen locale non rilevato. Avvia llama-server in Termux oppure abilita separatamente il fallback cloud.");
+      return false;
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  }
+
+  async function refreshProviderStatus() {
+    const localReady = await checkLocalProvider({ silent: true });
+    if (localReady) {
+      if (!hasCloudConsent()) setStatus("Qwen locale pronto · elaborazione sul telefono · nessun invio al cloud.");
+      return true;
+    }
+    if (hasCloudConsent()) return checkGateway();
+    setStatus("Qwen locale non rilevato. Avvia llama-server; EquaAI non invierà messaggi al cloud senza il tuo consenso.");
+    return false;
   }
 
   if (gatewayInput) {
@@ -299,15 +377,23 @@ import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
     storageSet(CONSENT_KEY, "yes");
     storageSet(GATEWAY_KEY, safeGatewayUrl(gatewayInput.value.trim()));
     syncConsentPrompt();
-    setStatus("Connessione cloud attivata su questo dispositivo. Puoi iniziare a scrivere a EquaAI.");
+    setStatus("Fallback cloud attivato su questo dispositivo. Qwen locale mantiene comunque la priorità quando disponibile.");
+    void checkGateway();
     chatInput?.focus();
   });
 
   $("saveSettings")?.addEventListener("click", () => {
+    const localUrl = normalizeLocalApiUrl(localApiInput?.value.trim() || "");
+    if (!localUrl) {
+      setStatus("Indirizzo del modello locale non valido: usa http://127.0.0.1:8080/v1 o un altro endpoint loopback.");
+      return;
+    }
+    storageSet(LOCAL_API_KEY, localUrl);
+    storageSet(LOCAL_PREFERENCE_KEY, preferLocalInput?.checked === false ? "no" : "yes");
     window.setTimeout(() => {
       consentGranted = !!(cloudConsent && cloudConsent.checked);
       syncConsentPrompt();
-      void checkGateway();
+      void refreshProviderStatus();
     }, 0);
   });
 
@@ -342,50 +428,68 @@ import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
       setStatus("Messaggio troppo lungo: massimo 8.000 caratteri. Dividilo in più messaggi.");
       return;
     }
-    if (!base) {
-      setStatus("Indirizzo Gateway non valido. Apri Configurazioni e controlla l'indirizzo HTTPS.");
+    let useLocal = false;
+    if (preferLocalInput?.checked !== false) {
+      setStatus("Controllo se Qwen è disponibile sul telefono…");
+      useLocal = await checkLocalProvider({ silent: true });
+    }
+    const localBase = normalizeLocalApiUrl(localApiInput?.value.trim() || DEFAULT_LOCAL_API_URL);
+    if (!useLocal && !base) {
+      setStatus("Indirizzo Gateway cloud non valido. Apri Configurazioni e controlla l'indirizzo HTTPS.");
       return;
     }
-    if (!hasCloudConsent()) {
+    if (!useLocal && !hasCloudConsent()) {
       if (consentPrompt) consentPrompt.hidden = false;
-      setStatus("Prima di inviare messaggi al servizio cloud, attiva una sola volta la connessione qui sopra.");
+      setStatus("Qwen locale non disponibile. Per usare il cloud devi attivare esplicitamente il consenso.");
       enableCloudButton?.focus();
       return;
     }
 
-    window.EquaAIMetrics?.capture("chat_sent");
+    window.EquaAIMetrics?.capture(useLocal ? "local_chat_sent" : "chat_sent");
     const userMessage = addMessage("user", text);
     conversation.push({ role: "user", content: text });
     trimConversation();
     chatInput.value = "";
     sendButton.disabled = true;
-    setStatus("Invio al Gateway demo pubblico senza token personale…");
+    setStatus(useLocal ? "Invio la domanda a Qwen sul telefono…" : "Invio la domanda al Gateway cloud autorizzato…");
 
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
       const headers = { "Content-Type": "application/json" };
-      setStatus("Invio la domanda al Gateway. La ricerca web e la lettura delle pagine accessibili sono gestite dal servizio…");
+      setStatus(useLocal
+        ? "Elaborazione locale Qwen in corso…"
+        : "Invio la domanda al Gateway. La ricerca web e la lettura delle pagine accessibili sono gestite dal servizio…");
       const task = assistantCore.classify(text);
       const webInstructions = assistantCore.buildSystemPrompt({ task, webResults: [] });
-      // Keep the full transcript on-device, but send only the latest five turns to reduce prompt tokens.
-      const chatHistory = conversation.slice(-10);
+      // Keep full context on-device. The 2K-context phone model receives fewer, shorter history turns.
+      const chatHistory = useLocal ? conversation.slice(-4) : conversation.slice(-10);
       if (chatHistory[0]?.role === "assistant") chatHistory.shift();
-      const requestMessages = [{ role: "system", content: webInstructions }, ...chatHistory];
+      const localHistory = useLocal ? chatHistory.map((message, index) => ({
+        role: message.role,
+        content: index === chatHistory.length - 1 ? message.content : String(message.content).slice(-600)
+      })) : chatHistory;
+      const localInstructions = [
+        "Sei EquaAI, assistente in italiano. Rispondi in modo chiaro, accessibile e conciso.",
+        "Categoria della richiesta: " + task + ".",
+        "Non inventare fatti, risultati, fonti o azioni. Chiedi conferma per azioni esterne, sensibili, irreversibili o a pagamento.",
+        "Se una domanda richiede informazioni aggiornate o una ricerca Internet, dichiara che questa sessione locale non dispone di navigazione web. Non affermare di aver consultato fonti esterne."
+      ].join("\n\n");
+      const requestMessages = [{ role: "system", content: useLocal ? localInstructions : webInstructions }, ...(useLocal ? localHistory : chatHistory)];
       let webResults = [];
       let webProvider = "";
-      const response = await fetch(base + "/v1/chat/completions", {
+      const apiUrl = useLocal ? localBase + "/chat/completions" : base + "/v1/chat/completions";
+      const payload = useLocal
+        ? { model: localProviderState.modelId, messages: requestMessages, stream: false, temperature: 0.2, max_tokens: 512 }
+        : { model: "auto", messages: requestMessages, stream: false, allow_remote: true };
+      const response = await fetch(apiUrl, {
         method: "POST",
         headers,
+        mode: "cors",
         credentials: "omit",
         cache: "no-store",
         signal: controller.signal,
-        body: JSON.stringify({
-          model: "auto",
-          messages: requestMessages,
-          stream: false,
-          allow_remote: true
-        })
+        body: JSON.stringify(payload)
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(responseError(response.status, data));
@@ -401,7 +505,12 @@ import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
       trimConversation();
       const route = data.equai_routing || {};
       const metaParts = [];
-      if (route.provider) metaParts.push("IA: " + route.provider + " · " + (route.model || "modello"));
+      if (useLocal) {
+        metaParts.push("IA locale · llama.cpp · " + getLocalModelLabel(localProviderState.modelId));
+        metaParts.push("Elaborazione su questo telefono · 0 Neurons Cloudflare");
+      } else if (route.provider) {
+        metaParts.push("IA: " + route.provider + " · " + (route.model || "modello"));
+      }
       const actualNeurons = Number(data.usage?.neurons);
       if (Number.isFinite(actualNeurons) && actualNeurons >= 0) {
         metaParts.push("Consumo AI: " + actualNeurons.toFixed(2) + " Neurons");
@@ -418,27 +527,33 @@ import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
       if (efficiency.profile && Number.isFinite(Number(efficiency.max_output_tokens))) {
         metaParts.push("Budget " + efficiency.profile + ": " + efficiency.max_output_tokens + " token");
       }
-      metaParts.push(webInfo.page_read
-        ? "Pagine web lette: " + webResults.filter((source) => source.page_read).length + " · " + (webProvider || "fonti verificate")
-        : webInfo.browsing_attempted
-          ? "Ricerca web tentata · nessuna pagina completa letta"
-          : webInfo.skipped === "privacy_guard"
-            ? "Navigazione web esclusa dai controlli privacy"
-            : webInfo.skipped === "sensitive_input"
-              ? "Ricerca web sospesa per non inviare dati personali a motori esterni"
-              : "Navigazione web non necessaria per questo messaggio");
+      if (useLocal) {
+        metaParts.push("Ricerca web non attiva in modalità locale");
+      } else {
+        metaParts.push(webInfo.page_read
+          ? "Pagine web lette: " + webResults.filter((source) => source.page_read).length + " · " + (webProvider || "fonti verificate")
+          : webInfo.browsing_attempted
+            ? "Ricerca web tentata · nessuna pagina completa letta"
+            : webInfo.skipped === "privacy_guard"
+              ? "Navigazione web esclusa dai controlli privacy"
+              : webInfo.skipped === "sensitive_input"
+                ? "Ricerca web sospesa per non inviare dati personali a motori esterni"
+                : "Navigazione web non necessaria per questo messaggio");
+      }
       addMessage("assistant", answer, metaParts.join(" · "), webResults, webInfo.query || "");
       window.EquaAIMetrics?.capture("chat_response");
       window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: answer } }));
-      setStatus(webInfo.page_read
-        ? "Risposta pronta · EquaAI ha letto " + webResults.filter((source) => source.page_read).length + " pagine web. Apri le fonti qui sotto."
-        : webInfo.browsing_attempted
-          ? "Risposta pronta · ricerca eseguita, ma nessuna pagina completa è stata letta."
-          : webInfo.skipped === "privacy_guard"
-            ? "Risposta pronta · ricerca web esclusa dai controlli privacy."
-            : webInfo.skipped === "sensitive_input"
-              ? "Risposta pronta · ricerca web sospesa per proteggere i dati personali."
-              : "Risposta pronta.");
+      setStatus(useLocal
+        ? "Risposta pronta · Qwen ha elaborato la richiesta sul telefono. Nessun messaggio è stato inviato a Cloudflare."
+        : webInfo.page_read
+          ? "Risposta pronta · EquaAI ha letto " + webResults.filter((source) => source.page_read).length + " pagine web. Apri le fonti qui sotto."
+          : webInfo.browsing_attempted
+            ? "Risposta pronta · ricerca eseguita, ma nessuna pagina completa è stata letta."
+            : webInfo.skipped === "privacy_guard"
+              ? "Risposta pronta · ricerca web esclusa dai controlli privacy."
+              : webInfo.skipped === "sensitive_input"
+                ? "Risposta pronta · ricerca web sospesa per proteggere i dati personali."
+                : "Risposta pronta.");
     } catch (error) {
       window.EquaAIMetrics?.capture("chat_error");
       conversation.pop();
@@ -487,6 +602,6 @@ import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
     });
   }
 
-  void checkGateway();
-  window.addEventListener("online", () => { void checkGateway(); });
+  void refreshProviderStatus();
+  window.addEventListener("online", () => { void refreshProviderStatus(); });
 })();

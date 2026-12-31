@@ -43,10 +43,10 @@
     </section>
     <section class="conversation" id="chat" aria-label="Conversazione con EquaAI">
       <div id="chatMessages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions"><p class="chat-system">Ciao! Sono EquaAI. Scrivimi oppure premi il microfono per parlare.</p></div>
-      <section class="cloud-consent-prompt" id="cloudConsentPrompt" aria-label="Consenso alla connessione cloud">
-        <strong>Attiva la connessione EquaAI una sola volta</strong>
-        <p>La chat usa il Gateway cloud EquaAI. I messaggi inviati vengono elaborati da Cloudflare Workers AI. Non inserire password o informazioni sensibili. Puoi revocare il consenso in Configurazioni.</p>
-        <button id="enableCloud" class="secondary" type="button">Accetto e attiva la connessione</button>
+      <section class="cloud-consent-prompt" id="cloudConsentPrompt" aria-label="Consenso al fallback cloud">
+        <strong>Qwen locale non disponibile</strong>
+        <p>EquaAI non ha rilevato un modello locale attivo. Puoi avviare llama-server in Termux oppure consentire separatamente l'elaborazione cloud tramite Cloudflare Workers AI. Senza consenso, i messaggi non lasciano il dispositivo.</p>
+        <button id="enableCloud" class="secondary" type="button">Acconsento al fallback cloud</button>
       </section>
       <section id="mediaPreviewList" class="media-preview-list" aria-label="Anteprime locali di immagini e video" aria-live="polite" hidden></section><p id="mediaPreviewStatus" class="chat-status" role="status" aria-live="polite" hidden></p><div class="composer"><button id="openMedia" class="media-attach-button" type="button" aria-label="Apri immagini o video" title="Apri immagini o video">＋</button><input id="mediaPicker" class="sr-only" type="file" accept="image/*,video/*" multiple><label class="sr-only" for="chatInput">Il tuo messaggio</label><textarea id="chatInput" rows="1" maxlength="8000" placeholder="Scrivi o chiedimi qualcosa…"></textarea><button id="sendChat" class="send-button" type="button" aria-label="Invia messaggio">➤</button></div>
       <p id="chatStatus" class="chat-status" role="status">Ricerca web automatica attiva · apri le fonti direttamente dalle risposte · Gateway senza token.</p>
@@ -62,8 +62,15 @@
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
   <aside class="drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-label="Configurazioni" aria-hidden="true" inert>
     <div class="drawer-head"><div><p class="eyebrow">PERSONALIZZA</p><h2 id="settingsTitle">Configurazioni</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
-    <label for="gatewayUrl">Indirizzo Gateway</label><input id="gatewayUrl" type="url" value="https://equai-mobile-gateway.ubiond1988.workers.dev" placeholder="https://indirizzo-del-tuo-gateway" autocomplete="url" spellcheck="false">
-    <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud.</label>
+    <h3>Intelligenza artificiale locale · priorità</h3>
+    <label class="consent"><input id="preferLocalAI" type="checkbox" checked> Preferisci Qwen locale su questo dispositivo (automatico)</label>
+    <label for="localApiUrl">API locale (llama.cpp /v1)</label><input id="localApiUrl" type="url" value="http://127.0.0.1:8080/v1" placeholder="http://127.0.0.1:8080/v1" autocomplete="url" spellcheck="false">
+    <p id="localProviderStatus" class="note" role="status" aria-live="polite">Ricerca automatica di Qwen su questo telefono…</p>
+    <p class="note">EquaAI cerca automaticamente llama.cpp sul telefono. Gli endpoint sono limitati a localhost/127.0.0.1. Se Qwen è disponibile, i messaggi restano sul dispositivo. La modalità locale non effettua ricerche web.</p>
+    <hr>
+    <h3>Fallback cloud · facoltativo</h3>
+    <label for="gatewayUrl">Indirizzo Gateway cloud</label><input id="gatewayUrl" type="url" value="https://equai-mobile-gateway.ubiond1988.workers.dev" placeholder="https://indirizzo-del-tuo-gateway" autocomplete="url" spellcheck="false">
+    <label class="consent"><input id="cloudConsent" type="checkbox"> Acconsento all'invio dei messaggi al servizio cloud quando Qwen locale non è disponibile.</label>
     <label class="consent"><input id="analyticsConsent" type="checkbox"> Consento facoltativamente alla raccolta di statistiche d’uso anonime per migliorare EquaAI (PostHog). Nessun testo di chat, audio o dato personale viene inviato.</label>
     <p class="note">Le statistiche sono separate dal consenso cloud, disattivate per impostazione iniziale e revocabili qui. PostHog non registra sessioni né acquisisce automaticamente clic o contenuti.</p>
     <p class="note">Su Android, 127.0.0.1 indica il telefono, non il PC. La chat demo pubblica non richiede un token personale né una chiave API del provider. Il consenso cloud, distinto dall’autenticazione, viene ricordato su questo dispositivo e può essere revocato qui.</p>
@@ -282,24 +289,47 @@
             !url.username && !url.password && !url.search && !url.hash;
         } catch (_) { return false; }
       }
+      function isSafeLocalApi(value) {
+        try {
+          const url = new URL(value);
+          return ['http:', 'https:'].includes(url.protocol) &&
+            ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname.toLowerCase()) &&
+            !url.username && !url.password && !url.search && !url.hash &&
+            ['/v1', '/v1/'].includes(url.pathname);
+        } catch(_) { return false; }
+      }
       try {
         const savedGateway = localStorage.getItem('equai.gatewayUrl') || '';
         if(savedGateway && isSafeRemoteGateway(savedGateway)) document.getElementById('gatewayUrl').value=savedGateway;
         else if(savedGateway) localStorage.removeItem('equai.gatewayUrl');
+        const savedLocalApi = localStorage.getItem('equai.localApiUrl') || '';
+        if(savedLocalApi && isSafeLocalApi(savedLocalApi)) document.getElementById('localApiUrl').value=savedLocalApi;
+        else if(savedLocalApi) localStorage.removeItem('equai.localApiUrl');
+        const localPreference = localStorage.getItem('equai.preferLocalAI');
+        document.getElementById('preferLocalAI').checked = localPreference !== 'no';
         document.getElementById('cloudConsent').checked = localStorage.getItem('equai.cloudConsent') === 'yes';
       } catch(_) { /* Storage can be unavailable in private browser contexts. */ }
       document.getElementById('saveSettings').addEventListener('click',()=>{
         try {
           const value=document.getElementById('gatewayUrl').value.trim();
+          const localValue=document.getElementById('localApiUrl').value.trim();
           if(value && !isSafeRemoteGateway(value)) {
             document.getElementById('chatStatus').textContent="Usa un Gateway HTTPS valido, senza credenziali o parametri nell'URL.";
             return;
           }
+          if(!isSafeLocalApi(localValue)) {
+            document.getElementById('chatStatus').textContent="L'API locale deve usare localhost, 127.0.0.1 o ::1 e il percorso /v1.";
+            return;
+          }
           localStorage.setItem('equai.gatewayUrl',value);
+          localStorage.setItem('equai.localApiUrl',localValue.replace(/\/+$/, ''));
+          localStorage.setItem('equai.preferLocalAI',document.getElementById('preferLocalAI').checked ? 'yes' : 'no');
           localStorage.setItem('equai.cloudConsent',document.getElementById('cloudConsent').checked ? 'yes' : 'no');
-          document.getElementById('chatStatus').textContent=document.getElementById('cloudConsent').checked
-            ? 'Configurazione salvata. EquaAI è pronta: non serve riaprire Configurazioni.'
-            : 'Gateway salvato. Per inviare messaggi al cloud, attiva il consenso.';
+          document.getElementById('chatStatus').textContent=document.getElementById('preferLocalAI').checked
+            ? 'Configurazione salvata. EquaAI proverà prima Qwen locale.'
+            : (document.getElementById('cloudConsent').checked
+                ? 'Configurazione salvata. Fallback cloud autorizzato.'
+                : 'Configurazione salvata. Attiva il consenso cloud soltanto quando vuoi usarlo.');
           closeDrawers();
         } catch(_) {
           document.getElementById('chatStatus').textContent='Impossibile salvare la configurazione nel browser.';

@@ -4,6 +4,9 @@ const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 const PHONE_RE = /(?<![A-Z0-9])\+?\d(?:[\s().-]*\d){7,14}(?![A-Z0-9])/gi;
 const LABELLED_ID_RE = /\b(?:codice\s+(?:cliente|paziente|segreto)|id\s+(?:cliente|paziente)|numero\s+pratica|identificativo|cliente|paziente)\s*(?:n(?:umero)?\.?\s*)?[:=#-]?\s*([A-Z0-9][A-Z0-9._/-]{3,})/gi;
 const NAME_FIELD_RE = /(?:nome|name)\s*[:=]\s*([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'-]+){1,2})/g;
+ // Structured, unlabelled person records: capture a leading name only when
+ // it is immediately followed by a direct identifier field in an anonymization request.
+const STRUCTURED_PERSON_NAME_RE = /^\s*([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2})\s*,\s*(?=(?:telefono|cellulare|e-?mail|indirizzo)\b)/gim;
 const DATE_RE = /\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})\b/g;
 // Importi tondi: preservarli solo quando il contesto indica chiaramente un importo.
 const ROUND_AMOUNT_RE = /^[1-9]\d{0,2}(?:[ .]\d{3})*[ .]000$/;
@@ -61,6 +64,7 @@ function extractSensitiveValues(messages) {
   }
   for (const match of source.matchAll(LABELLED_ID_RE)) addValue(values, match[1]);
   for (const match of source.matchAll(NAME_FIELD_RE)) addValue(values, match[1]);
+  for (const match of source.matchAll(STRUCTURED_PERSON_NAME_RE)) addValue(values, match[1]);
 
   // Exact quasi-identifier phrases are removed when they are repeated in an
   // explicitly anonymized output. This is a conservative safety net, not a

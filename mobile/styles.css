@@ -645,3 +645,14 @@ footer{color:#8eae9a}
   .device-profile-grid,.hub-card-grid{grid-template-columns:1fr}
   .hub-nav{grid-template-columns:1fr}
 }
+
+/* Visible sensor-test feedback and shared camera/screen preview inside Hub */
+.hub-preview-slot{display:grid;gap:8px;margin:12px 0}
+.hub-preview-slot:empty{display:none}
+.hub-preview-slot .capability-video-preview{display:block;width:100%;max-height:min(34svh,260px);object-fit:contain;background:#000;border:1px solid #315b3d;border-radius:12px}
+.hub-stop-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.hub-stop-actions button{min-height:42px;padding:8px 11px;font-size:.78rem}
+@media(max-width:480px){
+  .hub-stop-actions{display:grid;grid-template-columns:1fr}
+  .hub-stop-actions button{width:100%;min-height:44px}
+}

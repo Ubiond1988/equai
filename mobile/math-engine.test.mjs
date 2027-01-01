@@ -46,6 +46,20 @@ test("handles percentages with exact decimal and integer arithmetic", () => {
   assert.equal(calculateArithmeticPrompt("Calcola 120 euro con sconto del 25%"), null);
 });
 
+test("routes explicit multi-line calculator prompts with follow-up prose to exact local arithmetic", () => {
+  const prompt = [
+    "Calcola e mostra tutti i passaggi:",
+    "",
+    "((987654321 × 123456789) - (98765432 × 12345678)) ÷ 97",
+    "",
+    "Fornisci i prodotti, la sottrazione, il quoziente intero, il resto e il risultato decimale."
+  ].join("\\n");
+  assert.equal(
+    calculateArithmeticPrompt(prompt).result,
+    "120713304891632373/97"
+  );
+});
+
 test("keeps recurring decimal results exact as fractions", () => {
   assert.equal(calculateArithmeticPrompt("Calcola 1 / 3").result, "1/3");
 });

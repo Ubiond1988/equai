@@ -115,6 +115,26 @@ function prepareExpression(value) {
   let expression = String(value || "").trim();
   if (!expression || expression.length > MAX_EXPRESSION_LENGTH) return null;
 
+  // Accept an explicit calculator request followed by a separate expression line.
+  // Ignore later prose (for example, requests for explanation) so the exact local
+  // parser handles the arithmetic instead of sending it to the language model.
+  const explicitBlock = expression.match(/^calcola(?:\\s+e\\s+mostra\\s+tutti\\s+i\\s+passaggi)?\\s*:\\s*([\\s\\S]*)$/i);
+  if (explicitBlock) {
+    const lines = explicitBlock[1].split(/\\r?\\n/);
+    const expressionLines = [];
+    for (const line of lines) {
+      const candidate = line.trim();
+      if (!candidate) {
+        if (expressionLines.length) break;
+        continue;
+      }
+      if (!/^[\\d\\s.,()+\\-*/%×÷:·✕xX−–]+$/.test(candidate)) break;
+      expressionLines.push(candidate);
+    }
+    if (!expressionLines.length) return null;
+    expression = expressionLines.join(" ");
+  }
+
   const prefix = expression.match(/^(?:quanto\s+fa|calcola|risolvi|risultato\s+di|esegui\s+il\s+calcolo\s+di)\s+([\s\S]+)$/i);
   if (prefix) {
     expression = prefix[1];

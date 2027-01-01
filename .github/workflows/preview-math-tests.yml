@@ -1,0 +1,29 @@
+name: Preview mobile BigInt tests
+
+on:
+  push:
+    branches:
+      - fix/preview-bigint-math-router-20270102
+    paths:
+      - "mobile/app.js"
+  pull_request:
+    branches:
+      - preview/minimal-ui
+    paths:
+      - "mobile/**"
+      - "package.json"
+
+permissions:
+  contents: read
+
+jobs:
+  preview-math:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run preview mobile and exact arithmetic tests
+        run: npm run test:mobile

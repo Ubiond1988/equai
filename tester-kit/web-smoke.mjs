@@ -34,7 +34,8 @@ export async function runWebSmokeChecks({
   gatewayUrl = DEFAULT_GATEWAY_URL,
   fetchImpl = globalThis.fetch,
   timeoutMs = 10000,
-  checkRootEntrypoint = true
+  checkRootEntrypoint = true,
+  checkDeployedSite = true
 } = {}) {
   const root = new URL("./", siteBaseUrl).href;
   const pageOrigin = new URL(root).origin;
@@ -52,6 +53,66 @@ export async function runWebSmokeChecks({
       checks.push({ name, ok: false, detail: failureDetail(error), url: "" });
     }
   };
+
+  const deployedSiteChecks = checkDeployedSite ? [
+    execute("App Web pubblica", async () => {
+      const url = previewBase + "index.html";
+      const { response, text } = await request(fetchImpl, url, {}, timeoutMs);
+      const required = [
+        "id=\"chatInput\"", "id=\"sendChat\"", "id=\"openSettings\"",
+        "id=\"doctorDrawer\"", "id=\"runDoctor\"",
+        "id=\"openDeviceHub\"", "id=\"deviceHubDrawer\"", "id=\"mediaToolGrid\""
+      ];
+      const found = required.filter((needle) => text.includes(needle)).length;
+      return {
+        ok: response.status === 200 && found === required.length,
+        url,
+        detail: "HTTP " + response.status + " · componenti principali " + found + "/" + required.length
+      };
+    }),
+    ...(checkRootEntrypoint ? [execute("Ingresso principale EquaAI", async () => {
+      const { response, text } = await request(fetchImpl, root, {}, timeoutMs);
+      const hasMarker = text.includes('name="equai-entrypoint" content="mobile-preview"');
+      const hasRedirect = text.includes('url=./preview/mobile/index.html');
+      const hasFallback = text.includes('href="./preview/mobile/index.html"');
+      const ok = response.status === 200 && hasMarker && hasRedirect && hasFallback;
+      return {
+        ok,
+        url: root,
+        detail: "HTTP " + response.status +
+          " · instradamento verso /preview/mobile/ " + (ok ? "presente" : "non trovato")
+      };
+    })] : []),
+    execute("Portale Tester", async () => {
+      const { response, text } = await request(fetchImpl, portalUrl, {}, timeoutMs);
+      const ok = response.status === 200 && text.includes("Portale EquaAI Tester") &&
+        text.includes('id="run"') && text.includes('id="results"');
+      return { ok, url: portalUrl, detail: "HTTP " + response.status + " · controlli automatici " + (ok ? "presenti" : "non trovati") };
+    }),
+    execute("File Web essenziali", async () => {
+      const assets = [
+        "app.js", "core.mjs", "styles.css", "doctor.js",
+        "avatar-3d.js", "avatar.js", "native-voice.js",
+        "project-manager.js", "project-manager.css", "device-hub.mjs", "sw.js", "manifest.webmanifest"
+      ];
+      const results = await Promise.all(assets.map(async (asset) => {
+        const url = previewBase + asset;
+        try {
+          const { response, text } = await request(fetchImpl, url, {}, timeoutMs);
+          return { asset, ok: response.status === 200 && text.length > 0, status: response.status };
+        } catch (error) {
+          return { asset, ok: false, status: failureDetail(error) };
+        }
+      }));
+      const passed = results.filter((item) => item.ok).length;
+      return {
+        ok: passed === assets.length,
+        url: previewBase,
+        detail: "Asset caricati " + passed + "/" + assets.length +
+          (passed === assets.length ? "" : " · problemi: " + results.filter((item) => !item.ok).map((item) => item.asset + " (" + item.status + ")").join(", "))
+      };
+    })
+  ] : [];
 
   await Promise.all([
     execute("Gateway /health", async () => {
@@ -99,59 +160,7 @@ export async function runWebSmokeChecks({
           " · CORS " + (cors === pageOrigin ? "OK" : "non confermato")
       };
     }),
-    execute("App Web pubblica", async () => {
-      const url = previewBase + "index.html";
-      const { response, text } = await request(fetchImpl, url, {}, timeoutMs);
-      const required = ["id=\"chatInput\"", "id=\"sendChat\"", "id=\"openSettings\"", "id=\"doctorDrawer\"", "id=\"runDoctor\""];
-      const found = required.filter((needle) => text.includes(needle)).length;
-      return {
-        ok: response.status === 200 && found === required.length,
-        url,
-        detail: "HTTP " + response.status + " · componenti principali " + found + "/" + required.length
-      };
-    }),
-    ...(checkRootEntrypoint ? [execute("Ingresso principale EquaAI", async () => {
-      const { response, text } = await request(fetchImpl, root, {}, timeoutMs);
-      const hasMarker = text.includes('name="equai-entrypoint" content="mobile-preview"');
-      const hasRedirect = text.includes('url=./preview/mobile/index.html');
-      const hasFallback = text.includes('href="./preview/mobile/index.html"');
-      const ok = response.status === 200 && hasMarker && hasRedirect && hasFallback;
-      return {
-        ok,
-        url: root,
-        detail: "HTTP " + response.status +
-          " · instradamento verso /preview/mobile/ " + (ok ? "presente" : "non trovato")
-      };
-    })] : []),
-    execute("Portale Tester", async () => {
-      const { response, text } = await request(fetchImpl, portalUrl, {}, timeoutMs);
-      const ok = response.status === 200 && text.includes("Portale EquaAI Tester") &&
-        text.includes('id="run"') && text.includes('id="results"');
-      return { ok, url: portalUrl, detail: "HTTP " + response.status + " · controlli automatici " + (ok ? "presenti" : "non trovati") };
-    }),
-    execute("File Web essenziali", async () => {
-      const assets = [
-        "app.js", "core.mjs", "styles.css", "doctor.js",
-        "avatar-3d.js", "avatar.js", "native-voice.js",
-        "project-manager.js", "project-manager.css", "sw.js", "manifest.webmanifest"
-      ];
-      const results = await Promise.all(assets.map(async (asset) => {
-        const url = previewBase + asset;
-        try {
-          const { response, text } = await request(fetchImpl, url, {}, timeoutMs);
-          return { asset, ok: response.status === 200 && text.length > 0, status: response.status };
-        } catch (error) {
-          return { asset, ok: false, status: failureDetail(error) };
-        }
-      }));
-      const passed = results.filter((item) => item.ok).length;
-      return {
-        ok: passed === assets.length,
-        url: previewBase,
-        detail: "Asset caricati " + passed + "/" + assets.length +
-          (passed === assets.length ? "" : " · problemi: " + results.filter((item) => !item.ok).map((item) => item.asset + " (" + item.status + ")").join(", "))
-      };
-    })
+    ...deployedSiteChecks
   ]);
 
   return checks;

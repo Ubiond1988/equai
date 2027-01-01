@@ -11,8 +11,48 @@ test("static Pages root entrypoint redirects to the published mobile app", () =>
   assert.match(entrypointHtml, /href="\.\/preview\/mobile\/index\.html"/);
 });
 
-const verifyDeployedRoot = ["workflow_run", "workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME);
-const checks = await runWebSmokeChecks({ checkRootEntrypoint: verifyDeployedRoot });
+test("PR mode does not request unpublished GitHub Pages assets", async () => {
+  const requested = [];
+  const siteOrigin = "https://pages.example";
+  const fakeFetch = async (url) => {
+    requested.push(String(url));
+    const pathname = new URL(url).pathname;
+    const payload = pathname.endsWith("/health")
+      ? { ok: true, service: "EquaAI Gateway", mode: "demo" }
+      : pathname.endsWith("/v1/models")
+        ? { equai: { ready: true, default_model_available: true }, data: [{ id: "@cf/openai/gpt-oss-20b" }] }
+        : { ready: true, selection: "automatic", providers: [{ provider: "cloudflare-workers-ai" }] };
+    return new Response(JSON.stringify(payload), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": siteOrigin
+      }
+    });
+  };
+
+  const result = await runWebSmokeChecks({
+    siteBaseUrl: siteOrigin + "/equai/",
+    gatewayUrl: "https://gateway.example",
+    fetchImpl: fakeFetch,
+    checkRootEntrypoint: false,
+    checkDeployedSite: false
+  });
+
+  assert.deepEqual(result.map((item) => item.name), [
+    "Gateway /health",
+    "Gateway /v1/models",
+    "Gateway /v1/providers"
+  ]);
+  assert.ok(result.every((item) => item.ok));
+  assert.ok(requested.length === 3 && requested.every((url) => url.startsWith("https://gateway.example/")));
+});
+
+const verifyPublishedSite = ["workflow_run", "workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME);
+const checks = await runWebSmokeChecks({
+  checkRootEntrypoint: verifyPublishedSite,
+  checkDeployedSite: verifyPublishedSite
+});
 
 for (const check of checks) {
   test("live web smoke: " + check.name, () => {

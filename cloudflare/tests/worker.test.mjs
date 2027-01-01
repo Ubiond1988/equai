@@ -445,6 +445,7 @@ test("chat discards irrelevant search results instead of presenting them as evid
 
 test("news searches simplify the request and use Google News RSS as a no-key fallback", async () => {
   const previousFetch = globalThis.fetch;
+  const publishedAt = new Date(Date.now() - 60 * 60 * 1000).toUTCString();
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
     if (url.hostname === "html.duckduckgo.com") {
@@ -454,7 +455,9 @@ test("news searches simplify the request and use Google News RSS as a no-key fal
       });
     }
     if (url.hostname === "www.bing.com") {
+      assert.equal(url.pathname, "/news/search");
       assert.equal(url.searchParams.get("q"), "intelligenza artificiale");
+      assert.equal(url.searchParams.get("qft"), 'interval="7"');
       return new Response("<rss><channel></channel></rss>", {
         status: 200, headers: { "content-type": "application/rss+xml" }
       });
@@ -466,7 +469,7 @@ test("news searches simplify the request and use Google News RSS as a no-key fal
       assert.equal(url.searchParams.get("gl"), "IT");
       assert.equal(url.searchParams.get("ceid"), "IT:it");
       return new Response(
-        '<rss><channel><item><title>Nuovi sviluppi sull’intelligenza artificiale - Example Science</title><link>https://example.org/ai-news</link><pubDate>Mon, 28 Dec 2026 16:00:00 GMT</pubDate><source url="https://example.org">Example Science</source></item></channel></rss>',
+        '<rss><channel><item><title>Nuovi sviluppi sull’intelligenza artificiale - Example Science</title><link>https://example.org/ai-news</link><pubDate>' + publishedAt + '</pubDate><source url="https://example.org">Example Science</source></item></channel></rss>',
         { status: 200, headers: { "content-type": "application/rss+xml; charset=utf-8" } }
       );
     }
@@ -499,11 +502,12 @@ test("news searches simplify the request and use Google News RSS as a no-key fal
     assert.deepEqual(result.equai_web.providers, ["Google News"]);
     assert.equal(result.equai_web.sources.length, 1);
     assert.equal(result.equai_web.sources[0].source_name, "Example Science");
-    assert.equal(result.equai_web.sources[0].published_at, "Mon, 28 Dec 2026 16:00:00 GMT");
+    assert.equal(result.equai_web.sources[0].published_at, publishedAt);
     assert.equal(result.equai_web.sources[0].page_read, true);
-    assert.equal(result.equai_web.provider_diagnostics.length, 3, JSON.stringify(result.equai_web));
-    assert.equal(result.equai_web.provider_diagnostics[2].provider, "Google News");
-    assert.equal(result.equai_web.provider_diagnostics[2].relevant_count, 1);
+    assert.equal(result.equai_web.provider_diagnostics.length, 2, JSON.stringify(result.equai_web));
+    assert.equal(result.equai_web.provider_diagnostics[0].provider, "Google News");
+    assert.equal(result.equai_web.provider_diagnostics[0].relevant_count, 1);
+    assert.equal(result.equai_web.provider_diagnostics[1].provider, "Bing News");
   } finally {
     globalThis.fetch = previousFetch;
   }
@@ -517,7 +521,8 @@ test("news search diagnostics distinguish provider errors from empty result sets
       throw new Error("DuckDuckGo HTTP 503");
     }
     if (url.hostname === "www.bing.com") {
-      throw new Error("Bing RSS HTTP 429");
+      assert.equal(url.pathname, "/news/search");
+      throw new Error("Bing News RSS HTTP 429");
     }
     if (url.hostname === "news.google.com") {
       throw new Error("Google News RSS HTTP 502");
@@ -540,7 +545,7 @@ test("news search diagnostics distinguish provider errors from empty result sets
     const result = await response.json();
     assert.equal(result.equai_web.browsing_attempted, true);
     assert.equal(result.equai_web.page_read, false);
-    assert.equal(result.equai_web.provider_diagnostics.length, 3);
+    assert.equal(result.equai_web.provider_diagnostics.length, 2);
     assert.ok(result.equai_web.provider_diagnostics.every((item) => item.status === "error"));
     assert.match(result.equai_web.error, /Nessun provider di ricerca/);
   } finally {
@@ -550,6 +555,7 @@ test("news search diagnostics distinguish provider errors from empty result sets
 
 test("unreadable Google News article pages retain publisher/date metadata without invented summaries", async () => {
   const previousFetch = globalThis.fetch;
+  const publishedAt = new Date(Date.now() - 90 * 60 * 1000).toUTCString();
   let observedModelContext = "";
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
@@ -559,6 +565,7 @@ test("unreadable Google News article pages retain publisher/date metadata withou
       });
     }
     if (url.hostname === "www.bing.com") {
+      assert.equal(url.pathname, "/news/search");
       return new Response("<rss><channel></channel></rss>", {
         status: 200, headers: { "content-type": "application/rss+xml" }
       });
@@ -566,7 +573,7 @@ test("unreadable Google News article pages retain publisher/date metadata withou
     if (url.hostname === "news.google.com") {
       assert.equal(url.searchParams.get("q"), "batterie when:1d");
       return new Response(
-        '<rss><channel><item><title>Nuova ricerca sulle batterie - Energia Oggi</title><link>https://publisher.example.org/batterie</link><pubDate>Mon, 28 Dec 2026 15:00:00 GMT</pubDate><source url="https://publisher.example.org">Energia Oggi</source></item></channel></rss>',
+        '<rss><channel><item><title>Nuova ricerca sulle batterie - Energia Oggi</title><link>https://publisher.example.org/batterie</link><pubDate>' + publishedAt + '</pubDate><source url="https://publisher.example.org">Energia Oggi</source></item></channel></rss>',
         { status: 200, headers: { "content-type": "application/rss+xml" } }
       );
     }
@@ -598,12 +605,12 @@ test("unreadable Google News article pages retain publisher/date metadata withou
     assert.equal(result.equai_web.page_read, false);
     assert.equal(result.equai_web.sources.length, 1, JSON.stringify(result.equai_web));
     assert.match(observedModelContext, /TESTATA: Energia Oggi/);
-    assert.match(observedModelContext, /DATA DI PUBBLICAZIONE DICHIARATA DAL FEED: Mon, 28 Dec 2026 15:00:00 GMT/);
+    assert.ok(observedModelContext.includes("DATA DI PUBBLICAZIONE DICHIARATA DAL FEED: " + publishedAt));
     assert.match(observedModelContext, /PAGINA COMPLETA NON LETTA/);
     assert.match(observedModelContext, /Non riassumere il contenuto dell'articolo/);
     assert.equal(result.equai_web.sources[0].page_read, false);
     assert.equal(result.equai_web.sources[0].source_name, "Energia Oggi");
-    assert.equal(result.equai_web.sources[0].published_at, "Mon, 28 Dec 2026 15:00:00 GMT");
+    assert.equal(result.equai_web.sources[0].published_at, publishedAt);
   } finally {
     globalThis.fetch = previousFetch;
   }

@@ -287,6 +287,21 @@ export function calculateArithmeticChatPrompt(prompt) {
   const value = prompt.trim();
   if (!value) return null;
 
+  // Mobile chat often sends an arithmetic expression on its own line followed
+  // by a natural-language instruction (for example: "return only the integer").
+  // Route only a standalone, syntactically restricted expression line to BigInt.
+  const lines = value.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+  if (lines.length > 1) {
+    const candidates = lines.filter(line =>
+      /^[\\d\\s.,()+\\-*/%×÷:·✕xX−–]+$/.test(line) &&
+      /[+*/%×÷:·✕xX−–]/.test(line)
+    );
+    if (candidates.length === 1) {
+      const exact = calculateArithmeticPrompt(candidates[0]);
+      if (exact) return exact;
+    }
+  }
+
   // Explicit natural-language product prompts may provide the two operands
   // on separate lines instead of writing a calculator expression. Intercept
   // only an unambiguous "product of two numbers" request with exactly two

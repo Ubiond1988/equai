@@ -935,6 +935,77 @@ test("news search mode uses Google News RSS and reads article text without an AI
   }
 });
 
+test("news search falls back to DuckDuckGo when Google News returns an empty feed", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "news.google.com") {
+      return new Response("<rss><channel></channel></rss>", {
+        status: 200,
+        headers: { "content-type": "application/rss+xml; charset=utf-8" }
+      });
+    }
+    if (url.hostname === "html.duckduckgo.com") {
+      assert.equal(url.searchParams.get("q"), "intelligenza artificiale");
+      return new Response(
+        '<div class="result"><a class="result__a" href="https://fallback.example.org/ai">Aggiornamento AI alternativo</a><a class="result__snippet">Risultato alternativo pubblico.</a></div>',
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    if (url.hostname === "fallback.example.org") {
+      return new Response(
+        '<html><title>Aggiornamento AI alternativo</title><article><p>Contenuto leggibile del risultato alternativo.</p></article></html>',
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    if (url.hostname === "www.bing.com") throw new Error("Bing temporarily unavailable");
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+  try {
+    const response = await worker.fetch(searchRequest({
+      query: "intelligenza artificiale",
+      type: "news",
+      limit: 3
+    }, "198.51.100.153"), {});
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.type, "news");
+    assert.ok(result.providers_tried.includes("Google News"));
+    assert.ok(result.provider.includes("DuckDuckGo"));
+    assert.equal(result.count, 1);
+    assert.equal(result.results[0].title, "Aggiornamento AI alternativo");
+    assert.equal(result.results[0].page_read, true);
+    assert.match(result.results[0].snippet, /Contenuto leggibile/);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("news search reports provider outage without falling through to an AI model", async () => {
+  const previousFetch = globalThis.fetch;
+  let outboundCalls = 0;
+  globalThis.fetch = async () => {
+    outboundCalls += 1;
+    throw new Error("Search providers unavailable");
+  };
+  try {
+    const response = await worker.fetch(searchRequest({
+      query: "intelligenza artificiale",
+      type: "news",
+      limit: 3
+    }, "198.51.100.154"), {});
+    assert.equal(response.status, 502);
+    const result = await response.json();
+    assert.equal(result.error.code, "web_search_unavailable");
+    assert.equal(result.type, "news");
+    assert.deepEqual(result.results, []);
+    assert.deepEqual(result.providers_tried, ["Google News", "DuckDuckGo", "Bing"]);
+    assert.equal(outboundCalls, 3);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("search endpoint rejects unsupported search types before contacting providers", async () => {
   const previousFetch = globalThis.fetch;
   let outboundCalls = 0;

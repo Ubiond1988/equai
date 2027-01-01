@@ -1,5 +1,5 @@
 import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
-import { calculateArithmeticPrompt } from "./math-engine.mjs";
+import { calculateArithmeticChatPrompt } from "./math-engine.mjs";
 import { PROJECT_MEMORY_PROMPT } from "./project-memory.mjs";
 import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalModelLabel, shouldReuseLocalProviderCheck } from "./local-provider.mjs";
 import { readOpenAIEventStream } from "./sse.mjs";
@@ -438,8 +438,7 @@ import { buildLocalWebSearchInstructions, describeLocalWebSearchOutcome, formatL
     // results never depend on Qwen token generation and never leave the device.
     // Handle explicit calculator prompts with a short trailing instruction.
     // The existing bounded BigInt engine performs the calculation exactly.
-    const explicitMath = text.match(/^\s*(?:calcola|quanto\s+fa|risolvi)\s+(.+?)(?:[.!?]\s|$)/i);
-    const arithmetic = explicitMath ? calculateArithmeticPrompt(explicitMath[0]) : null;
+    const arithmetic = calculateArithmeticChatPrompt(text);
     if (arithmetic) {
       addMessage("user", text);
       const answer = arithmetic.result;

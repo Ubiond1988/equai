@@ -23,3 +23,28 @@ test("extracts ordinary web-search topics without classifying them as news", () 
 test("does not turn a standalone cloud/privacy instruction into a search topic", () => {
   assert.equal(extractLocalWebSearchQuery("Non attivare il cloud AI."), "");
 });
+
+test("explicit local-only stress-test instructions never trigger external search", () => {
+  const prompts = [
+    "Modalità esclusivamente locale. Nessuna ricerca web, non interrogare motori esterni e non utilizzare servizi cloud.",
+    "Non effettuare ricerche web, non interrogare motori esterni e non utilizzare servizi cloud.",
+    "Ricerca web non attiva in modalità locale.",
+    "Calcola 4567 × 8912. Dichiara che non hai effettuato ricerche web."
+  ];
+
+  for (const prompt of prompts) {
+    assert.equal(isLocalWebSearchRequest(prompt), false, prompt);
+    assert.equal(extractLocalWebSearchQuery(prompt), "", prompt);
+  }
+});
+
+test("an explicit web-search opt-out overrides incidental affirmative search wording", () => {
+  const prompt = "Cerca le ultime notizie sull'IA, ma non effettuare ricerche web: è soltanto un test locale.";
+  assert.equal(isLocalWebSearchRequest(prompt), false);
+  assert.equal(extractLocalWebSearchQuery(prompt), "");
+});
+
+test("mentions of web search without an affirmative search request are not enough", () => {
+  assert.equal(isLocalWebSearchRequest("Il test verifica che la ricerca web non sia attiva."), false);
+  assert.equal(isLocalWebSearchRequest("Non ho usato Internet né consultato fonti esterne."), false);
+});

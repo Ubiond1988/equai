@@ -212,6 +212,29 @@ function xmlTag(item, name) {
   const match = item.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i"));
   return match ? decodeHtml(match[1].replace(/^<!\[CDATA\[|\]\]>$/g, "").trim()) : "";
 }
+function isRecentNewsDate(value, now = Date.now()) {
+  const publishedAt = Date.parse(String(value || ""));
+  const maxAgeMs = 24 * 60 * 60 * 1000;
+  const futureToleranceMs = 5 * 60 * 1000;
+  return Number.isFinite(publishedAt) &&
+    publishedAt >= now - maxAgeMs &&
+    publishedAt <= now + futureToleranceMs;
+}
+
+function unwrapBingNewsUrl(rawUrl) {
+  const safeUrl = safeResultUrl(rawUrl);
+  if (!safeUrl) return "";
+  try {
+    const parsed = new URL(safeUrl);
+    if (parsed.hostname === "www.bing.com" && parsed.pathname === "/news/apiclick.aspx") {
+      return safeResultUrl(parsed.searchParams.get("url") || "");
+    }
+    return safeUrl;
+  } catch {
+    return "";
+  }
+}
+
 
 function buildSearchQuery(rawQuery, selection = null) {
   // Build the query from the whole user turn, not only its first sentence.
@@ -264,6 +287,48 @@ function isNewsResearchRequest(rawQuery) {
   return /\b(?:notizi[ae]|news|novit[àa]|articoli\s+(?:recenti|di\s+oggi|ultimi))\b/i.test(String(rawQuery || ""));
 }
 
+async function searchWithBingNewsRss(query, limit, currentNews = true) {
+  const endpoint = new URL("https://www.bing.com/news/search");
+  endpoint.searchParams.set("q", query);
+  endpoint.searchParams.set("format", "RSS");
+  endpoint.searchParams.set("setlang", "it");
+  endpoint.searchParams.set("setmkt", "it-IT");
+  endpoint.searchParams.set("first", "1");
+  if (currentNews) endpoint.searchParams.set("qft", 'interval="7"');
+
+  const response = await fetch(endpoint, {
+    headers: {
+      "Accept": "application/rss+xml, application/xml, text/xml",
+      "Accept-Language": "it-IT,it;q=0.9,en;q=0.7",
+      "User-Agent": "Mozilla/5.0 (compatible; EquaAI/1.0; +https://ubiond1988.github.io/)"
+    },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error("Bing News RSS HTTP " + response.status);
+
+  const xml = (await response.text()).slice(0, 900_000);
+  const items = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
+  const seen = new Set();
+  return items.map((item) => {
+    const url = unwrapBingNewsUrl(xmlTag(item, "link"));
+    const title = htmlToText(xmlTag(item, "title"));
+    const publishedAt = xmlTag(item, "pubDate");
+    if (!url || !title || seen.has(url) || (currentNews && !isRecentNewsDate(publishedAt))) return null;
+    seen.add(url);
+
+    const domain = new URL(url).hostname.replace(/^www\./, "");
+    const publisher = htmlToText(xmlTag(item, "News:Source") || xmlTag(item, "source"));
+    return {
+      title: title.slice(0, 240),
+      url,
+      snippet: htmlToText(xmlTag(item, "description")).slice(0, 1_200),
+      domain,
+      source: "Bing News",
+      source_name: (publisher || domain).slice(0, 160),
+      published_at: publishedAt.slice(0, 120)
+    };
+  }).filter(Boolean).slice(0, limit);
+}
 function isCurrentNewsRequest(rawQuery) {
   return /\b(?:oggi|today|ultim[ei]|recent[ei]|adesso|attual[ei]|questa\s+settimana|when:1d)\b/i.test(String(rawQuery || ""));
 }
@@ -438,7 +503,7 @@ async function searchWithGoogleNewsRss(query, limit, currentNews = false) {
       ...(sourceName ? { source_name: sourceName.slice(0, 160) } : {}),
       ...(xmlTag(item, "pubDate") ? { published_at: xmlTag(item, "pubDate").slice(0, 120) } : {})
     };
-  }).filter(Boolean);
+  }).filter((item) => item && (!currentNews || isRecentNewsDate(item.published_at)));
 }
 
 async function collectWebResearch(rawQuery, env, selection = null) {
@@ -820,16 +885,14 @@ export default {
       const attempts = searchType === "news"
         ? [
             ["Google News", () => searchWithGoogleNewsRss(query, limit, true)],
-            ["DuckDuckGo", () => searchWithDuckDuckGo(query, limit)],
-            ["Bing", () => searchWithBingRss(query, limit)]
+            ["Bing News", () => searchWithBingNewsRss(query, limit, true)]
           ]
         : [
             ["DuckDuckGo", () => searchWithDuckDuckGo(query, limit)],
             ["Bing", () => searchWithBingRss(query, limit)]
           ];
-      if (env.BRAVE_SEARCH_API_KEY) {
-        if (searchType === "news") attempts.push(["Brave Search", () => searchWithBrave(query, env, limit)]);
-        else attempts.unshift(["Brave Search", () => searchWithBrave(query, env, limit)]);
+      if (searchType === "web" && env.BRAVE_SEARCH_API_KEY) {
+        attempts.unshift(["Brave Search", () => searchWithBrave(query, env, limit)]);
       }
       const settled = await Promise.allSettled(attempts.map(([, run]) => run()));
       const merged = [];

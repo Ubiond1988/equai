@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   detectDeviceApis,
   getDeviceProfile,
@@ -94,4 +95,22 @@ test("sensor catalogue covers the requested phone sensor and connectivity famili
     "pressure", "depth", "hall", "biometricPrompt", "gps", "bluetooth", "nfc",
     "wifi", "cellular", "uwb", "infrared", "satellite", "usb", "vibration"
   ]) assert.ok(ids.includes(expected), expected);
+});
+
+
+const mobileHtml = await readFile(new URL("./index.html", import.meta.url), "utf8");
+
+test("Hub exposes visible preview and stop controls for active device access", () => {
+  for (const id of [
+    "deviceHubPreviewSlot",
+    "deviceHubStopMedia",
+    "deviceHubStopNfc",
+    "deviceHubStopMotion",
+    "deviceHubFeedback"
+  ]) {
+    assert.ok(mobileHtml.includes('id="' + id + '"'), "missing Hub control: " + id);
+  }
+  assert.ok(mobileHtml.includes('id="capabilityVideoPreview"'));
+  assert.ok(mobileHtml.includes("device-hub.mjs?v=device-media-hub-2"));
+  assert.ok(mobileHtml.includes("styles.css?v=device-media-hub-2"));
 });

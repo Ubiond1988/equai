@@ -118,6 +118,7 @@ def is_loopback_endpoint(value: str) -> bool:
             return False
         if parsed.username is not None or parsed.password is not None:
             return False
+        _ = parsed.port  # force validation of malformed port values
         if parsed.query or parsed.fragment:
             return False
         if parsed.path.rstrip("/") != "/v1":
@@ -448,8 +449,15 @@ def append_feedback_event(path: Path | str, event: dict[str, Any]) -> None:
         raise EvolutionError("feedback event contains unsupported fields")
     if event.get("schema_version") != 1 or event.get("human_reviewed") is not True:
         raise EvolutionError("feedback event must be validated and human-reviewed")
+    validated = validate_feedback_event(
+        case_id=event.get("case_id"),
+        rating=event.get("rating"),
+        tags=event.get("tags", []),
+        user_opted_in=True,
+        human_reviewed=True,
+    )
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    serialized = json.dumps(event, ensure_ascii=False, sort_keys=True)
+    serialized = json.dumps(validated, ensure_ascii=False, sort_keys=True)
     with destination.open("a", encoding="utf-8") as handle:
         handle.write(serialized + "\n")

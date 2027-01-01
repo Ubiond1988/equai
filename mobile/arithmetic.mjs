@@ -100,7 +100,7 @@ function formatRational(value) {
  */
 export function calculateArithmeticRequest(input) {
   if (typeof input !== "string" || input.length > 2000) return null;
-  const candidates = input.match(/(?:^|[^\\p{L}\\p{N}_])([+-]?(?:\\d+(?:[.,]\\d+)?|\\(\\s*[+-]?\\d+(?:[.,]\\d+)?(?:\\s*[+*/×÷-]\\s*[+-]?\\d+(?:[.,]\\d+)?)+\\s*\\))(?:\\s*[+*/×÷-]\\s*[+-]?\\d+(?:[.,]\\d+)?)+)(?=$|[^\\p{L}\\p{N}_])/u);
+  const candidates = input.match(/(?:^|[^\p{L}\p{N}_])([+-]?(?:\d+(?:[.,]\d+)?|\(\s*[+-]?\d+(?:[.,]\d+)?(?:\s*[+*/×÷-]\s*[+-]?\d+(?:[.,]\d+)?)+\s*\))(?:\s*[+*/×÷-]\s*[+-]?\d+(?:[.,]\d+)?)+)(?=$|[^\p{L}\p{N}_])/u);
   if (!candidates) return null;
   const expression = candidates[1].trim();
   if (expression.length > MAX_EXPRESSION_LENGTH) return null;

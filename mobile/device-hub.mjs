@@ -34,10 +34,14 @@ export function detectDeviceApis(nav = {}, win = {}) {
     vibration: typeof nav.vibrate === "function",
     share: typeof nav.share === "function",
     clipboard: !!nav.clipboard,
-    networkInfo: !!connection,
+    networkInfo: !!connection || typeof nav.onLine === "boolean",
     speechOutput: !!win.speechSynthesis,
     speechInput: !!(win.SpeechRecognition || win.webkitSpeechRecognition),
-    touch: Number(nav.maxTouchPoints || 0) > 0
+    touch: Number(nav.maxTouchPoints || 0) > 0,
+    hardwareConcurrency: Number(nav.hardwareConcurrency) > 0,
+    deviceMemory: Number(nav.deviceMemory) > 0,
+    storage: typeof nav.storage?.estimate === "function",
+    screen: Number(win.screen?.width) > 0 && Number(win.screen?.height) > 0
   };
 }
 
@@ -58,17 +62,22 @@ export function getMediaTools() {
 
 const SENSOR_CATALOG = [
   { id: "cpu", group: "Hardware", name: "CPU / SoC", description: "Il browser può mostrare i thread logici dichiarati, non il modello esatto del SoC.", api: "hardwareConcurrency", action: null },
+  { id: "gpu", group: "Hardware", name: "GPU", description: "Il browser non espone in modo affidabile il modello o l'uso dettagliato della GPU.", api: null },
+  { id: "npu", group: "Hardware", name: "NPU / acceleratore AI", description: "Il modello, la memoria e i carichi NPU sono gestiti da Android/driver e non sono leggibili dalla PWA.", api: null },
   { id: "memory", group: "Hardware", name: "RAM", description: "Il valore browser è una stima arrotondata, non la memoria fisica completa.", api: "deviceMemory", action: null },
   { id: "storage", group: "Hardware", name: "Memoria e archivio", description: "Il browser può stimare lo spazio usato e la quota disponibile per il sito, non leggere i file privati.", api: "storage", action: null },
   { id: "battery", group: "Energia", name: "Batteria e ricarica", description: "Livello e stato di ricarica solo se il browser espone Battery Status API.", api: "battery", action: null },
+  { id: "thermal", group: "Energia", name: "Temperatura SoC e raffreddamento", description: "Temperatura interna, camera di vapore e fogli di grafite non sono esposti alla PWA; evita stress test termici prolungati.", api: null },
   { id: "screen", group: "Input e output", name: "Schermo e touchscreen", description: "Dimensioni, densità pixel e numero di punti touch esposti dal browser.", api: "screen", action: null },
-  { id: "camera", group: "Input e output", name: "Fotocamera e flash", description: "La fotocamera si apre solo su richiesta. Il flash dipende dalle capacità della fotocamera selezionata.", api: "camera", action: "requestCamera" },
+  { id: "camera", group: "Input e output", name: "Fotocamera", description: "Anteprima temporanea; l'accesso viene richiesto soltanto quando premi il pulsante.", api: "camera", action: "requestCamera" },
+  { id: "flash", group: "Input e output", name: "Flash LED / torcia", description: "Controllo torcia indipendente non esposto in modo standard alla PWA; il flash può essere disponibile solo tramite una traccia camera compatibile.", api: null },
+  { id: "physicalKeys", group: "Input e output", name: "Tasti fisici e porte audio", description: "Tasto accensione, volume e jack cuffie sono gestiti dal sistema operativo; il browser non può intercettarli liberamente.", api: null },
   { id: "microphone", group: "Input e output", name: "Microfono", description: "Test di autorizzazione: apre il microfono per un istante e chiude subito il flusso. Non registra né salva audio.", api: "microphone", action: "microphoneTest" },
   { id: "speaker", group: "Input e output", name: "Altoparlanti e audio", description: "Riproduce una breve frase di prova tramite la sintesi vocale locale del browser.", api: "speechOutput", action: "speakerTest" },
   { id: "vibration", group: "Input e output", name: "Motore aptico / vibrazione", description: "Test breve e volontario; alcuni browser o modalità silenziose possono bloccarlo.", api: "vibration", action: "vibration" },
   { id: "gps", group: "Posizione e movimento", name: "GPS / GNSS / posizione", description: "Richiede una singola posizione con il permesso del browser; non avvia il tracciamento continuo.", api: "location", action: "requestLocation" },
   { id: "accelerometer", group: "Posizione e movimento", name: "Accelerometro", description: "Lettura breve dell'accelerazione tramite API movimento. Non viene salvata o trasmessa.", api: "accelerometer", action: "requestMotion" },
-  { id: "gyroscope", group: "Posizione e movimento", name: "Giroscopio / orientamento", description: "L'API può fornire dati di movimento/orientamento; non tutti i browser espongono i canali grezzi separatamente.", api: "gyroscope", action: "requestMotion" },
+  { id: "gyroscope", group: "Posizione e movimento", name: "Giroscopio / orientamento", description: "Test breve dei dati angolari tramite Gyroscope o DeviceOrientation, se il browser li espone.", api: "gyroscope", action: "gyroscopeTest" },
   { id: "magnetometer", group: "Posizione e movimento", name: "Magnetometro / bussola", description: "Test disponibile solo se il browser espone Generic Sensor Magnetometer.", api: "magnetometer", sensorType: "Magnetometer" },
   { id: "ambientLight", group: "Sensori ambientali", name: "Luce ambientale", description: "Lettura in lux solo se AmbientLightSensor è implementato e autorizzato.", api: "ambientLight", sensorType: "AmbientLightSensor" },
   { id: "pressure", group: "Sensori ambientali", name: "Barometro / pressione", description: "Lettura pressione solo se PressureSensor è esposto dal browser.", api: "pressure", sensorType: "PressureSensor" },
@@ -127,15 +136,26 @@ function makeSensorCard(item, support, feedback) {
   const available = !!item.api && !!support[item.api];
   const status = document.createElement("span");
   status.className = "hub-status " + (available ? "is-available" : "is-limited");
-  status.textContent = available ? "API rilevata nel browser" : "Non esposto / limitato nel browser";
+  status.textContent = item.id === "depth" && available
+    ? "WebXR presente · sensore di profondità non confermato"
+    : item.id === "biometricPrompt" && available
+      ? "API di autenticazione · biometria gestita da Android"
+      : available ? "API rilevata nel browser" : "Non esposto / limitato nel browser";
   article.append(heading, description, status);
   if (item.sensorType || item.action) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "secondary hub-action";
-    button.textContent = item.sensorType ? "Prova sensore" : "Apri controllo";
+    button.textContent = item.sensorType ? "Prova sensore" : item.id === "gyroscope" ? "Prova giroscopio" : item.id === "accelerometer" ? "Prova accelerometro" : "Apri controllo";
     button.disabled = !available;
-    if (item.sensorType && available) {
+    if (item.id === "accelerometer" && available) {
+      button.addEventListener("click", () => {
+        if (typeof window.Accelerometer === "function") runGenericSensor("Accelerometer", feedback);
+        else document.getElementById("requestMotion")?.click();
+      });
+    } else if (item.id === "gyroscope" && available) {
+      button.addEventListener("click", () => runGyroscopeTest(feedback));
+    } else if (item.sensorType && available) {
       button.addEventListener("click", () => runGenericSensor(item.sensorType, feedback));
     } else if (item.action && available) {
       button.addEventListener("click", async () => {
@@ -174,6 +194,52 @@ function makeSensorCard(item, support, feedback) {
     article.append(button);
   }
   return article;
+}
+
+function runGyroscopeTest(feedback) {
+  if (typeof window.Gyroscope === "function") {
+    runGenericSensor("Gyroscope", feedback);
+    return;
+  }
+  const orientation = window.DeviceOrientationEvent;
+  const motion = window.DeviceMotionEvent;
+  const PermissionApi = typeof orientation?.requestPermission === "function"
+    ? orientation
+    : typeof motion?.requestPermission === "function" ? motion : null;
+  let permissionPromise;
+  try {
+    permissionPromise = PermissionApi ? PermissionApi.requestPermission() : Promise.resolve("granted");
+  } catch (error) {
+    feedback.textContent = "Permesso orientamento non disponibile: " + String(error?.message || error);
+    return;
+  }
+  Promise.resolve(permissionPromise).then((result) => {
+    if (result !== "granted") {
+      feedback.textContent = "Permesso orientamento non concesso; nessun dato letto.";
+      return;
+    }
+    const eventName = typeof orientation !== "undefined" ? "deviceorientation" : "devicemotion";
+    let received = false;
+    let timeout;
+    const handler = (event) => {
+      const values = eventName === "deviceorientation"
+        ? [event.alpha, event.beta, event.gamma]
+        : [event.rotationRate?.alpha, event.rotationRate?.beta, event.rotationRate?.gamma];
+      if (!values.some((value) => Number.isFinite(value))) return;
+      received = true;
+      window.removeEventListener(eventName, handler);
+      window.clearTimeout(timeout);
+      feedback.textContent = "Giroscopio/orientamento · α/β/γ: " + values.map((value) => Number.isFinite(value) ? value.toFixed(1) : "n/d").join(" / ") + "°. Test terminato; dati non memorizzati.";
+    };
+    timeout = window.setTimeout(() => {
+      window.removeEventListener(eventName, handler);
+      if (!received) feedback.textContent = "Nessuna lettura angolare ricevuta entro 5 secondi. Test fermato.";
+    }, 5000);
+    window.addEventListener(eventName, handler);
+    feedback.textContent = "Orientamento attivo per una lettura singola. Ruota delicatamente il telefono.";
+  }).catch((error) => {
+    feedback.textContent = "Permesso orientamento non disponibile: " + String(error?.message || error);
+  });
 }
 
 function runGenericSensor(type, feedback) {

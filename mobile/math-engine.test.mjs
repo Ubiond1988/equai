@@ -70,3 +70,24 @@ test("extracts exact arithmetic before a trailing natural-language instruction",
   assert.deepEqual(result, { expression: "4567 * 8912", result: "40701104" });
   assert.equal(calculateArithmeticChatPrompt("Calcola 120 euro con sconto del 25% e spiegami il procedimento"), null);
 });
+
+test("routes bare mobile arithmetic prompts through exact BigInt calculation", () => {
+  const first = calculateArithmeticChatPrompt("((123456789012345 × 987654321) + (999999999999999 × 7777777)) / 12345");
+  assert.deepEqual(first, {
+    expression: "((123456789012345 * 987654321) + (999999999999999 * 7777777)) / 12345",
+    result: "43236802708275951271656/4115"
+  });
+
+  const second = calculateArithmeticChatPrompt("(999999999999999 × 999999999999999) ÷ 3");
+  assert.equal(second?.result, "333333333333332666666666666667");
+});
+
+test("supports exact 180-digit integer multiplication in chat", () => {
+  const operand = "9".repeat(180);
+  const result = calculateArithmeticChatPrompt(operand + " × " + operand);
+  assert.equal(result?.result, (BigInt(operand) * BigInt(operand)).toString());
+});
+
+test("does not intercept natural-language messages containing numbers", () => {
+  assert.equal(calculateArithmeticChatPrompt("Perché 2 + 2 fa 4? Spiegamelo"), null);
+});

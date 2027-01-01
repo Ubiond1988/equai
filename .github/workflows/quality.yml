@@ -56,6 +56,7 @@ jobs:
           node --check mobile/app.js
           node --check mobile/p2p.mjs
           node --check mobile/core.mjs
+          node --check mobile/math-engine.mjs
           node --check mobile/local-provider.mjs
           node --check mobile/sse.mjs
           node --check mobile/web-search.mjs

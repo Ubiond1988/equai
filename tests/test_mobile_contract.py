@@ -30,6 +30,7 @@ class MobileContractTests(unittest.TestCase):
         self.assertTrue(paths, "APP_SHELL is empty")
         self.assertIn("./web-search.mjs", paths, "Imported local web-search module must be available offline")
         self.assertIn("./web-search-outcome.mjs", paths, "Imported search-outcome module must be available offline")
+        self.assertIn("./math-engine.mjs", paths, "Exact local math engine must be available offline")
         missing = [item for item in paths if not (MOBILE / urlsplit(item).path.removeprefix("./")).is_file()]
         self.assertEqual([], missing, "Service worker precaches missing files")
 
@@ -66,7 +67,6 @@ class MobileContractTests(unittest.TestCase):
         for name in ("app.js", "avatar.js", "avatar-3d.js", "doctor.js", "device-capabilities.mjs", "p2p.mjs"):
             self.assertIn(name, self.html)
 
-
     def test_mobile_layout_tracks_viewport_and_keyboard(self):
         source = (MOBILE / "styles.css").read_text(encoding="utf-8")
         self.assertIn("--app-viewport-height", source)
@@ -94,7 +94,7 @@ class MobileContractTests(unittest.TestCase):
         self.assertIn("!STATIC_ASSET_PATHS.has(url.pathname)", source)
 
     def test_primary_controls_have_event_wiring(self):
-        sources = self.html + "\\n" + "\\n".join(
+        sources = self.html + "\n" + "\n".join(
             (MOBILE / filename).read_text(encoding="utf-8")
             for filename in ("app.js", "avatar.js", "doctor.js", "project-manager.js", "device-capabilities.mjs")
         )
@@ -113,7 +113,6 @@ class MobileContractTests(unittest.TestCase):
             with self.subTest(control=control_id):
                 self.assertIn(f'"{control_id}"', sources)
                 self.assertIn("addEventListener", sources)
-
 
     def test_mobile_tools_are_available_inside_settings_drawer(self):
         settings_start = self.html.index('id="settingsDrawer"')

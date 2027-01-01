@@ -18,8 +18,9 @@ For PWA installation on a phone, deploy the folder over HTTPS. Installation and 
 
 - Responsive Matrix interface with an interactive avatar and accessible chat controls.
 - Local-first chat: automatically detects an OpenAI-compatible llama.cpp server on Android at `http://127.0.0.1:8080/v1` and uses the model reported by `/v1/models`.
+- Exact local arithmetic: explicit calculator-style expressions use a bounded BigInt/rational parser on the device, with no `eval()`, network request or cloud inference. Unsupported or ambiguous natural-language problems remain with the AI model.
 - Optional Cloudflare Workers AI fallback, used only after explicit cloud consent and only when the local model is unavailable.
-- Automatic web search on each message using DuckDuckGo without an API key, with search snippets and source URLs passed to the AI as context.
+- Explicit-intent web research: only affirmative requests to search can enter the web-research flow, and a separate per-request confirmation is required before the cleaned query is sent to the Gateway. Local-only prompts and explicit search opt-outs do not trigger external requests.
 - Optional Brave Search API integration on the Gateway through the `BRAVE_SEARCH_API_KEY` secret; the mobile app never receives the secret.
 - Direct source-opening links in each AI answer, plus quick searches through Google, Bing, DuckDuckGo and Brave Search.
 - Automatic Italian speech for each new AI answer (enabled by default), with a setting to disable it and a Stop control.

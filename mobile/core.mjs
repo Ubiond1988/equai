@@ -1,3 +1,6 @@
+import { calculateArithmeticPrompt } from "./math-engine.mjs";
+import { isLocalWebSearchRequest } from "./web-search.mjs";
+
 const INLINE_MARKDOWN_PATTERN = /(\*\*[^*\r\n]+?\*\*|__[^_\r\n]+?__|\x60[^\x60\r\n]+?\x60|\*[^*\r\n]+?\*|_[^_\r\n]+?_)/g;
 
 /**
@@ -25,74 +28,6 @@ export function parseInlineMarkdown(value) {
   if (cursor < input.length) tokens.push({ type: "text", text: input.slice(cursor) });
   return tokens;
 }
-function calculateLocalArithmetic(rawText) {
-  let expression = String(rawText || "").trim().toLocaleLowerCase("it-IT");
-  expression = expression
-    .replace(/^(?:quanto fa|calcola|risolvi|risultato di)\s+/i, "")
-    .replace(/[?!]+$/g, "")
-    .replace(/,/g, ".");
-  if (!expression || expression.length > 100) return null;
-
-  const compact = expression.replace(/\s+/g, "");
-  if (!new RegExp("^[0-9.+*/() -]+$").test(compact)) return null;
-  const tokens = compact.match(new RegExp("\\d+(?:\\.\\d+)?|[-+*/()]", "g")) || [];
-  if (tokens.join("") !== compact || tokens.length > 40 ||
-      !tokens.some((token) => ["+", "-", "*", "/"].includes(token))) return null;
-
-  let index = 0;
-  let operations = 0;
-  const fail = () => { throw new Error("invalid_arithmetic"); };
-
-  function parsePrimary(depth = 0) {
-    if (depth > 12) return fail();
-    const token = tokens[index++];
-    if (token === "+") return parsePrimary(depth + 1);
-    if (token === "-") return -parsePrimary(depth + 1);
-    if (token === "(") {
-      const value = parseExpression(depth + 1);
-      if (tokens[index++] !== ")") return fail();
-      return value;
-    }
-    if (!token || !new RegExp("^\\d+(?:\\.\\d+)?$").test(token)) return fail();
-    const value = Number(token);
-    if (!Number.isFinite(value)) return fail();
-    return value;
-  }
-
-  function parseTerm(depth = 0) {
-    let value = parsePrimary(depth);
-    while (tokens[index] === "*" || tokens[index] === "/") {
-      const operator = tokens[index++];
-      const right = parsePrimary(depth);
-      operations++;
-      if (operations > 30 || (operator === "/" && right === 0)) return fail();
-      value = operator === "*" ? value * right : value / right;
-      if (!Number.isFinite(value) || Math.abs(value) > 1e12) return fail();
-    }
-    return value;
-  }
-
-  function parseExpression(depth = 0) {
-    let value = parseTerm(depth);
-    while (tokens[index] === "+" || tokens[index] === "-") {
-      const operator = tokens[index++];
-      const right = parseTerm(depth);
-      operations++;
-      if (operations > 30) return fail();
-      value = operator === "+" ? value + right : value - right;
-      if (!Number.isFinite(value) || Math.abs(value) > 1e12) return fail();
-    }
-    return value;
-  }
-
-  try {
-    const result = parseExpression();
-    if (index !== tokens.length || !Number.isFinite(result) || Math.abs(result) > 1e12) return null;
-    return Number.isInteger(result) ? String(result) : String(Number(result.toPrecision(10)));
-  } catch (_) {
-    return null;
-  }
-}
 
 export class EquaAICore {
   constructor(options = {}) {
@@ -113,9 +48,14 @@ export class EquaAICore {
 
   classify(text) {
     const value = String(text || "").toLocaleLowerCase("it-IT");
-    if (/\b(cerca|ricerca|notizie|ultime|fonti|su internet|sul web)\b/.test(value)) return "web-search";
-    if (/\b(traduci|traduzione|tradurre|in inglese|in italiano)\b/.test(value)) return "translation";
-    if (/\b(diagnosi|diagnostica|problema|non funziona|controlla|doctor)\b/.test(value)) return "diagnostics";
+    if (isLocalWebSearchRequest(value)) return "web-search";
+    if (/\b(traduci|traduzione|tradurre|in inglese|in italiano|translate)\b/.test(value)) return "translation";
+    if (/\b(calcola|calcolo|quanto fa|moltiplica|somma|sottrai|dividi|equazione|percentuale|triangolo|angolo|arithmetic|calculate|percentage)\b/.test(value)) return "math";
+    if (/\b(programmazione|programma|codice|javascript|python|funzione|reduce|array|debug|bug|stack trace|test unitario|unit test|compile|compilazione|repository|pull request|github)\b/.test(value)) return "coding";
+    if (/\b(privacy|sicurezza|consenso|autorizzazione|permesso|token|prompt injection|dati personali|cloud|fuga di dati|security)\b/.test(value)) return "privacy-security";
+    if (/\b(progetto|roadmap|priorit[aà]|piano di lavoro|implementa|miglioramento|funzionalit[aà]|milestone|obiettivo)\b/.test(value)) return "project-planning";
+    if (/\b(sensore|accelerometro|bluetooth|nfc|batteria|ram|cpu|android|pwa|fotocamera|hardware|dispositivo)\b/.test(value)) return "hardware";
+    if (/\b(diagnosi|diagnostica|problema|non funziona|controlla|doctor|errore|guasto)\b/.test(value)) return "diagnostics";
     if (/\b(microfono|ascolta|parla|voce|pronuncia|leggi|ripeti)\b/.test(value)) return "voice";
     if (/\b(accessibilit|braille|vibrazione|dimensione del testo|testo più grande|caratteri più grandi)\b/.test(value)) return "accessibility";
     if (/\b(impostazioni|configurazione|gateway|preferenze)\b/.test(value)) return "settings";
@@ -167,9 +107,9 @@ export class EquaAICore {
     const quickReply = localReplies.find((item) => item.pattern.test(value));
     if (quickReply) return { handled: true, message: quickReply.message, action: quickReply.action };
 
-    const localResult = calculateLocalArithmetic(value);
+    const localResult = calculateArithmeticPrompt(text);
     if (localResult !== null) {
-      return { handled: true, message: "Il risultato è " + localResult + ".", action: "localCalculation" };
+      return { handled: true, message: "Il risultato è " + localResult.result + ".", action: "localCalculation" };
     }
 
     const commands = [

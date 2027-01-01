@@ -93,7 +93,7 @@ export async function runWebSmokeChecks({
       const assets = [
         "app.js", "core.mjs", "styles.css", "doctor.js",
         "avatar-3d.js", "avatar.js", "native-voice.js",
-        "project-manager.js", "project-manager.css", "device-hub.mjs", "sw.js", "manifest.webmanifest"
+        "project-manager.js", "project-manager.css", "device-hub.mjs", "sse.mjs", "sw.js", "manifest.webmanifest"
       ];
       const results = await Promise.all(assets.map(async (asset) => {
         const url = previewBase + asset;

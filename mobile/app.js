@@ -90,13 +90,13 @@ import { calculateArithmeticChatPrompt } from "./math-engine.mjs";
     // Ollama/Gateway are unconfigured and never sends the expression to a model.
     const arithmetic = calculateArithmeticChatPrompt(text);
     if (arithmetic) {
-      const digitCount = (arithmetic.result.match(/\\d/g) || []).length;
+      const digitCount = (arithmetic.result.match(/\d/g) || []).length;
       const answer = [
         "Risultato esatto: " + arithmetic.result,
         "Numero di cifre: " + digitCount,
         "Metodo: parser aritmetico locale e aritmetica esatta BigInt, senza virgola mobile.",
         "Motore: deterministico locale; Qwen e gli altri modelli linguistici non sono stati utilizzati."
-      ].join("\\n");
+      ].join("\n");
       conversation.push({ role: "user", content: text });
       conversation.push({ role: "assistant", content: answer });
       if (conversation.length > 30) conversation.splice(0, conversation.length - 30);

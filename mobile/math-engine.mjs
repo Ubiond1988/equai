@@ -287,6 +287,23 @@ export function calculateArithmeticChatPrompt(prompt) {
   const value = prompt.trim();
   if (!value) return null;
 
+  // Explicit natural-language product prompts may provide the two operands
+  // on separate lines instead of writing a calculator expression. Intercept
+  // only an unambiguous "product of two numbers" request with exactly two
+  // standalone integer lines; all other word problems remain with the AI.
+  const asksForTwoNumberProduct =
+    /\bprodotto\b|\bmoltiplic(?:a|azione|are)\b/i.test(value) &&
+    /\bdue\s+numeri\b/i.test(value);
+  if (asksForTwoNumberProduct) {
+    const operands = value
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(line => /^\d{1,180}$/.test(line));
+    if (operands.length === 2) {
+      return calculateArithmeticPrompt(operands[0] + " * " + operands[1]);
+    }
+  }
+
   const match = value.match(/^(?:(?:calcola|quanto\s+fa|risolvi)\s+)(.+?)(?=[.!?](?:\s|$)|$)/i);
   if (match) return calculateArithmeticPrompt(match[1]);
 

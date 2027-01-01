@@ -1,8 +1,21 @@
-const WEB_SEARCH_TERMS = /\b(?:cerca|ricerca|notizie|news|ultime|fonti|su internet|sul web|online|aggiornamenti)\b/i;
 const NEWS_SEARCH_TERMS = /\b(?:notizi[ae]|news|novit[àa]|ultim[ei]|recent[ei]|oggi|attual[ei])\b/i;
+const SEARCH_SCOPE_TERMS = /\b(?:web|internet|online|notizi[ae]|news|fonti|aggiornamenti)\b/i;
+
+// Mentioning the web is not a request to search it. Explicit opt-outs always win,
+// including evaluation prompts that discuss or prohibit web research.
+const EXPLICIT_WEB_SEARCH_OPTOUT = /\b(?:nessuna|nessun[ao]?|senza|non|mai)\s+(?:(?:effettuare|eseguire|avviare|fare|usare|attivare|abilitare|lanciare|interrogare|consultare)\s+)?(?:ricerc[ae]|ricercare|cercare|ricerche?\s+esterne)(?:\s+(?:sul\s+)?(?:web|internet|online|motori\s+esterni))?\b|\b(?:non\s+(?:effettuare|eseguire|avviare|fare|usare|attivare|abilitare|lanciare|interrogare|consultare)\s+(?:alcuna\s+)?(?:ricerca|ricerche)\s+(?:sul\s+)?(?:web|internet|online|motori\s+esterni))\b|\b(?:ricerca|ricerche)\s+(?:web|internet)\s+(?:non\s+attiva|disattivata|non\s+richiesta|vietata)\b|\b(?:no|disable|do\s+not|don't|never|without)\s+(?:web\s+)?search(?:ing)?\b/i;
+const AFFIRMATIVE_SEARCH_ACTION = /\b(?:cerc\w*|ricerc\w*|trov\w*|consult\w*|verific\w*|controll\w*|dimmi|dammi|mostrami|fornisci)\b/i;
 
 export function isLocalWebSearchRequest(value) {
-  return WEB_SEARCH_TERMS.test(String(value || ""));
+  const text = String(value || "").trim();
+  if (!text || EXPLICIT_WEB_SEARCH_OPTOUT.test(text)) return false;
+
+  // Require an affirmative action (or an unambiguous "latest news" request).
+  // Do not trigger on words such as "web", "ricerca" or "notizie" in isolation.
+  return (
+    (AFFIRMATIVE_SEARCH_ACTION.test(text) && SEARCH_SCOPE_TERMS.test(text)) ||
+    /\b(?:ultime|ultim[ei]|recenti)\s+(?:notizi[ae]|news|aggiornamenti)\b/i.test(text)
+  );
 }
 
 export function getLocalWebSearchType(value) {
@@ -11,6 +24,8 @@ export function getLocalWebSearchType(value) {
 }
 
 export function extractLocalWebSearchQuery(value) {
+  if (!isLocalWebSearchRequest(value)) return "";
+
   const clauses = String(value || "")
     .replace(/[\r\n]+/g, " ")
     .trim()

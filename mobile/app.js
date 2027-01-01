@@ -80,6 +80,11 @@ import { calculateArithmeticChatPrompt } from "./math-engine.mjs";
 
   sendButton.addEventListener("click", async () => {
     const text = chatInput.value.trim();
+    if (!text || sendButton.disabled) return;
+    if (text.length > 8000) {
+      chatStatus.textContent = "Messaggio troppo lungo: massimo 8.000 caratteri. Dividilo in più messaggi.";
+      return;
+    }
 
     // Exact arithmetic must run before provider selection. It works even when
     // Ollama/Gateway are unconfigured and never sends the expression to a model.

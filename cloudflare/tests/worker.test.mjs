@@ -883,11 +883,88 @@ test("web search returns safe clickable DuckDuckGo result records", async () => 
     assert.equal(response.headers.get("access-control-allow-origin"), origin);
     const result = await response.json();
     assert.equal(result.provider, "DuckDuckGo");
+    assert.equal(result.search_status, "results_found");
+    assert.equal(result.provider_status, "responded");
+    assert.deepEqual(result.providers, ["DuckDuckGo"]);
     assert.equal(result.count, 1);
     assert.equal(result.results[0].title, "Risorsa & guida");
     assert.equal(result.results[0].url, "https://example.org/risorsa?a=1&b=2");
     assert.equal(result.results[0].snippet, "Estratto utile dalla pagina.");
     assert.equal(result.results[0].domain, "example.org");
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("empty but successful web searches return an explicit no-results state", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "html.duckduckgo.com") {
+      return new Response("<html><body>No matching results</body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" }
+      });
+    }
+    if (url.hostname === "www.bing.com") {
+      return new Response("<rss><channel></channel></rss>", {
+        status: 200,
+        headers: { "content-type": "application/rss+xml; charset=utf-8" }
+      });
+    }
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+  try {
+    const response = await worker.fetch(searchRequest({
+      query: "equai-query-with-no-matching-results",
+      type: "web",
+      limit: 5
+    }, "198.51.100.155"), {});
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.search_status, "no_results");
+    assert.equal(result.provider_status, "responded");
+    assert.deepEqual(result.providers, []);
+    assert.deepEqual(result.providers_tried, ["DuckDuckGo", "Bing"]);
+    assert.deepEqual(result.results, []);
+    assert.equal(result.count, 0);
+    assert.equal(result.page_read, false);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("search rate limiter rejects the ninth request in a burst without contacting providers", async () => {
+  const previousFetch = globalThis.fetch;
+  let outboundCalls = 0;
+  globalThis.fetch = async (input) => {
+    outboundCalls += 1;
+    const url = new URL(String(input));
+    if (url.hostname === "html.duckduckgo.com") {
+      return new Response("<html><body>no results</body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" }
+      });
+    }
+    if (url.hostname === "www.bing.com") {
+      return new Response("<rss><channel></channel></rss>", {
+        status: 200,
+        headers: { "content-type": "application/rss+xml; charset=utf-8" }
+      });
+    }
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+  const ip = "198.51.100.220";
+  try {
+    const burst = await Promise.all(Array.from({ length: 8 }, (_, index) =>
+      worker.fetch(searchRequest({ query: "burst-topic-" + index, type: "web" }, ip), {})
+    ));
+    assert.ok(burst.every(response => response.status === 200));
+    assert.equal(outboundCalls, 16, "eight allowed requests should call the two configured providers");
+    const blocked = await worker.fetch(searchRequest({ query: "ninth-request", type: "web" }, ip), {});
+    assert.equal(blocked.status, 429);
+    assert.match((await blocked.json()).error.message, /limit|limitata/i);
+    assert.equal(outboundCalls, 16, "rate-limited requests must not reach external providers");
   } finally {
     globalThis.fetch = previousFetch;
   }
@@ -1035,6 +1112,11 @@ test("news search reports provider outage without falling through to generic web
     assert.equal(response.status, 502);
     const result = await response.json();
     assert.equal(result.error.code, "web_search_unavailable");
+    assert.equal(result.search_status, "unavailable");
+    assert.equal(result.provider_status, "unavailable");
+    assert.deepEqual(result.providers, []);
+    assert.equal(result.count, 0);
+    assert.equal(result.page_read, false);
     assert.equal(result.type, "news");
     assert.deepEqual(result.results, []);
     assert.deepEqual(result.providers_tried, ["Google News", "Bing News"]);

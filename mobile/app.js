@@ -1,4 +1,5 @@
 import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
+import { PROJECT_MEMORY_PROMPT } from "./project-memory.mjs";
 import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalModelLabel } from "./local-provider.mjs";
 
 (() => {
@@ -475,7 +476,8 @@ import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalM
         "Non inventare fatti, risultati, fonti o azioni. Chiedi conferma per azioni esterne, sensibili, irreversibili o a pagamento.",
         "Se una domanda richiede informazioni aggiornate o una ricerca Internet, dichiara che questa sessione locale non dispone di navigazione web. Non affermare di aver consultato fonti esterne."
       ].join("\n\n");
-      const requestMessages = [{ role: "system", content: useLocal ? localInstructions : webInstructions }, ...(useLocal ? localHistory : chatHistory)];
+      const baseInstructions = useLocal ? localInstructions : webInstructions;
+      const requestMessages = [{ role: "system", content: baseInstructions + "\n\n" + PROJECT_MEMORY_PROMPT }, ...(useLocal ? localHistory : chatHistory)];
       let webResults = [];
       let webProvider = "";
       const apiUrl = useLocal ? localBase + "/chat/completions" : base + "/v1/chat/completions";

@@ -12,30 +12,31 @@ class MobileContractTests(unittest.TestCase):
         self.html = (MOBILE / "index.html").read_text(encoding="utf-8")
 
     def test_javascript_dom_ids_exist(self):
-        html_ids = set(re.findall(r'\bid="([^"]+)"', self.html))
+        html_ids = set(re.findall(r'\\bid="([^"]+)"', self.html))
         missing = []
         for filename in ("app.js", "avatar.js", "avatar-3d.js", "doctor.js", "device-capabilities.mjs", "p2p.mjs"):
             source = (MOBILE / filename).read_text(encoding="utf-8")
-            refs = re.findall(r"""getElementById\(["']([^"']+)["']\)""", source)
-            refs += re.findall(r"""\$\(["']([^"']+)["']\)""", source)
-            refs += re.findall(r"""byId\(["']([^"']+)["']\)""", source)
+            refs = re.findall(r"""getElementById\\(["']([^"']+)["']\\)""", source)
+            refs += re.findall(r"""\\$\\(["']([^"']+)["']\\)""", source)
+            refs += re.findall(r"""byId\\(["']([^"']+)["']\\)""", source)
             missing.extend(f"{filename}: #{item}" for item in refs if item not in html_ids)
         self.assertEqual([], missing, "JavaScript refers to missing HTML elements")
 
     def test_service_worker_precache_files_exist(self):
         source = (MOBILE / "sw.js").read_text(encoding="utf-8")
-        match = re.search(r"const APP_SHELL = \[(.*?)\]\s*(?:\.map\(appAsset\))?;", source, re.S)
+        match = re.search(r"const APP_SHELL = \\[(.*?)\\]\\s*(?:\\.map\\(appAsset\\))?;", source, re.S)
         self.assertIsNotNone(match, "APP_SHELL list not found")
-        paths = re.findall(r"""["'](\./[^"']+)["']""", match.group(1))
+        paths = re.findall(r"""["'](\\./[^"']+)["']""", match.group(1))
         self.assertTrue(paths, "APP_SHELL is empty")
         self.assertIn("./web-search.mjs", paths, "Imported local web-search module must be available offline")
         self.assertIn("./web-search-outcome.mjs", paths, "Imported search-outcome module must be available offline")
+        self.assertIn("./math-engine.mjs", paths, "Exact local math engine must be available offline")
         missing = [item for item in paths if not (MOBILE / urlsplit(item).path.removeprefix("./")).is_file()]
         self.assertEqual([], missing, "Service worker precaches missing files")
 
     def test_android_chat_declares_remote_consent(self):
         source = (MOBILE / "app.js").read_text(encoding="utf-8")
-        self.assertRegex(source, r"allow_remote\s*:\s*true")
+        self.assertRegex(source, r"allow_remote\\s*:\\s*true")
         self.assertNotIn("127.0.0.1:8787", source)
 
     def test_mobile_gateway_requires_https_and_rejects_unsafe_urls(self):
@@ -65,7 +66,6 @@ class MobileContractTests(unittest.TestCase):
     def test_html_loads_required_client_scripts(self):
         for name in ("app.js", "avatar.js", "avatar-3d.js", "doctor.js", "device-capabilities.mjs", "p2p.mjs"):
             self.assertIn(name, self.html)
-
 
     def test_mobile_layout_tracks_viewport_and_keyboard(self):
         source = (MOBILE / "styles.css").read_text(encoding="utf-8")
@@ -113,7 +113,6 @@ class MobileContractTests(unittest.TestCase):
             with self.subTest(control=control_id):
                 self.assertIn(f'"{control_id}"', sources)
                 self.assertIn("addEventListener", sources)
-
 
     def test_mobile_tools_are_available_inside_settings_drawer(self):
         settings_start = self.html.index('id="settingsDrawer"')

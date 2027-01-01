@@ -118,9 +118,9 @@ function prepareExpression(value) {
   // Accept an explicit calculator request followed by a separate expression line.
   // Ignore later prose (for example, requests for explanation) so the exact local
   // parser handles the arithmetic instead of sending it to the language model.
-  const explicitBlock = expression.match(/^calcola(?:\\s+e\\s+mostra\\s+tutti\\s+i\\s+passaggi)?\\s*:\\s*([\\s\\S]*)$/i);
+  const explicitBlock = expression.match(/^calcola(?:\s+e\s+mostra\s+tutti\s+i\s+passaggi)?\s*:\s*([\s\S]*)$/i);
   if (explicitBlock) {
-    const lines = explicitBlock[1].split(/\\r?\\n/);
+    const lines = explicitBlock[1].split(/\r?\n/);
     const expressionLines = [];
     for (const line of lines) {
       const candidate = line.trim();
@@ -128,7 +128,7 @@ function prepareExpression(value) {
         if (expressionLines.length) break;
         continue;
       }
-      if (!/^[\\d\\s.,()+\\-*/%×÷:·✕xX−–]+$/.test(candidate)) break;
+      if (!/^[\d\s.,()+\-*\/%×÷:·✕xX−–]+$/.test(candidate)) break;
       expressionLines.push(candidate);
     }
     if (!expressionLines.length) return null;
@@ -290,10 +290,10 @@ export function calculateArithmeticChatPrompt(prompt) {
   // Mobile chat often sends an arithmetic expression on its own line followed
   // by a natural-language instruction (for example: "return only the integer").
   // Route only a standalone, syntactically restricted expression line to BigInt.
-  const lines = value.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+  const lines = value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   if (lines.length > 1) {
     const candidates = lines.filter(line =>
-      /^[\\d\\s.,()+\\-*/%×÷:·✕xX−–]+$/.test(line) &&
+      /^[\d\s.,()+\-*\/%×÷:·✕xX−–]+$/.test(line) &&
       /[+*/%×÷:·✕xX−–]/.test(line)
     );
     if (candidates.length === 1) {

@@ -105,3 +105,32 @@ test("supports exact 180-digit integer multiplication in chat", () => {
 test("does not intercept natural-language messages containing numbers", () => {
   assert.equal(calculateArithmeticChatPrompt("Perché 2 + 2 fa 4? Spiegamelo"), null);
 });
+
+test("routes natural-language two-number product prompts with 50-digit operands through exact BigInt", () => {
+  const first = "12345678901234567890123456789012345678901234567890";
+  const second = "98765432109876543210987654321098765432109876543210";
+  const prompt = [
+    "Calcola esattamente il prodotto dei seguenti",
+    "due numeri di 50 cifre.",
+    "",
+    first,
+    "",
+    "×",
+    "",
+    second,
+    "",
+    "Restituisci esclusivamente il risultato intero,",
+    "senza arrotondamenti o notazione scientifica."
+  ].join("\\n");
+  assert.equal(
+    calculateArithmeticChatPrompt(prompt)?.result,
+    (BigInt(first) * BigInt(second)).toString()
+  );
+});
+
+test("does not intercept ambiguous word problems as two-number products", () => {
+  assert.equal(
+    calculateArithmeticChatPrompt("Calcola il prodotto dei due numeri: 12 e 34, poi spiegami"),
+    null
+  );
+});

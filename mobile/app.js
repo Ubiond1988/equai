@@ -1,5 +1,5 @@
 import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
-import { calculateArithmeticRequest } from "./arithmetic.mjs";
+import { calculateArithmeticPrompt } from "./math-engine.mjs";
 import { PROJECT_MEMORY_PROMPT } from "./project-memory.mjs";
 import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalModelLabel, shouldReuseLocalProviderCheck } from "./local-provider.mjs";
 import { readOpenAIEventStream } from "./sse.mjs";
@@ -436,11 +436,14 @@ import { buildLocalWebSearchInstructions, describeLocalWebSearchOutcome, formatL
 
     // Deterministic local arithmetic runs before the language model. Exact
     // results never depend on Qwen token generation and never leave the device.
-    const arithmetic = calculateArithmeticRequest(text);
+    // Handle explicit calculator prompts with a short trailing instruction.
+    // The existing bounded BigInt engine performs the calculation exactly.
+    const explicitMath = text.match(/^\s*(?:calcola|quanto\s+fa|risolvi)\s+(.+?)(?:[.!?]\s|$)/i);
+    const arithmetic = explicitMath ? calculateArithmeticPrompt(explicitMath[0]) : null;
     if (arithmetic) {
       addMessage("user", text);
       const answer = arithmetic.result;
-      addMessage("assistant", answer, "Calcolo aritmetico verificato localmente · BigInt esatto · 0 Neurons Cloudflare · Nessuna richiesta al modello.");
+      addMessage("assistant", answer, "Calcolo esatto locale · motore BigInt · 0 Neurons Cloudflare · Nessuna richiesta a Qwen o al cloud.");
       chatInput.value = "";
       setStatus("Risultato verificato sul dispositivo. Nessun messaggio inviato a Qwen o al cloud.");
       window.EquaAIMetrics?.capture("local_exact_arithmetic");

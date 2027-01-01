@@ -30,6 +30,7 @@ export function extractLocalWebSearchQuery(value) {
       .replace(/^(?:per favore\s+)?(?:puoi\s+)?(?:dimmi|mostrami|dammi|cerca|ricerca|trova|verifica|indicami|elenca|riassumi)\s+/i, "")
       .replace(/^(?:(?:le|gli)\s+)?(?:ultim[ei]\s+)?(?:(?:due|tre|quattro|cinque|\d+)\s+)?(?:notizi[ae]|news|novit[àa]|articoli)\s+(?:su|sull['’]|sulla|sui|sugli|sullo)\s*/i, "")
       .replace(/^(?:informazioni|aggiornamenti|articoli)\s+(?:su|sull['’]|sulla|sui|sugli|sullo)\s*/i, "")
+      .replace(/^(?:sul\s+web|su\s+internet|online)\s+/i, "")
       .replace(/\b(?:pubblicat[oaie]|uscit[oaie])\s+(?:oggi|ieri|recentemente)\b/gi, "")
       .replace(/\s+/g, " ")
       .replace(/^[\s,;:!?-]+|[\s,;:!?-]+$/g, "")

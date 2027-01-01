@@ -134,3 +134,32 @@ test("does not intercept ambiguous word problems as two-number products", () => 
     null
   );
 });
+
+test("routes mobile stress-test expressions followed by a separate instruction line", () => {
+  const prompt = [
+    "12345678901234567890 × 98765432109876543210",
+    "",
+    "Restituisci esclusivamente il risultato intero."
+  ].join("\\n");
+  assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
+    expression: "12345678901234567890 * 98765432109876543210",
+    result: "1219326311370217952237463801111263526900"
+  });
+});
+
+test("handles 180-digit operands, signed values, zero and 360-digit products exactly", () => {
+  const operand = "9".repeat(180);
+  assert.equal(
+    calculateArithmeticChatPrompt(operand + " × " + operand)?.result,
+    (BigInt(operand) * BigInt(operand)).toString()
+  );
+  assert.equal(calculateArithmeticChatPrompt("-123456789 × 987654321")?.result, "-121932631112635269");
+  assert.equal(calculateArithmeticChatPrompt("0 × " + operand)?.result, "0");
+});
+
+test("does not extract an arithmetic-looking line from an ordinary word problem", () => {
+  assert.equal(
+    calculateArithmeticChatPrompt("Spiegami perché 2 + 2 fa 4.\nNon usare la calcolatrice."),
+    null
+  );
+});

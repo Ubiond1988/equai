@@ -518,7 +518,7 @@ async function collectWebResearch(rawQuery, env, selection = null) {
       ...item,
       title: page.title || item.title,
       url: page.url || item.url,
-      domain: new URL(page.url || item.url).hostname.replace(/^www\./, ""),
+            domain: new URL(page.url || item.url).hostname.replace(/^www\./, ""),
       snippet: page.text.slice(0, 700),
       fetched_at: page.fetched_at,
       page_read: true,

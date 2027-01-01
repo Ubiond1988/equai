@@ -9,6 +9,7 @@ import pytest
 
 from equai_gateway.evolution import (
     DEFAULT_DATASET_PATH,
+    MAX_REPEATS,
     EvolutionError,
     append_feedback_event,
     build_offline_validation_report,

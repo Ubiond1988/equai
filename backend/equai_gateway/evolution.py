@@ -210,13 +210,13 @@ async def request_local_completion(
     timeout = httpx.Timeout(float(timeout_seconds), connect=min(5.0, float(timeout_seconds)))
     try:
         async with httpx.AsyncClient(
-            base_url=normalized_endpoint.rstrip("/"),
+            base_url=normalized_endpoint.rstrip("/") + "/",
             timeout=timeout,
             follow_redirects=False,
             trust_env=False,
             transport=transport,
         ) as client:
-            response = await client.post("/chat/completions", json=payload, headers=headers)
+            response = await client.post("chat/completions", json=payload, headers=headers)
             response.raise_for_status()
             data = response.json()
     except (httpx.HTTPError, ValueError) as exc:
@@ -443,6 +443,11 @@ def build_offline_validation_report(dataset_version: str, cases: list[Evaluation
 
 
 def append_feedback_event(path: Path | str, event: dict[str, Any]) -> None:
+    expected_keys = {"schema_version", "created_at", "case_id", "rating", "tags", "human_reviewed"}
+    if not isinstance(event, dict) or set(event) != expected_keys:
+        raise EvolutionError("feedback event contains unsupported fields")
+    if event.get("schema_version") != 1 or event.get("human_reviewed") is not True:
+        raise EvolutionError("feedback event must be validated and human-reviewed")
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     serialized = json.dumps(event, ensure_ascii=False, sort_keys=True)

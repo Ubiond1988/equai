@@ -34,7 +34,8 @@ export async function runWebSmokeChecks({
   gatewayUrl = DEFAULT_GATEWAY_URL,
   fetchImpl = globalThis.fetch,
   timeoutMs = 10000,
-  checkRootEntrypoint = true
+  checkRootEntrypoint = true,
+  checkDeployedSite = true
 } = {}) {
   const root = new URL("./", siteBaseUrl).href;
   const pageOrigin = new URL(root).origin;
@@ -53,52 +54,7 @@ export async function runWebSmokeChecks({
     }
   };
 
-  await Promise.all([
-    execute("Gateway /health", async () => {
-      const url = gatewayUrl.replace(/\/+$/, "") + "/health";
-      const { response, data } = await request(fetchImpl, url, { headers: originHeaders }, timeoutMs);
-      const cors = response.headers.get("access-control-allow-origin");
-      const ok = response.status === 200 && data?.ok === true &&
-        data?.service === "EquaAI Gateway" && cors === pageOrigin;
-      return {
-        ok, url,
-        detail: "HTTP " + response.status +
-          " · servizio " + String(data?.service || "non riconosciuto") +
-          " · CORS " + (cors === pageOrigin ? "OK" : "non confermato") +
-          " · demo " + String(data?.mode || "n/d")
-      };
-    }),
-    execute("Gateway /v1/models", async () => {
-      const url = gatewayUrl.replace(/\/+$/, "") + "/v1/models";
-      const { response, data } = await request(fetchImpl, url, { headers: originHeaders }, timeoutMs);
-      const modelFound = Array.isArray(data?.data) && data.data.some((item) => item?.id === EXPECTED_MODEL);
-      const cors = response.headers.get("access-control-allow-origin");
-      const ok = response.status === 200 && data?.equai?.ready === true &&
-        data?.equai?.default_model_available === true && modelFound && cors === pageOrigin;
-      return {
-        ok, url,
-        detail: "HTTP " + response.status +
-          " · modello atteso " + (modelFound ? "presente" : "assente") +
-          " · AI binding " + (data?.equai?.ready === true ? "ready" : "non pronto") +
-          " · CORS " + (cors === pageOrigin ? "OK" : "non confermato")
-      };
-    }),
-    execute("Gateway /v1/providers", async () => {
-      const url = gatewayUrl.replace(/\/+$/, "") + "/v1/providers";
-      const { response, data } = await request(fetchImpl, url, { headers: originHeaders }, timeoutMs);
-      const providerFound = Array.isArray(data?.providers) &&
-        data.providers.some((item) => item?.provider === "cloudflare-workers-ai");
-      const cors = response.headers.get("access-control-allow-origin");
-      const ok = response.status === 200 && data?.ready === true &&
-        data?.selection === "automatic" && providerFound && cors === pageOrigin;
-      return {
-        ok, url,
-        detail: "HTTP " + response.status +
-          " · selezione " + String(data?.selection || "n/d") +
-          " · Cloudflare Workers AI " + (providerFound ? "presente" : "assente") +
-          " · CORS " + (cors === pageOrigin ? "OK" : "non confermato")
-      };
-    }),
+  const deployedSiteChecks = checkDeployedSite ? [
     execute("App Web pubblica", async () => {
       const url = previewBase + "index.html";
       const { response, text } = await request(fetchImpl, url, {}, timeoutMs);
@@ -152,6 +108,55 @@ export async function runWebSmokeChecks({
           (passed === assets.length ? "" : " · problemi: " + results.filter((item) => !item.ok).map((item) => item.asset + " (" + item.status + ")").join(", "))
       };
     })
+  ] : [];
+
+  await Promise.all([
+    execute("Gateway /health", async () => {
+      const url = gatewayUrl.replace(/\/+$/, "") + "/health";
+      const { response, data } = await request(fetchImpl, url, { headers: originHeaders }, timeoutMs);
+      const cors = response.headers.get("access-control-allow-origin");
+      const ok = response.status === 200 && data?.ok === true &&
+        data?.service === "EquaAI Gateway" && cors === pageOrigin;
+      return {
+        ok, url,
+        detail: "HTTP " + response.status +
+          " · servizio " + String(data?.service || "non riconosciuto") +
+          " · CORS " + (cors === pageOrigin ? "OK" : "non confermato") +
+          " · demo " + String(data?.mode || "n/d")
+      };
+    }),
+    execute("Gateway /v1/models", async () => {
+      const url = gatewayUrl.replace(/\/+$/, "") + "/v1/models";
+      const { response, data } = await request(fetchImpl, url, { headers: originHeaders }, timeoutMs);
+      const modelFound = Array.isArray(data?.data) && data.data.some((item) => item?.id === EXPECTED_MODEL);
+      const cors = response.headers.get("access-control-allow-origin");
+      const ok = response.status === 200 && data?.equai?.ready === true &&
+        data?.equai?.default_model_available === true && modelFound && cors === pageOrigin;
+      return {
+        ok, url,
+        detail: "HTTP " + response.status +
+          " · modello atteso " + (modelFound ? "presente" : "assente") +
+          " · AI binding " + (data?.equai?.ready === true ? "ready" : "non pronto") +
+          " · CORS " + (cors === pageOrigin ? "OK" : "non confermato")
+      };
+    }),
+    execute("Gateway /v1/providers", async () => {
+      const url = gatewayUrl.replace(/\/+$/, "") + "/v1/providers";
+      const { response, data } = await request(fetchImpl, url, { headers: originHeaders }, timeoutMs);
+      const providerFound = Array.isArray(data?.providers) &&
+        data.providers.some((item) => item?.provider === "cloudflare-workers-ai");
+      const cors = response.headers.get("access-control-allow-origin");
+      const ok = response.status === 200 && data?.ready === true &&
+        data?.selection === "automatic" && providerFound && cors === pageOrigin;
+      return {
+        ok, url,
+        detail: "HTTP " + response.status +
+          " · selezione " + String(data?.selection || "n/d") +
+          " · Cloudflare Workers AI " + (providerFound ? "presente" : "assente") +
+          " · CORS " + (cors === pageOrigin ? "OK" : "non confermato")
+      };
+    }),
+    ...deployedSiteChecks
   ]);
 
   return checks;

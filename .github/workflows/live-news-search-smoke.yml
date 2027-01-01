@@ -1,0 +1,33 @@
+name: EquaAI live news search verification
+
+on:
+  push:
+    branches:
+      - qa/live-news-search-check
+    paths:
+      - "tester-kit/live-news-search-smoke.mjs"
+      - ".github/workflows/live-news-search-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: equai-live-news-search-check
+  cancel-in-progress: true
+
+jobs:
+  live-news-search:
+    name: POST /v1/search type=news (no AI inference)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout QA branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check script syntax
+        run: node --check tester-kit/live-news-search-smoke.mjs
+      - name: Run one live news-search request
+        run: node tester-kit/live-news-search-smoke.mjs

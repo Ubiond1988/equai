@@ -54,7 +54,7 @@ test("routes explicit multi-line calculator prompts with follow-up prose to exac
     "((987654321 × 123456789) - (98765432 × 12345678)) ÷ 97",
     "",
     "Fornisci i prodotti, la sottrazione, il quoziente intero, il resto e il risultato decimale."
-  ].join("\\n");
+  ].join("\n");
   assert.equal(
     calculateArithmeticPrompt(prompt).result,
     "120713304891632373/97"

@@ -79,3 +79,12 @@ test("rejects invalid limits and non-function callbacks", async () => {
   await assert.rejects(readOpenAIEventStream(makeSseResponse([event("ok")]), () => {}, { maxOutputChars: 20_001 }), /Limite streaming/);
   await assert.rejects(readOpenAIEventStream(makeSseResponse([event("ok")]), null), /stream leggibile/);
 });
+
+
+test("bounds total bytes consumed from an event stream, even without text deltas", async () => {
+  const flood = "x".repeat(2 * 1024 * 1024 + 1);
+  await assert.rejects(
+    readOpenAIEventStream(makeSseResponse([flood]), () => {}),
+    /2 MiB/
+  );
+});

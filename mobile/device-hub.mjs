@@ -1,0 +1,309 @@
+export function isSafeExternalUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+export function detectDeviceApis(nav = {}, win = {}) {
+  const connection = nav.connection || nav.mozConnection || nav.webkitConnection;
+  return {
+    location: typeof nav.geolocation?.getCurrentPosition === "function",
+    camera: typeof nav.mediaDevices?.getUserMedia === "function",
+    microphone: typeof nav.mediaDevices?.getUserMedia === "function",
+    bluetooth: typeof nav.bluetooth?.requestDevice === "function",
+    nfc: typeof win.NDEFReader === "function",
+    motion: typeof win.DeviceMotionEvent !== "undefined" || typeof win.DeviceOrientationEvent !== "undefined",
+    accelerometer: typeof win.Accelerometer === "function" || typeof win.DeviceMotionEvent !== "undefined",
+    gyroscope: typeof win.Gyroscope === "function" || typeof win.DeviceMotionEvent !== "undefined" || typeof win.DeviceOrientationEvent !== "undefined",
+    magnetometer: typeof win.Magnetometer === "function",
+    ambientLight: typeof win.AmbientLightSensor === "function",
+    pressure: typeof win.PressureSensor === "function",
+    proximity: typeof win.ProximitySensor === "function",
+    depth: !!nav.xr,
+    biometricPrompt: typeof win.PublicKeyCredential !== "undefined",
+    notifications: typeof win.Notification !== "undefined",
+    screen: typeof nav.mediaDevices?.getDisplayMedia === "function",
+    usb: typeof nav.usb?.requestDevice === "function",
+    serial: typeof nav.serial?.requestPort === "function",
+    hid: typeof nav.hid?.requestDevice === "function",
+    midi: typeof nav.requestMIDIAccess === "function",
+    battery: typeof nav.getBattery === "function",
+    vibration: typeof nav.vibrate === "function",
+    share: typeof nav.share === "function",
+    clipboard: !!nav.clipboard,
+    networkInfo: !!connection,
+    speechOutput: !!win.speechSynthesis,
+    speechInput: !!(win.SpeechRecognition || win.webkitSpeechRecognition),
+    touch: Number(nav.maxTouchPoints || 0) > 0
+  };
+}
+
+export function getMediaTools() {
+  return [
+    { category: "Immagini e grafica", name: "Gemini · Nano Banana", description: "Generazione e modifica di immagini con Gemini. Disponibilità e quote dipendono da paese e account.", url: "https://gemini.google.com/app", access: "Web · accesso/account Google" },
+    { category: "Immagini e grafica", name: "Adobe Firefly", description: "Generazione e modifica di immagini e contenuti creativi.", url: "https://firefly.adobe.com/", access: "Web · funzionalità e crediti variabili" },
+    { category: "Immagini e grafica", name: "Leonardo AI", description: "Generazione e modifica di immagini, video e risorse creative.", url: "https://app.leonardo.ai/", access: "Web · limiti secondo piano/account" },
+    { category: "Immagini e grafica", name: "Canva", description: "Grafica, presentazioni, video ed editor con funzioni AI.", url: "https://www.canva.com/", access: "Web/app · funzioni gratuite e premium" },
+    { category: "Video", name: "Google Flow · Veo", description: "Area creativa Google per generazione e montaggio video con modelli Veo.", url: "https://labs.google/fx/tools/flow", access: "Web · disponibilità per paese/account" },
+    { category: "Audio e voce", name: "ElevenLabs", description: "Sintesi vocale, trascrizione, doppiaggio e strumenti audio.", url: "https://elevenlabs.io/", access: "Web/API · quote e piani variabili" },
+    { category: "Audio e voce · locale", name: "OpenAI Whisper", description: "Riconoscimento vocale open source da eseguire localmente; richiede installazione e risorse di calcolo.", url: "https://github.com/openai/whisper", access: "Open source · installazione locale" },
+    { category: "Audio e voce · locale", name: "whisper.cpp", description: "Implementazione C/C++ ottimizzata per eseguire Whisper anche su dispositivi con risorse limitate.", url: "https://github.com/ggml-org/whisper.cpp", access: "Open source · installazione locale" },
+    { category: "Documenti e ricerca", name: "NotebookLM", description: "Ricerca e sintesi basate sulle fonti che aggiungi. I documenti vengono trattati dal servizio Google: verifica le impostazioni privacy prima di caricare contenuti.", url: "https://notebooklm.google.com/", access: "Web · servizio cloud" },
+    { category: "Video e contenuti", name: "YouTube", description: "Apri video, canali e contenuti; i link multimediali compatibili possono essere visualizzati nel browser.", url: "https://www.youtube.com/", access: "Web · servizio esterno" }
+  ];
+}
+
+const SENSOR_CATALOG = [
+  { id: "cpu", group: "Hardware", name: "CPU / SoC", description: "Il browser può mostrare i thread logici dichiarati, non il modello esatto del SoC.", api: "hardwareConcurrency", action: null },
+  { id: "memory", group: "Hardware", name: "RAM", description: "Il valore browser è una stima arrotondata, non la memoria fisica completa.", api: "deviceMemory", action: null },
+  { id: "storage", group: "Hardware", name: "Memoria e archivio", description: "Il browser può stimare lo spazio usato e la quota disponibile per il sito, non leggere i file privati.", api: "storage", action: null },
+  { id: "battery", group: "Energia", name: "Batteria e ricarica", description: "Livello e stato di ricarica solo se il browser espone Battery Status API.", api: "battery", action: null },
+  { id: "screen", group: "Input e output", name: "Schermo e touchscreen", description: "Dimensioni, densità pixel e numero di punti touch esposti dal browser.", api: "screen", action: null },
+  { id: "camera", group: "Input e output", name: "Fotocamera e flash", description: "La fotocamera si apre solo su richiesta. Il flash dipende dalle capacità della fotocamera selezionata.", api: "camera", action: "requestCamera" },
+  { id: "microphone", group: "Input e output", name: "Microfono", description: "La dettatura usa il pulsante Parla e richiede il permesso Android/browser quando viene avviata.", api: "microphone", action: "dictate" },
+  { id: "speaker", group: "Input e output", name: "Altoparlanti e audio", description: "La sintesi vocale usa le uscite audio gestite da Android; il browser non espone liberamente il controllo degli speaker.", api: "speechOutput", action: "readReply" },
+  { id: "vibration", group: "Input e output", name: "Motore aptico / vibrazione", description: "Test breve e volontario; alcuni browser o modalità silenziose possono bloccarlo.", api: "vibration", action: "vibration" },
+  { id: "gps", group: "Posizione e movimento", name: "GPS / GNSS / posizione", description: "Richiede una singola posizione con il permesso del browser; non avvia il tracciamento continuo.", api: "location", action: "requestLocation" },
+  { id: "accelerometer", group: "Posizione e movimento", name: "Accelerometro", description: "Lettura breve dell'accelerazione tramite API movimento. Non viene salvata o trasmessa.", api: "accelerometer", action: "requestMotion" },
+  { id: "gyroscope", group: "Posizione e movimento", name: "Giroscopio / orientamento", description: "L'API può fornire dati di movimento/orientamento; non tutti i browser espongono i canali grezzi separatamente.", api: "gyroscope", action: "requestMotion" },
+  { id: "magnetometer", group: "Posizione e movimento", name: "Magnetometro / bussola", description: "Test disponibile solo se il browser espone Generic Sensor Magnetometer.", api: "magnetometer", sensorType: "Magnetometer" },
+  { id: "ambientLight", group: "Sensori ambientali", name: "Luce ambientale", description: "Lettura in lux solo se AmbientLightSensor è implementato e autorizzato.", api: "ambientLight", sensorType: "AmbientLightSensor" },
+  { id: "pressure", group: "Sensori ambientali", name: "Barometro / pressione", description: "Lettura pressione solo se PressureSensor è esposto dal browser.", api: "pressure", sensorType: "PressureSensor" },
+  { id: "proximity", group: "Sensori ambientali", name: "Prossimità", description: "Android usa questo sensore per le chiamate, ma le PWA normalmente non ricevono il dato grezzo.", api: "proximity" },
+  { id: "hall", group: "Sensori ambientali", name: "Effetto Hall / cover magnetica", description: "Non esiste un accesso web standard al dato grezzo del sensore Hall.", api: null },
+  { id: "depth", group: "Sensori ambientali", name: "Profondità ToF / LiDAR", description: "La disponibilità di WebXR non garantisce un sensore di profondità; la scansione richiede app e hardware compatibili.", api: "depth" },
+  { id: "biometricPrompt", group: "Sicurezza", name: "Impronta e riconoscimento volto", description: "Android gestisce la verifica biometrica. EquaAI non può leggere impronte, immagini del volto o dati biometrici grezzi.", api: "biometricPrompt" },
+  { id: "bluetooth", group: "Connettività", name: "Bluetooth / Bluetooth LE", description: "Scegli un dispositivo compatibile. La PWA non attiva Bluetooth né esegue scansioni in background.", api: "bluetooth", action: "requestBluetooth" },
+  { id: "nfc", group: "Connettività", name: "NFC", description: "Lettura di tag NDEF solo su browser/dispositivi compatibili e dopo consenso esplicito.", api: "nfc", action: "requestNfc" },
+  { id: "wifi", group: "Connettività", name: "Wi-Fi e rete mobile", description: "Il browser mostra solo informazioni limitate sulla rete; non può leggere SSID, password, SIM, bande radio o scansionare reti.", api: "networkInfo", action: "inspectWifi" },
+  { id: "cellular", group: "Connettività", name: "Modem cellulare, SIM, 4G/5G", description: "Stato modem, operatore, SIM/eSIM, bande e potenza radio non sono esposti alla PWA.", api: null },
+  { id: "uwb", group: "Connettività", name: "Ultra-Wideband (UWB)", description: "Richiede API native e dispositivi compatibili; nessuna API web generale per scansione UWB.", api: null },
+  { id: "infrared", group: "Connettività", name: "Infrarossi / telecomando", description: "Il trasmettitore IR e il relativo controllo non sono esposti dalle API web standard.", api: null },
+  { id: "satellite", group: "Connettività", name: "SOS satellitare", description: "Funzione di sistema/operatore: EquaAI non può avviarla né verificarla dalla PWA.", api: null },
+  { id: "notifications", group: "Sistema e accessori", name: "Notifiche", description: "Richiede l'autorizzazione; il test non invia notifiche.", api: "notifications", action: "requestNotifications" },
+  { id: "screenCapture", group: "Sistema e accessori", name: "Condivisione schermo", description: "Selezioni tu schermo o finestra; puoi interrompere in qualsiasi momento.", api: "screen", action: "requestScreen" },
+  { id: "usb", group: "Sistema e accessori", name: "USB-C / OTG", description: "Selezione periferica solo su browser compatibili; OTG e porte di sistema richiedono supporto Android.", api: "usb", action: "requestUsb" },
+  { id: "serial", group: "Sistema e accessori", name: "Porta seriale", description: "Selezione manuale della porta su browser compatibili.", api: "serial", action: "requestSerial" },
+  { id: "hid", group: "Sistema e accessori", name: "Tastiere, controller e HID", description: "Selezione periferica; non viene letto alcun input senza un'ulteriore azione.", api: "hid", action: "requestHid" },
+  { id: "midi", group: "Sistema e accessori", name: "Dispositivi MIDI", description: "Richiede il permesso Web MIDI sui browser compatibili.", api: "midi", action: "requestMidi" }
+];
+
+export function getSensorCatalog() {
+  return SENSOR_CATALOG.map((item) => ({ ...item }));
+}
+
+export function getDeviceProfile(nav = {}, win = {}, screenLike = {}) {
+  const connection = nav.connection || nav.mozConnection || nav.webkitConnection;
+  const cores = Number(nav.hardwareConcurrency);
+  const memory = Number(nav.deviceMemory);
+  const width = Number(screenLike.width);
+  const height = Number(screenLike.height);
+  const dpr = Number(win.devicePixelRatio || 1);
+  return [
+    { label: "CPU", value: Number.isFinite(cores) && cores > 0 ? cores + " thread logici dichiarati" : "Non esposta" },
+    { label: "RAM", value: Number.isFinite(memory) && memory > 0 ? "Circa " + memory + " GiB (stima browser)" : "Stima non esposta" },
+    { label: "Schermo", value: width > 0 && height > 0 ? width + " × " + height + " · DPR " + dpr : "Non disponibile" },
+    { label: "Rete", value: connection ? String(connection.effectiveType || connection.type || "connessa") : (nav.onLine === false ? "Offline" : "Online · dettagli limitati") },
+    { label: "Touch", value: Number(nav.maxTouchPoints || 0) + " punti touch dichiarati" }
+  ];
+}
+
+function renderCards(root, items, render) {
+  if (!root) return;
+  root.replaceChildren();
+  for (const item of items) root.append(render(item));
+}
+
+function makeSensorCard(item, support, feedback) {
+  const article = document.createElement("article");
+  article.className = "hub-card";
+  const heading = document.createElement("h3");
+  heading.textContent = item.name;
+  const description = document.createElement("p");
+  description.textContent = item.description;
+  const available = !!item.api && !!support[item.api];
+  const status = document.createElement("span");
+  status.className = "hub-status " + (available ? "is-available" : "is-limited");
+  status.textContent = available ? "API rilevata nel browser" : "Non esposto / limitato nel browser";
+  article.append(heading, description, status);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "secondary hub-action";
+  button.textContent = item.sensorType ? "Prova sensore" : item.action ? "Apri controllo" : "Solo sistema / app nativa";
+  button.disabled = item.sensorType ? !available : (item.action ? !available : true);
+  if (item.sensorType && available) {
+    button.addEventListener("click", () => runGenericSensor(item.sensorType, feedback));
+  } else if (item.action && available) {
+    button.addEventListener("click", () => {
+      if (item.action === "vibration") {
+        const ok = navigator.vibrate([80, 60, 80]);
+        feedback.textContent = ok ? "Test aptico inviato al dispositivo." : "Vibrazione non disponibile o bloccata dal sistema.";
+        return;
+      }
+      const target = document.getElementById(item.action);
+      if (target && !target.disabled) target.click();
+      else feedback.textContent = "Controllo non disponibile in questa sessione.";
+    });
+  }
+  article.append(button);
+  return article;
+}
+
+function runGenericSensor(type, feedback) {
+  const Constructor = window[type];
+  if (typeof Constructor !== "function") {
+    feedback.textContent = "Questo sensore non è esposto dal browser.";
+    return;
+  }
+  let sensor;
+  let timeout;
+  const finish = (message) => {
+    if (timeout) window.clearTimeout(timeout);
+    try { sensor?.stop(); } catch {}
+    feedback.textContent = message;
+  };
+  try {
+    sensor = new Constructor({ frequency: 2 });
+    sensor.addEventListener("reading", () => {
+      const values = ["x", "y", "z", "illuminance", "pressure"]
+        .filter((key) => Number.isFinite(sensor[key]))
+        .map((key) => key + ": " + sensor[key].toFixed(2));
+      finish(type + " · " + (values.join(" · ") || "lettura ricevuta") + ". Test terminato, nessun dato memorizzato.");
+    }, { once: true });
+    sensor.addEventListener("error", (event) => finish("Test " + type + " non riuscito: " + String(event.error?.message || event.error?.name || "permesso o sensore non disponibile") + "."));
+    sensor.start();
+    feedback.textContent = type + " attivo per una lettura singola; muovi il telefono se necessario.";
+    timeout = window.setTimeout(() => finish("Nessuna lettura ricevuta da " + type + " entro 5 secondi. Il test è stato fermato."), 5000);
+  } catch (error) {
+    finish("Impossibile avviare " + type + ": " + String(error?.message || error) + ".");
+  }
+}
+
+function renderProfile(root, items) {
+  if (!root) return;
+  root.replaceChildren();
+  for (const item of items) {
+    const card = document.createElement("article");
+    card.className = "profile-card";
+    const label = document.createElement("span");
+    label.textContent = item.label;
+    const value = document.createElement("strong");
+    value.textContent = item.value;
+    card.append(label, value);
+    root.append(card);
+  }
+}
+
+function initHub() {
+  const drawer = document.getElementById("deviceHubDrawer");
+  if (!drawer) return;
+  const support = detectDeviceApis(navigator, window);
+  const feedback = document.getElementById("deviceHubFeedback");
+  renderCards(document.getElementById("deviceSensorCards"), SENSOR_CATALOG, (item) => makeSensorCard(item, support, feedback));
+  renderCards(document.getElementById("mediaToolGrid"), getMediaTools(), (item) => {
+    const article = document.createElement("article");
+    article.className = "hub-card media-tool-card";
+    const category = document.createElement("span");
+    category.className = "hub-kicker";
+    category.textContent = item.category;
+    const title = document.createElement("h3");
+    title.textContent = item.name;
+    const description = document.createElement("p");
+    description.textContent = item.description;
+    const access = document.createElement("small");
+    access.textContent = item.access;
+    const link = document.createElement("a");
+    link.className = "hub-link";
+    link.href = item.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Apri servizio ↗";
+    if (!isSafeExternalUrl(item.url)) link.removeAttribute("href");
+    article.append(category, title, description, access, link);
+    return article;
+  });
+
+  async function refreshProfile() {
+    const items = getDeviceProfile(navigator, window, window.screen);
+    try {
+      if (typeof navigator.getBattery === "function") {
+        const battery = await navigator.getBattery();
+        items.push({ label: "Batteria", value: Math.round(battery.level * 100) + "% · " + (battery.charging ? "in carica" : "non in carica") });
+      } else {
+        items.push({ label: "Batteria", value: "API non esposta dal browser" });
+      }
+    } catch {
+      items.push({ label: "Batteria", value: "Non disponibile / permesso negato" });
+    }
+    try {
+      const estimate = await navigator.storage?.estimate?.();
+      if (estimate && Number.isFinite(estimate.quota)) {
+        const toMB = (n) => Math.round(n / 1048576);
+        items.push({ label: "Spazio sito", value: toMB(estimate.usage || 0) + " MB usati · quota " + toMB(estimate.quota) + " MB" });
+      } else {
+        items.push({ label: "Spazio sito", value: "Stima non esposta" });
+      }
+    } catch {
+      items.push({ label: "Spazio sito", value: "Non disponibile" });
+    }
+    renderProfile(document.getElementById("deviceProfileCards"), items);
+  }
+
+  document.getElementById("refreshDeviceProfile")?.addEventListener("click", refreshProfile);
+  refreshProfile();
+
+  const tabs = [...drawer.querySelectorAll("[data-hub-tab]")];
+  const panels = {
+    sensors: document.getElementById("deviceHubSensors"),
+    media: document.getElementById("deviceHubMedia")
+  };
+  tabs.forEach((tab) => tab.addEventListener("click", () => {
+    const selected = tab.dataset.hubTab;
+    tabs.forEach((item) => item.setAttribute("aria-pressed", String(item === tab)));
+    Object.entries(panels).forEach(([key, panel]) => {
+      if (panel) panel.hidden = key !== selected;
+    });
+  }));
+
+  const pdfPicker = document.getElementById("deviceHubPdfPicker");
+  const pdfOpen = document.getElementById("deviceHubOpenPdf");
+  const pdfStatus = document.getElementById("deviceHubPdfStatus");
+  let pdfUrl = "";
+  pdfOpen?.addEventListener("click", () => pdfPicker?.click());
+  pdfPicker?.addEventListener("change", () => {
+    const file = pdfPicker.files?.[0];
+    if (!file) return;
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      pdfStatus.textContent = "Seleziona un file PDF.";
+      pdfPicker.value = "";
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      pdfStatus.textContent = "Il PDF supera il limite di anteprima locale di 100 MB.";
+      pdfPicker.value = "";
+      return;
+    }
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = pdfUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Apri " + file.name;
+    link.className = "hub-link";
+    pdfStatus.replaceChildren();
+    pdfStatus.append("PDF selezionato localmente · nessun caricamento. ", link);
+    link.click();
+    pdfPicker.value = "";
+  });
+  window.addEventListener("pagehide", () => {
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+  }, { once: true });
+}
+
+if (typeof document !== "undefined") {
+  initHub();
+}

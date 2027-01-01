@@ -365,7 +365,7 @@ import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalM
     while (!receivedDone) {
       const { value, done } = await reader.read();
       pending += decoder.decode(value || new Uint8Array(), { stream: !done });
-      const lines = pending.split(/\\r?\\n/);
+      const lines = pending.split(/\r?\n/);
       pending = lines.pop() || "";
       for (const line of lines) {
         if (consumeLine(line)) {
@@ -547,7 +547,7 @@ import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalM
       let webResults = [];
       let webProvider = "";
       const apiUrl = useLocal ? localBase + "/chat/completions" : base + "/v1/chat/completions";
-      const detailedLocalRequest = /\\b(dettagliat|approfondit|passo per passo|analisi completa|spiegazione lunga)\\b/i.test(text);
+      const detailedLocalRequest = /\b(dettagliat|approfondit|passo per passo|analisi completa|spiegazione lunga)\b/i.test(text);
       const payload = useLocal
         ? { model: localProviderState.modelId, messages: requestMessages, stream: true, temperature: 0.2, max_tokens: detailedLocalRequest ? 512 : 320 }
         : { model: "auto", messages: requestMessages, stream: false, allow_remote: true };
@@ -567,7 +567,7 @@ import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalM
       }
 
       let data;
-      if (useLocal && /text\\/event-stream/i.test(response.headers.get("content-type") || "")) {
+      if (useLocal && /text\/event-stream/i.test(response.headers.get("content-type") || "")) {
         streamingMessage = addMessage("assistant", "");
         streamingBody = streamingMessage.querySelector("p");
         data = await readOpenAIEventStream(response, (partial) => {

@@ -21,7 +21,6 @@ jobs:
   deploy-preview:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}preview/web-search-outcome/mobile/index.html
     runs-on: ubuntu-latest
     steps:
       - name: Checkout published main
@@ -44,6 +43,15 @@ jobs:
         with:
           ref: preview/web-search-outcome-20270101
           path: source-candidate
+      - name: Verify all source checkouts and isolated preview assets
+        run: |
+          test -s source-main/mobile/index.html
+          test -s source-main/tester-kit/index.html
+          test -s source-ui-preview/mobile/index.html
+          test -s source-project-manager/mobile/index.html
+          test -s source-candidate/mobile/index.html
+          test -s source-candidate/mobile/web-search-outcome.mjs
+          test -s source-candidate/mobile/web-search-outcome.test.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Prepare site and preserve existing pages

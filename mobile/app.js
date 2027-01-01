@@ -477,7 +477,7 @@ import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalM
         "Se una domanda richiede informazioni aggiornate o una ricerca Internet, dichiara che questa sessione locale non dispone di navigazione web. Non affermare di aver consultato fonti esterne."
       ].join("\n\n");
       const baseInstructions = useLocal ? localInstructions : webInstructions;
-      const requestMessages = [{ role: "system", content: baseInstructions + "\\n\\n" + PROJECT_MEMORY_PROMPT }, ...(useLocal ? localHistory : chatHistory)];
+      const requestMessages = [{ role: "system", content: baseInstructions + "\n\n" + PROJECT_MEMORY_PROMPT }, ...(useLocal ? localHistory : chatHistory)];
       let webResults = [];
       let webProvider = "";
       const apiUrl = useLocal ? localBase + "/chat/completions" : base + "/v1/chat/completions";

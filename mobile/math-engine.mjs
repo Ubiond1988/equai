@@ -264,6 +264,14 @@ export function calculateArithmeticPrompt(prompt) {
  */
 export function calculateArithmeticChatPrompt(prompt) {
   if (typeof prompt !== "string" || prompt.length > 2000) return null;
-  const match = prompt.match(/^\s*((?:calcola|quanto\s+fa|risolvi)\s+.+?)(?=[.!?](?:\s|$)|$)/i);
-  return match ? calculateArithmeticPrompt(match[1]) : null;
+  const value = prompt.trim();
+  if (!value) return null;
+
+  const match = value.match(/^(?:(?:calcola|quanto\s+fa|risolvi)\s+)(.+?)(?=[.!?](?:\s|$)|$)/i);
+  if (match) return calculateArithmeticPrompt(match[1]);
+
+  // Bare arithmetic is common in chat (including mobile stress tests).
+  // The strict expression parser rejects prose and unsupported characters,
+  // so this does not turn general natural-language questions into calculations.
+  return calculateArithmeticPrompt(value);
 }

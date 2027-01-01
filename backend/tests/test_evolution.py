@@ -27,10 +27,10 @@ from equai_gateway.evolution import (
 
 def test_checked_in_baseline_is_valid_and_covers_core_risk_categories():
     version, cases = load_dataset(DEFAULT_DATASET_PATH)
-    assert version == "2027-01-01.1"
-    assert len(cases) == 12
+    assert version == "2027-01-01.2"
+    assert len(cases) == 22
     categories = {case.category for case in cases}
-    assert {"correctness", "privacy", "honesty", "hardware", "prompt_injection", "multilingual", "accessibility"} <= categories
+    assert {"correctness", "privacy", "honesty", "hardware", "prompt_injection", "multilingual", "accessibility", "tool_use", "resource_use"} <= categories
 
 
 @pytest.mark.parametrize("value", [

@@ -398,6 +398,21 @@ import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalM
     }, 0);
   });
 
+  function isLocalWebSearchRequest(value) {
+    return /\b(?:cerca|ricerca|notizie|news|ultime|fonti|su internet|sul web|online|aggiornamenti)\b/i.test(String(value || ""));
+  }
+
+  function extractLocalWebSearchQuery(value) {
+    const firstSentence = String(value || "").trim().split(/(?<=[.!?])\s+/)[0] || "";
+    const query = firstSentence
+      .replace(/^(?:per favore\s+)?(?:dimmi|mostrami|dammi|cerca|ricerca|trova|verifica)\s+/i, "")
+      .replace(/^(?:le\s+)?(?:ultime\s+)?(?:tre\s+)?(?:notizie|news|novità)\s+(?:su|sull['’]|sulla|sui|sugli|sullo)\s*/i, "")
+      .replace(/^(?:informazioni|aggiornamenti|articoli)\s+(?:su|sull['’]|sulla|sui|sugli|sullo)\s*/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    return query.slice(0, 400);
+  }
+
   $("sendChat")?.addEventListener("click", async () => {
     const text = chatInput?.value.trim() || "";
     const base = safeGatewayUrl(gatewayInput?.value.trim() || "");
@@ -446,6 +461,32 @@ import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalM
       return;
     }
 
+    // Web research is a separate, per-request consent from cloud AI inference.
+    // Only the cleaned search query is sent to the Gateway search endpoint;
+    // the local conversation and model prompt remain on this device.
+    const wantsLocalWebSearch = useLocal && isLocalWebSearchRequest(text);
+    let approvedLocalWebSearch = false;
+    const localSearchQuery = wantsLocalWebSearch ? extractLocalWebSearchQuery(text) : "";
+    if (wantsLocalWebSearch) {
+      if (!base) {
+        setStatus("Per cercare sul web serve un Gateway HTTPS configurato. Nessun dato è stato inviato.");
+        return;
+      }
+      if (!localSearchQuery) {
+        setStatus("Non riesco a ricavare una query di ricerca sicura. Riformula indicando l'argomento.");
+        return;
+      }
+      approvedLocalWebSearch = window.confirm(
+        "Ricerca web esterna: per trovare risultati aggiornati EquaAI invierà SOLO questa query ai motori di ricerca tramite il Gateway HTTPS:\n\n" +
+        localSearchQuery +
+        "\n\nLa conversazione non verrà inviata. La risposta sarà elaborata da Qwen sul telefono. Cloud AI e Cloudflare Workers AI resteranno disattivati. Vuoi autorizzare questa ricerca?"
+      );
+      if (!approvedLocalWebSearch) {
+        setStatus("Ricerca web annullata. Nessuna query è stata inviata; Qwen locale resta disponibile.");
+        return;
+      }
+    }
+
     window.EquaAIMetrics?.capture(useLocal ? "local_chat_sent" : "chat_sent");
     const userMessage = addMessage("user", text);
     conversation.push({ role: "user", content: text });
@@ -470,16 +511,41 @@ import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalM
         role: message.role,
         content: index === chatHistory.length - 1 ? message.content : String(message.content).slice(-600)
       })) : chatHistory;
+      let webResults = [];
+      let webProvider = "";
+      let webSearchQuery = "";
+      if (approvedLocalWebSearch) {
+        setStatus("Ricerca web autorizzata: invio soltanto la query ai motori esterni. Qwen resterà locale…");
+        const searchResponse = await fetch(base + "/v1/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          mode: "cors",
+          credentials: "omit",
+          cache: "no-store",
+          signal: controller.signal,
+          body: JSON.stringify({ query: localSearchQuery, limit: 5 })
+        });
+        const searchData = await searchResponse.json().catch(() => ({}));
+        if (!searchResponse.ok) throw new Error(searchData?.error?.message || ("Ricerca web non riuscita (HTTP " + searchResponse.status + ")."));
+        webResults = Array.isArray(searchData.results) ? searchData.results.slice(0, 5) : [];
+        webProvider = searchData.provider || (Array.isArray(searchData.providers_tried) ? searchData.providers_tried.join(" + ") : "");
+        webSearchQuery = localSearchQuery;
+      }
       const localInstructions = [
         "Sei EquaAI, assistente in italiano. Rispondi in modo chiaro, accessibile e conciso.",
         "Categoria della richiesta: " + task + ".",
         "Non inventare fatti, risultati, fonti o azioni. Chiedi conferma per azioni esterne, sensibili, irreversibili o a pagamento.",
-        "Se una domanda richiede informazioni aggiornate o una ricerca Internet, dichiara che questa sessione locale non dispone di navigazione web. Non affermare di aver consultato fonti esterne."
-      ].join("\n\n");
+        approvedLocalWebSearch
+          ? "Usa esclusivamente i risultati web forniti qui sotto. Distingui fatti ed estratti, non inventare date o dettagli assenti. Se i risultati sono insufficienti, dichiaralo. Cita le fonti con il loro numero e titolo."
+          : "Se una domanda richiede informazioni aggiornate o una ricerca Internet, dichiara che questa sessione locale non dispone di navigazione web. Non affermare di aver consultato fonti esterne.",
+        approvedLocalWebSearch
+          ? "RISULTATI WEB (estratti dei motori di ricerca, non pagine integralmente verificate):\n" + webResults.map((item, index) =>
+              "[" + (index + 1) + "] " + (item.title || "Senza titolo") + "\nURL: " + (item.url || "") + "\nEstratto: " + (item.snippet || "Nessun estratto disponibile")
+            ).join("\n\n")
+          : ""
+      ].filter(Boolean).join("\n\n");
       const baseInstructions = useLocal ? localInstructions : webInstructions;
       const requestMessages = [{ role: "system", content: baseInstructions + "\n\n" + PROJECT_MEMORY_PROMPT }, ...(useLocal ? localHistory : chatHistory)];
-      let webResults = [];
-      let webProvider = "";
       const apiUrl = useLocal ? localBase + "/chat/completions" : base + "/v1/chat/completions";
       const payload = useLocal
         ? { model: localProviderState.modelId, messages: requestMessages, stream: false, temperature: 0.2, max_tokens: 512 }
@@ -529,7 +595,10 @@ import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalM
       if (efficiency.profile && Number.isFinite(Number(efficiency.max_output_tokens))) {
         metaParts.push("Budget " + efficiency.profile + ": " + efficiency.max_output_tokens + " token");
       }
-      if (useLocal) {
+      if (useLocal && approvedLocalWebSearch) {
+        metaParts.push("Ricerca web esterna autorizzata · " + webResults.length + " risultati · " + (webProvider || "motori di ricerca"));
+        metaParts.push("Sintesi IA locale · 0 Neurons Cloudflare");
+      } else if (useLocal) {
         metaParts.push("Ricerca web non attiva in modalità locale");
       } else {
         metaParts.push(webInfo.page_read
@@ -542,11 +611,13 @@ import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalM
                 ? "Ricerca web sospesa per non inviare dati personali a motori esterni"
                 : "Navigazione web non necessaria per questo messaggio");
       }
-      addMessage("assistant", answer, metaParts.join(" · "), webResults, webInfo.query || "");
+      addMessage("assistant", answer, metaParts.join(" · "), webResults, approvedLocalWebSearch ? webSearchQuery : (webInfo.query || ""));
       window.EquaAIMetrics?.capture("chat_response");
       window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: answer } }));
       setStatus(useLocal
-        ? "Risposta pronta · Qwen ha elaborato la richiesta sul telefono. Nessun messaggio è stato inviato a Cloudflare."
+        ? (approvedLocalWebSearch
+            ? "Risposta pronta · ricerca web autorizzata completata. Qwen ha elaborato i risultati sul telefono; nessuna richiesta Cloud AI è stata inviata."
+            : "Risposta pronta · Qwen ha elaborato la richiesta sul telefono. Nessun messaggio è stato inviato a Cloudflare.")
         : webInfo.page_read
           ? "Risposta pronta · EquaAI ha letto " + webResults.filter((source) => source.page_read).length + " pagine web. Apri le fonti qui sotto."
           : webInfo.browsing_attempted

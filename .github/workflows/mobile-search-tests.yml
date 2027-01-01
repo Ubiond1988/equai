@@ -1,0 +1,36 @@
+name: Mobile client tests
+
+on:
+  push:
+    paths:
+      - "mobile/**"
+      - "tests/test_mobile_contract.py"
+      - "package.json"
+      - ".github/workflows/mobile-search-tests.yml"
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "tests/test_mobile_contract.py"
+      - "package.json"
+      - ".github/workflows/mobile-search-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  mobile-tests:
+    name: Mobile unit, stress and contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run all mobile JavaScript tests
+        run: npm run test:mobile
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run mobile HTML, offline-cache and accessibility contract tests
+        run: python -m unittest discover -s tests -p "test_mobile_contract.py" -v

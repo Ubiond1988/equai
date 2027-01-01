@@ -223,12 +223,13 @@ async def request_local_completion(
                 raw_length = response.headers.get("content-length")
                 if raw_length:
                     try:
-                        if int(raw_length) < 0:
-                            raise EvolutionError("local model returned a negative content length")
-                        if int(raw_length) > MAX_RESPONSE_BODY_BYTES:
-                            raise EvolutionError("local model response exceeded the 128 KiB safety limit")
-                    except ValueError as exc:
+                        declared_length = int(raw_length)
+                    except (TypeError, ValueError) as exc:
                         raise EvolutionError("local model returned an invalid content length") from exc
+                    if declared_length < 0:
+                        raise EvolutionError("local model returned a negative content length")
+                    if declared_length > MAX_RESPONSE_BODY_BYTES:
+                        raise EvolutionError("local model response exceeded the 128 KiB safety limit")
                 body = bytearray()
                 async for chunk in response.aiter_bytes(chunk_size=16_384):
                     body.extend(chunk)

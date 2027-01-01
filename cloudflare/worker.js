@@ -797,8 +797,12 @@ export default {
         return json({ error: { message: tooLarge ? "Request too large" : "Invalid JSON" } }, tooLarge ? 413 : 400, origin);
       }
       const query = typeof payload?.query === "string" ? payload.query.trim() : "";
+      const searchType = payload?.type === undefined ? "web" : payload.type;
       if (!query || query.length > MAX_SEARCH_QUERY_CHARS) {
         return json({ error: { message: "La ricerca deve contenere da 1 a 400 caratteri." } }, 400, origin);
+      }
+      if (searchType !== "web" && searchType !== "news") {
+        return json({ error: { message: "Tipo di ricerca non supportato. Usa web oppure news.", code: "invalid_search_type" } }, 400, origin);
       }
       // Apply the same outbound privacy gate used by chat research. The public
       // /v1/search route must not become a shortcut for sending identifiers,
@@ -813,12 +817,19 @@ export default {
       }
       const requestedLimit = Number(payload.limit);
       const limit = Number.isInteger(requestedLimit) ? Math.max(1, Math.min(MAX_SEARCH_RESULTS, requestedLimit)) : 6;
-      const attempts = [
-        ["DuckDuckGo", () => searchWithDuckDuckGo(query, limit)],
-        ["Bing", () => searchWithBingRss(query, limit)]
-      ];
+      const attempts = searchType === "news"
+        ? [
+            ["Google News", () => searchWithGoogleNewsRss(query, limit, true)],
+            ["DuckDuckGo", () => searchWithDuckDuckGo(query, limit)],
+            ["Bing", () => searchWithBingRss(query, limit)]
+          ]
+        : [
+            ["DuckDuckGo", () => searchWithDuckDuckGo(query, limit)],
+            ["Bing", () => searchWithBingRss(query, limit)]
+          ];
       if (env.BRAVE_SEARCH_API_KEY) {
-        attempts.unshift(["Brave Search", () => searchWithBrave(query, env, limit)]);
+        if (searchType === "news") attempts.push(["Brave Search", () => searchWithBrave(query, env, limit)]);
+        else attempts.unshift(["Brave Search", () => searchWithBrave(query, env, limit)]);
       }
       const settled = await Promise.allSettled(attempts.map(([, run]) => run()));
       const merged = [];
@@ -843,17 +854,47 @@ export default {
             code: "web_search_unavailable"
           },
           query,
+          type: searchType,
           providers_tried: attempts.map(([name]) => name),
           results: [],
           search_page_url: "https://www.google.com/search?q=" + encodeURIComponent(query)
         }, 502, origin);
       }
+
+      // News mode reads up to three public articles so a local model can
+      // summarize actual page text without calling Workers AI.
+      let finalResults = merged;
+      if (searchType === "news" && merged.length) {
+        const toRead = merged.slice(0, Math.min(3, merged.length));
+        const pageResults = await Promise.allSettled(toRead.map(async (item) => {
+          const page = await fetchWebPage(item.url);
+          return {
+            ...item,
+            title: page.title || item.title,
+            url: page.url || item.url,
+            domain: new URL(page.url || item.url).hostname.replace(/^www\./, ""),
+            snippet: page.text.slice(0, 1_200),
+            fetched_at: page.fetched_at,
+            page_read: true
+          };
+        }));
+        finalResults = merged.map((item, index) => {
+          if (index >= pageResults.length) return { ...item, page_read: false };
+          const pageResult = pageResults[index];
+          return pageResult.status === "fulfilled"
+            ? pageResult.value
+            : { ...item, page_read: false, fetch_error: String(pageResult.reason?.message || "Pagina non leggibile.").slice(0, 200) };
+        });
+      }
+
       return json({
         query,
+        type: searchType,
         provider: providers.join(" + ") || "Motori disponibili, nessun risultato",
         providers_tried: attempts.map(([name]) => name),
-        results: merged,
-        count: merged.length,
+        results: finalResults,
+        count: finalResults.length,
+        page_read: finalResults.some((item) => item.page_read === true),
         search_page_url: "https://www.google.com/search?q=" + encodeURIComponent(query)
       }, 200, origin);
     }

@@ -886,6 +886,146 @@ test("web search returns safe clickable DuckDuckGo result records", async () => 
   }
 });
 
+test("news search mode uses Google News RSS and reads article text without an AI binding", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "news.google.com") {
+      assert.equal(url.pathname, "/rss/search");
+      assert.equal(url.searchParams.get("q"), "intelligenza artificiale when:1d");
+      assert.equal(url.searchParams.get("hl"), "it-IT");
+      return new Response(
+        '<rss><channel>' +
+        '<item><title>Nuova ricerca AI - Fonte Uno</title><link>https://news1.example.org/ai</link><pubDate>Fri, 01 Jan 2027 10:00:00 GMT</pubDate><source url="https://news1.example.org">Fonte Uno</source></item>' +
+        '<item><title>Nuovo modello IA - Fonte Due</title><link>https://news2.example.org/model</link><pubDate>Fri, 01 Jan 2027 09:00:00 GMT</pubDate><source url="https://news2.example.org">Fonte Due</source></item>' +
+        '<item><title>Regole AI - Fonte Tre</title><link>https://news3.example.org/rules</link><pubDate>Fri, 01 Jan 2027 08:00:00 GMT</pubDate><source url="https://news3.example.org">Fonte Tre</source></item>' +
+        '</channel></rss>',
+        { status: 200, headers: { "content-type": "application/rss+xml; charset=utf-8" } }
+      );
+    }
+    if (/^news[123]\.example\.org$/.test(url.hostname)) {
+      return new Response(
+        '<html><title>Articolo ' + url.hostname + '</title><article><p>Testo verificabile della notizia per il riepilogo locale.</p></article></html>',
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+  try {
+    // No AI binding is supplied: this endpoint must never call Workers AI.
+    const response = await worker.fetch(searchRequest({
+      query: "intelligenza artificiale",
+      type: "news",
+      limit: 5
+    }, "198.51.100.151"), {});
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.type, "news");
+    assert.equal(result.page_read, true);
+    assert.ok(result.providers_tried.includes("Google News"));
+    assert.equal(result.results.length, 3);
+    assert.equal(result.results[0].source_name, "Fonte Uno");
+    assert.equal(result.results[0].published_at, "Fri, 01 Jan 2027 10:00:00 GMT");
+    assert.equal(result.results[0].page_read, true);
+    assert.match(result.results[0].snippet, /Testo verificabile/);
+    assert.equal(result.results[1].page_read, true);
+    assert.equal(result.results[2].page_read, true);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("news search falls back to DuckDuckGo when Google News returns an empty feed", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === "news.google.com") {
+      return new Response("<rss><channel></channel></rss>", {
+        status: 200,
+        headers: { "content-type": "application/rss+xml; charset=utf-8" }
+      });
+    }
+    if (url.hostname === "html.duckduckgo.com") {
+      assert.equal(url.searchParams.get("q"), "intelligenza artificiale");
+      return new Response(
+        '<div class="result"><a class="result__a" href="https://fallback.example.org/ai">Aggiornamento AI alternativo</a><a class="result__snippet">Risultato alternativo pubblico.</a></div>',
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    if (url.hostname === "fallback.example.org") {
+      return new Response(
+        '<html><title>Aggiornamento AI alternativo</title><article><p>Contenuto leggibile del risultato alternativo.</p></article></html>',
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
+    }
+    if (url.hostname === "www.bing.com") throw new Error("Bing temporarily unavailable");
+    throw new Error("Unexpected outbound host: " + url.hostname);
+  };
+  try {
+    const response = await worker.fetch(searchRequest({
+      query: "intelligenza artificiale",
+      type: "news",
+      limit: 3
+    }, "198.51.100.153"), {});
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.type, "news");
+    assert.ok(result.providers_tried.includes("Google News"));
+    assert.ok(result.provider.includes("DuckDuckGo"));
+    assert.equal(result.count, 1);
+    assert.equal(result.results[0].title, "Aggiornamento AI alternativo");
+    assert.equal(result.results[0].page_read, true);
+    assert.match(result.results[0].snippet, /Contenuto leggibile/);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("news search reports provider outage without falling through to an AI model", async () => {
+  const previousFetch = globalThis.fetch;
+  let outboundCalls = 0;
+  globalThis.fetch = async () => {
+    outboundCalls += 1;
+    throw new Error("Search providers unavailable");
+  };
+  try {
+    const response = await worker.fetch(searchRequest({
+      query: "intelligenza artificiale",
+      type: "news",
+      limit: 3
+    }, "198.51.100.154"), {});
+    assert.equal(response.status, 502);
+    const result = await response.json();
+    assert.equal(result.error.code, "web_search_unavailable");
+    assert.equal(result.type, "news");
+    assert.deepEqual(result.results, []);
+    assert.deepEqual(result.providers_tried, ["Google News", "DuckDuckGo", "Bing"]);
+    assert.equal(outboundCalls, 3);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("search endpoint rejects unsupported search types before contacting providers", async () => {
+  const previousFetch = globalThis.fetch;
+  let outboundCalls = 0;
+  globalThis.fetch = async () => {
+    outboundCalls += 1;
+    throw new Error("Unsupported search types must not reach external providers");
+  };
+  try {
+    const response = await worker.fetch(searchRequest({
+      query: "intelligenza artificiale",
+      type: "all-the-things"
+    }, "198.51.100.152"), {});
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).error.code, "invalid_search_type");
+    assert.equal(outboundCalls, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("web search rejects empty or overly long queries", async () => {
   const empty = await worker.fetch(searchRequest({ query: " " }, "198.51.100.91"), {});
   assert.equal(empty.status, 400);

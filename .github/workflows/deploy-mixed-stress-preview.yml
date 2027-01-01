@@ -1,0 +1,77 @@
+name: Deploy EquaAI isolated mixed-stress preview
+
+on:
+  push:
+    branches:
+      - preview/mixed-stress-20270101
+    paths:
+      - "mobile/**"
+      - ".github/workflows/deploy-mixed-stress-preview.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}preview/mixed-stress/mobile/index.html
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current published main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source-main
+      - name: Checkout existing UI preview
+        uses: actions/checkout@v4
+        with:
+          ref: preview/minimal-ui
+          path: source-ui-preview
+      - name: Checkout existing Project Manager preview
+        uses: actions/checkout@v4
+        with:
+          ref: feat/project-manager-preview
+          path: source-project-manager
+      - name: Checkout isolated mixed-stress candidate
+        uses: actions/checkout@v4
+        with:
+          ref: preview/mixed-stress-20270101
+          path: source-candidate
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Prepare site and preserve existing pages
+        run: |
+          mkdir -p site/mobile site/preview/mobile site/preview/mixed-stress/mobile site/preview/project-manager/mobile
+          cp -R source-main/tester-kit/. site/
+          cp -R source-main/mobile/. site/mobile/
+          cp -R source-ui-preview/mobile/. site/preview/mobile/
+          cp -R source-candidate/mobile/. site/preview/mixed-stress/mobile/
+          cp -R source-project-manager/mobile/. site/preview/project-manager/mobile/
+          cat > site/preview/index.html <<'EOF'
+          <!doctype html>
+          <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EquaAI Preview</title></head>
+          <body><main><h1>Anteprime EquaAI</h1><ul>
+          <li><a href="./mobile/index.html">Anteprima interfaccia</a></li>
+          <li><a href="./mixed-stress/mobile/index.html">Anteprima Mixed Stress: Math Engine e routing locale</a></li>
+          <li><a href="./project-manager/mobile/index.html">Anteprima Project Manager</a></li>
+          </ul></main></body></html>
+          EOF
+          cat > site/preview/mixed-stress/index.html <<'EOF'
+          <!doctype html>
+          <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0;url=./mobile/index.html"><title>EquaAI Mixed Stress Preview</title></head>
+          <body><p>Anteprima isolata Mixed Stress EquaAI. <a href="./mobile/index.html">Apri la PWA di test</a>.</p></body></html>
+          EOF
+      - name: Upload Pages artifact with isolated preview
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+      - name: Deploy isolated preview
+        id: deployment
+        uses: actions/deploy-pages@v4

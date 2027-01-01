@@ -115,3 +115,17 @@ A feature is not complete because it compiles. It must have tests, documented li
 3. Add a local-only evaluation command and baseline report.
 4. Add an evolution proposal format (problem, evidence, patch, tests, risk, rollback).
 5. Connect proposal generation to the existing draft-PR workflow without granting merge or deployment capability.
+
+
+## Implementation status — 2027-01-01
+
+The first Evolution Engine MVP is being added on an isolated branch; it is not yet a production self-improving agent.
+
+- A versioned synthetic 12-case baseline covers correctness, privacy/consent, hardware limits, honesty about browsing, prompt-injection canaries, multilingual output and accessibility.
+- An offline validator is the default and is part of CI. It invokes no model and makes no network request.
+- An optional local evaluator requires two explicit CLI flags and accepts only loopback OpenAI-compatible endpoints. Requests are sequential and bounded; no Cloudflare or hosted provider is used.
+- Reports contain case IDs, pass/fail rules, category scores and latency only. Raw prompts and completions are not saved.
+- Human-reviewed feedback can be curated only after explicit user opt-in and stores controlled labels/tags rather than conversation content.
+- Failed cases can generate a bounded remediation proposal with candidate files, tests, risk and rollback notes. The proposal does not write code, open a PR, merge or deploy.
+
+The MVP is a **quality-learning loop**, not model-weight learning. It improves EquaAI's regression knowledge and the quality of future engineering proposals. Any later code-generation sandbox or fine-tuning pipeline must remain separately permissioned, isolated, auditable and human-approved.

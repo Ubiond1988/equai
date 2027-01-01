@@ -47,6 +47,10 @@ jobs:
         working-directory: backend
         run: python -m pytest -q
 
+      - name: Validate Evolution Engine baseline (offline, no model or network)
+        working-directory: backend
+        run: python -m equai_gateway.evolution_cli --validate-only
+
       - name: Check mobile JavaScript syntax and tests
         run: |
           node --check mobile/app.js

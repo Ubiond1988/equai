@@ -86,7 +86,7 @@ import { calculateArithmeticChatPrompt } from "./math-engine.mjs";
       return;
     }
 
-    // Exact arithmetic must run before provider selection. It works even when
+    // Exact arithmetic must run before provider selection. It works even when providers are not configured.
     // Ollama/Gateway are unconfigured and never sends the expression to a model.
     const arithmetic = calculateArithmeticChatPrompt(text);
     if (arithmetic) {

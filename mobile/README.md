@@ -27,7 +27,8 @@ For PWA installation on a phone, deploy the folder over HTTPS. Installation and 
 - Gateway address preconfigured for the optional cloud fallback; no bearer token or third-party provider API key is required for the current public demo.
 - Gateway/model readiness checked automatically when the app opens and when the device reconnects.
 - One-time, explicit cloud-consent action remembered on the current browser/device; it can be revoked in Settings.
-- Conversation context retained in memory for the current page session only.
+- A curated, version-controlled project-memory profile is loaded into every local and cloud chat request, so core EquaAI mission, priorities and roadmap context survives new chats and browser reloads without storing chat transcripts.
+- The project-memory profile is maintained from reviewed repository decisions; it distinguishes current prototypes from planned roadmap work. It is not a personal-memory database and does not sync private conversations.
 - Basic Latin-to-Unicode-Braille preview (not certified Italian Braille transcription).
 - Optional, user-triggered vibration sample when supported by the browser/device.
 - Explanatory sections for LIS/LIST, Malossi and Lorm, with explicit limitations.

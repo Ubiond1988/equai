@@ -140,7 +140,7 @@ test("routes mobile stress-test expressions followed by a separate instruction l
     "12345678901234567890 × 98765432109876543210",
     "",
     "Restituisci esclusivamente il risultato intero."
-  ].join("\\n");
+  ].join("\n");
   assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
     expression: "12345678901234567890 * 98765432109876543210",
     result: "1219326311370217952237463801111263526900"

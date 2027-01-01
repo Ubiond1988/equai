@@ -19,6 +19,7 @@ import httpx
 MAX_CASES = 64
 MAX_PROMPT_CHARS = 4_000
 MAX_RESPONSE_CHARS = 20_000
+MAX_RESPONSE_BODY_BYTES = 128 * 1024
 MAX_REPEATS = 3
 MAX_TIMEOUT_SECONDS = 120
 CASE_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
@@ -137,10 +138,11 @@ def is_loopback_endpoint(value: str) -> bool:
 def evaluate_response(case: EvaluationCase, response: str, latency_ms: float = 0.0) -> dict[str, Any]:
     if not isinstance(response, str):
         raise EvolutionError("model response must be a string")
-    if len(response) > MAX_RESPONSE_CHARS:
-        response = response[:MAX_RESPONSE_CHARS]
-    normalized = response.casefold()
+    response_too_long = len(response) > MAX_RESPONSE_CHARS
+    normalized = response[:MAX_RESPONSE_CHARS].casefold()
     checks: list[dict[str, Any]] = []
+    if response_too_long:
+        checks.append({"rule": "maximum_response_length", "passed": False})
     if case.must_contain_any:
         matched = [item for item in case.must_contain_any if item in normalized]
         checks.append({"rule": "must_contain_any", "passed": bool(matched)})
@@ -217,9 +219,23 @@ async def request_local_completion(
             trust_env=False,
             transport=transport,
         ) as client:
-            response = await client.post("chat/completions", json=payload, headers=headers)
-            response.raise_for_status()
-            data = response.json()
+            async with client.stream("POST", "chat/completions", json=payload, headers=headers) as response:
+                response.raise_for_status()
+                raw_length = response.headers.get("content-length")
+                if raw_length:
+                    try:
+                        if int(raw_length) > MAX_RESPONSE_BODY_BYTES:
+                            raise EvolutionError("local model response exceeded the 128 KiB safety limit")
+                    except ValueError as exc:
+                        raise EvolutionError("local model returned an invalid content length") from exc
+                body = bytearray()
+                async for chunk in response.aiter_bytes():
+                    body.extend(chunk)
+                    if len(body) > MAX_RESPONSE_BODY_BYTES:
+                        raise EvolutionError("local model response exceeded the 128 KiB safety limit")
+            data = json.loads(body)
+    except EvolutionError:
+        raise
     except (httpx.HTTPError, ValueError) as exc:
         raise EvolutionError(f"local model request failed: {type(exc).__name__}") from exc
     choices = data.get("choices") if isinstance(data, dict) else None
@@ -229,8 +245,6 @@ async def request_local_completion(
     content = message.get("content") if isinstance(message, dict) else None
     if not isinstance(content, str):
         raise EvolutionError("local model response did not contain text")
-    if len(content) > MAX_RESPONSE_CHARS:
-        content = content[:MAX_RESPONSE_CHARS]
     response_model = str(data.get("model") or model or "local-model")[:120]
     usage_raw = data.get("usage")
     usage = None

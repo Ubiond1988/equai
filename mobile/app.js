@@ -558,7 +558,7 @@ import { buildLocalWebSearchInstructions, describeLocalWebSearchOutcome, formatL
       const baseInstructions = useLocal ? localInstructions : webInstructions;
       const requestMessages = [{ role: "system", content: baseInstructions + "\n\n" + PROJECT_MEMORY_PROMPT }, ...(useLocal ? localHistory : chatHistory)];
       const apiUrl = useLocal ? localBase + "/chat/completions" : base + "/v1/chat/completions";
-      const detailedLocalRequest = /\\b(dettagliat|approfondit|passo per passo|analisi completa|spiegazione lunga)\\b/i.test(text);
+      const detailedLocalRequest = /\b(dettagliat|approfondit|passo per passo|analisi completa|spiegazione lunga)\b/i.test(text);
       const payload = useLocal
         ? { model: localProviderState.modelId, messages: requestMessages, stream: true, temperature: 0.2, max_tokens: detailedLocalRequest ? 512 : 320 }
         : { model: "auto", messages: requestMessages, stream: false, allow_remote: true };
@@ -578,7 +578,7 @@ import { buildLocalWebSearchInstructions, describeLocalWebSearchOutcome, formatL
       }
 
       let data;
-      if (useLocal && /text\\/event-stream/i.test(response.headers.get("content-type") || "")) {
+      if (useLocal && /text\/event-stream/i.test(response.headers.get("content-type") || "")) {
         streamingMessage = addMessage("assistant", "");
         streamingBody = streamingMessage.querySelector("p");
         data = await readOpenAIEventStream(response, (partial) => {

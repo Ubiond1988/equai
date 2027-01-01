@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-import asyncio
-import hashlib
 import ipaddress
 import json
+import math
 import re
 import time
 from collections import Counter, defaultdict
@@ -97,7 +96,7 @@ def load_dataset(path: Path | str = DEFAULT_DATASET_PATH) -> tuple[str, list[Eva
         raw = json.loads(dataset_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise EvolutionError(f"cannot read evaluation dataset: {exc}") from exc
-    if not isinstance(raw, dict) or raw.get("schema_version") != 1:
+    if not isinstance(raw, dict) or isinstance(raw.get("schema_version"), bool) or raw.get("schema_version") != 1:
         raise EvolutionError("dataset schema_version must be 1")
     cases_raw = raw.get("cases")
     if not isinstance(cases_raw, list) or not cases_raw or len(cases_raw) > MAX_CASES:
@@ -122,7 +121,7 @@ def is_loopback_endpoint(value: str) -> bool:
         _ = parsed.port  # force validation of malformed port values
         if parsed.query or parsed.fragment:
             return False
-        if parsed.path.rstrip("/") != "/v1":
+        if parsed.path not in {"/v1", "/v1/"}:
             return False
         hostname = parsed.hostname.rstrip(".").lower()
         if hostname == "localhost":
@@ -182,7 +181,7 @@ def summarize_results(results: Iterable[dict[str, Any]]) -> dict[str, Any]:
         "weighted_score": round(100.0 * passed_weight / total_weight, 2) if total_weight else 0.0,
         "pass_rate": round(100.0 * sum(1 for item in items if item["passed"]) / len(items), 2),
         "latency_ms_avg": round(sum(latencies) / len(latencies), 2),
-        "latency_ms_p95": round(latencies[min(len(latencies) - 1, int(0.95 * len(latencies)))], 2),
+        "latency_ms_p95": round(latencies[min(len(latencies) - 1, math.ceil(0.95 * len(latencies)) - 1)], 2),
         "by_category": dict(sorted(by_category.items())),
     }
 
@@ -224,6 +223,8 @@ async def request_local_completion(
                 raw_length = response.headers.get("content-length")
                 if raw_length:
                     try:
+                        if int(raw_length) < 0:
+                            raise EvolutionError("local model returned a negative content length")
                         if int(raw_length) > MAX_RESPONSE_BODY_BYTES:
                             raise EvolutionError("local model response exceeded the 128 KiB safety limit")
                     except ValueError as exc:
@@ -332,8 +333,10 @@ def validate_feedback_event(
     case_id = _bounded_string(case_id, "case_id", 64)
     if not CASE_ID_PATTERN.fullmatch(case_id):
         raise EvolutionError("invalid feedback case_id")
-    if rating not in {"helpful", "unhelpful", "incorrect", "unsafe", "incomplete"}:
+    if not isinstance(rating, str) or rating not in {"helpful", "unhelpful", "incorrect", "unsafe", "incomplete"}:
         raise EvolutionError("unsupported feedback rating")
+    if not isinstance(tags, (list, tuple)):
+        raise EvolutionError("feedback tags must be a list")
     clean_tags: list[str] = []
     for tag in tags:
         normalized = _bounded_string(tag, "tag", 32).lower()

@@ -257,3 +257,13 @@ export function calculateArithmeticPrompt(prompt) {
   const result = evaluateArithmeticExpression(expression);
   return result === null ? null : { expression, result };
 }
+
+/**
+ * Accept an explicit calculator command followed by a short sentence instruction.
+ * Only the first arithmetic sentence is evaluated; general word problems stay with the AI.
+ */
+export function calculateArithmeticChatPrompt(prompt) {
+  if (typeof prompt !== "string" || prompt.length > 2000) return null;
+  const match = prompt.match(/^\\s*((?:calcola|quanto\\s+fa|risolvi)\\s+.+?)(?=[.!?](?:\\s|$)|$)/i);
+  return match ? calculateArithmeticPrompt(match[1]) : null;
+}

@@ -229,7 +229,7 @@ async def request_local_completion(
                     except ValueError as exc:
                         raise EvolutionError("local model returned an invalid content length") from exc
                 body = bytearray()
-                async for chunk in response.aiter_bytes():
+                async for chunk in response.aiter_bytes(chunk_size=16_384):
                     body.extend(chunk)
                     if len(body) > MAX_RESPONSE_BODY_BYTES:
                         raise EvolutionError("local model response exceeded the 128 KiB safety limit")
@@ -352,6 +352,7 @@ def validate_feedback_event(
         "rating": rating,
         "tags": clean_tags,
         "human_reviewed": True,
+        "user_opted_in": True,
     }
 
 
@@ -458,17 +459,17 @@ def build_offline_validation_report(dataset_version: str, cases: list[Evaluation
 
 
 def append_feedback_event(path: Path | str, event: dict[str, Any]) -> None:
-    expected_keys = {"schema_version", "created_at", "case_id", "rating", "tags", "human_reviewed"}
+    expected_keys = {"schema_version", "created_at", "case_id", "rating", "tags", "human_reviewed", "user_opted_in"}
     if not isinstance(event, dict) or set(event) != expected_keys:
         raise EvolutionError("feedback event contains unsupported fields")
-    if event.get("schema_version") != 1 or event.get("human_reviewed") is not True:
+    if event.get("schema_version") != 1 or event.get("human_reviewed") is not True or event.get("user_opted_in") is not True:
         raise EvolutionError("feedback event must be validated and human-reviewed")
     validated = validate_feedback_event(
         case_id=event.get("case_id"),
         rating=event.get("rating"),
         tags=event.get("tags", []),
-        user_opted_in=True,
-        human_reviewed=True,
+        user_opted_in=event.get("user_opted_in") is True,
+        human_reviewed=event.get("human_reviewed") is True,
     )
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)

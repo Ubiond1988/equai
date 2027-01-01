@@ -1,4 +1,5 @@
 import { EquaAICore, parseInlineMarkdown } from "./core.mjs";
+import { calculateArithmeticChatPrompt } from "./math-engine.mjs";
 import { PROJECT_MEMORY_PROMPT } from "./project-memory.mjs";
 import { DEFAULT_LOCAL_API_URL, normalizeLocalApiUrl, getLocalModelId, getLocalModelLabel, shouldReuseLocalProviderCheck } from "./local-provider.mjs";
 import { readOpenAIEventStream } from "./sse.mjs";
@@ -430,6 +431,22 @@ import { buildLocalWebSearchInstructions, describeLocalWebSearchOutcome, formatL
             : "Comando eseguito sul dispositivo.")
         : localAction.message);
       if (localAction.handled) window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: localAction.message } }));
+      return;
+    }
+
+    // Deterministic local arithmetic runs before the language model. Exact
+    // results never depend on Qwen token generation and never leave the device.
+    // Handle explicit calculator prompts with a short trailing instruction.
+    // The existing bounded BigInt engine performs the calculation exactly.
+    const arithmetic = calculateArithmeticChatPrompt(text);
+    if (arithmetic) {
+      addMessage("user", text);
+      const answer = arithmetic.result;
+      addMessage("assistant", answer, "Calcolo esatto locale · motore BigInt · 0 Neurons Cloudflare · Nessuna richiesta a Qwen o al cloud.");
+      chatInput.value = "";
+      setStatus("Risultato verificato sul dispositivo. Nessun messaggio inviato a Qwen o al cloud.");
+      window.EquaAIMetrics?.capture("local_exact_arithmetic");
+      window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: answer } }));
       return;
     }
 

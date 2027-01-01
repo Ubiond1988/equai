@@ -63,8 +63,8 @@ const SENSOR_CATALOG = [
   { id: "battery", group: "Energia", name: "Batteria e ricarica", description: "Livello e stato di ricarica solo se il browser espone Battery Status API.", api: "battery", action: null },
   { id: "screen", group: "Input e output", name: "Schermo e touchscreen", description: "Dimensioni, densità pixel e numero di punti touch esposti dal browser.", api: "screen", action: null },
   { id: "camera", group: "Input e output", name: "Fotocamera e flash", description: "La fotocamera si apre solo su richiesta. Il flash dipende dalle capacità della fotocamera selezionata.", api: "camera", action: "requestCamera" },
-  { id: "microphone", group: "Input e output", name: "Microfono", description: "La dettatura usa il pulsante Parla e richiede il permesso Android/browser quando viene avviata.", api: "microphone", action: "dictate" },
-  { id: "speaker", group: "Input e output", name: "Altoparlanti e audio", description: "La sintesi vocale usa le uscite audio gestite da Android; il browser non espone liberamente il controllo degli speaker.", api: "speechOutput", action: "readReply" },
+  { id: "microphone", group: "Input e output", name: "Microfono", description: "Test di autorizzazione: apre il microfono per un istante e chiude subito il flusso. Non registra né salva audio.", api: "microphone", action: "microphoneTest" },
+  { id: "speaker", group: "Input e output", name: "Altoparlanti e audio", description: "Riproduce una breve frase di prova tramite la sintesi vocale locale del browser.", api: "speechOutput", action: "speakerTest" },
   { id: "vibration", group: "Input e output", name: "Motore aptico / vibrazione", description: "Test breve e volontario; alcuni browser o modalità silenziose possono bloccarlo.", api: "vibration", action: "vibration" },
   { id: "gps", group: "Posizione e movimento", name: "GPS / GNSS / posizione", description: "Richiede una singola posizione con il permesso del browser; non avvia il tracciamento continuo.", api: "location", action: "requestLocation" },
   { id: "accelerometer", group: "Posizione e movimento", name: "Accelerometro", description: "Lettura breve dell'accelerazione tramite API movimento. Non viene salvata o trasmessa.", api: "accelerometer", action: "requestMotion" },
@@ -129,26 +129,50 @@ function makeSensorCard(item, support, feedback) {
   status.className = "hub-status " + (available ? "is-available" : "is-limited");
   status.textContent = available ? "API rilevata nel browser" : "Non esposto / limitato nel browser";
   article.append(heading, description, status);
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "secondary hub-action";
-  button.textContent = item.sensorType ? "Prova sensore" : item.action ? "Apri controllo" : "Solo sistema / app nativa";
-  button.disabled = item.sensorType ? !available : (item.action ? !available : true);
-  if (item.sensorType && available) {
-    button.addEventListener("click", () => runGenericSensor(item.sensorType, feedback));
-  } else if (item.action && available) {
-    button.addEventListener("click", () => {
-      if (item.action === "vibration") {
-        const ok = navigator.vibrate([80, 60, 80]);
-        feedback.textContent = ok ? "Test aptico inviato al dispositivo." : "Vibrazione non disponibile o bloccata dal sistema.";
-        return;
-      }
-      const target = document.getElementById(item.action);
-      if (target && !target.disabled) target.click();
-      else feedback.textContent = "Controllo non disponibile in questa sessione.";
-    });
+  if (item.sensorType || item.action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary hub-action";
+    button.textContent = item.sensorType ? "Prova sensore" : "Apri controllo";
+    button.disabled = !available;
+    if (item.sensorType && available) {
+      button.addEventListener("click", () => runGenericSensor(item.sensorType, feedback));
+    } else if (item.action && available) {
+      button.addEventListener("click", async () => {
+        if (item.action === "vibration") {
+          const ok = navigator.vibrate([80, 60, 80]);
+          feedback.textContent = ok ? "Test aptico inviato al dispositivo." : "Vibrazione non disponibile o bloccata dal sistema.";
+          return;
+        }
+        if (item.action === "microphoneTest") {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream.getTracks().forEach((track) => track.stop());
+            feedback.textContent = "Microfono autorizzato e subito disattivato. Nessun audio è stato registrato o conservato.";
+          } catch (error) {
+            feedback.textContent = "Microfono non disponibile o permesso negato: " + String(error?.message || error);
+          }
+          return;
+        }
+        if (item.action === "speakerTest") {
+          try {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance("Prova audio EquaAI.");
+            utterance.lang = "it-IT";
+            window.speechSynthesis.speak(utterance);
+            feedback.textContent = "Riprodotta la frase di prova tramite l'uscita audio predefinita.";
+          } catch (error) {
+            feedback.textContent = "Test audio non riuscito: " + String(error?.message || error);
+          }
+          return;
+        }
+        const target = document.getElementById(item.action);
+        if (target && !target.disabled) target.click();
+        else feedback.textContent = "Controllo non disponibile in questa sessione.";
+      });
+    }
+    article.append(button);
   }
-  article.append(button);
   return article;
 }
 

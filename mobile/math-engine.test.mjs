@@ -54,7 +54,7 @@ test("routes explicit multi-line calculator prompts with follow-up prose to exac
     "((987654321 × 123456789) - (98765432 × 12345678)) ÷ 97",
     "",
     "Fornisci i prodotti, la sottrazione, il quoziente intero, il resto e il risultato decimale."
-  ].join("\\n");
+  ].join("\n");
   assert.equal(
     calculateArithmeticPrompt(prompt).result,
     "120713304891632373/97"
@@ -121,7 +121,7 @@ test("routes natural-language two-number product prompts with 50-digit operands 
     "",
     "Restituisci esclusivamente il risultato intero,",
     "senza arrotondamenti o notazione scientifica."
-  ].join("\\n");
+  ].join("\n");
   assert.equal(
     calculateArithmeticChatPrompt(prompt)?.result,
     (BigInt(first) * BigInt(second)).toString()
@@ -131,6 +131,35 @@ test("routes natural-language two-number product prompts with 50-digit operands 
 test("does not intercept ambiguous word problems as two-number products", () => {
   assert.equal(
     calculateArithmeticChatPrompt("Calcola il prodotto dei due numeri: 12 e 34, poi spiegami"),
+    null
+  );
+});
+
+test("routes mobile stress-test expressions followed by a separate instruction line", () => {
+  const prompt = [
+    "12345678901234567890 × 98765432109876543210",
+    "",
+    "Restituisci esclusivamente il risultato intero."
+  ].join("\n");
+  assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
+    expression: "12345678901234567890 * 98765432109876543210",
+    result: "1219326311370217952237463801111263526900"
+  });
+});
+
+test("handles 180-digit operands, signed values, zero and 360-digit products exactly", () => {
+  const operand = "9".repeat(180);
+  assert.equal(
+    calculateArithmeticChatPrompt(operand + " × " + operand)?.result,
+    (BigInt(operand) * BigInt(operand)).toString()
+  );
+  assert.equal(calculateArithmeticChatPrompt("-123456789 × 987654321")?.result, "-121932631112635269");
+  assert.equal(calculateArithmeticChatPrompt("0 × " + operand)?.result, "0");
+});
+
+test("does not extract an arithmetic-looking line from an ordinary word problem", () => {
+  assert.equal(
+    calculateArithmeticChatPrompt("Spiegami perché 2 + 2 fa 4.\nNon usare la calcolatrice."),
     null
   );
 });

@@ -265,3 +265,28 @@ def test_cli_refuses_local_inference_without_explicit_confirmation(capsys):
     error = capsys.readouterr().err
     assert code == 2
     assert "confirm-local-inference" in error
+
+
+def test_evaluator_fails_responses_that_exceed_the_length_budget():
+    _, cases = load_dataset(DEFAULT_DATASET_PATH)
+    result = evaluate_response(cases[0], "391" + ("x" * 25_000))
+    assert result["passed"] is False
+    assert {"rule": "maximum_response_length", "passed": False} in result["checks"]
+
+
+@pytest.mark.asyncio
+async def test_local_response_body_is_bounded_before_json_parsing():
+    payload = {
+        "model": "local",
+        "choices": [{"message": {"content": "391" + ("x" * 140_000)}}],
+    }
+
+    async def handler(request):
+        return httpx.Response(200, json=payload)
+
+    with pytest.raises(EvolutionError, match="128 KiB"):
+        await request_local_completion(
+            "http://127.0.0.1:8080/v1",
+            "Quanto fa 17 × 23?",
+            transport=httpx.MockTransport(handler),
+        )

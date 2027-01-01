@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   calculateArithmeticPrompt,
+  calculateArithmeticChatPrompt,
   evaluateArithmeticExpression
 } from "./math-engine.mjs";
 
@@ -62,4 +63,10 @@ test("enforces expression, number and parser bounds", () => {
   assert.equal(calculateArithmeticPrompt("calcola " + "9".repeat(220) + " * 9"), null);
   assert.equal(calculateArithmeticPrompt("calcola " + "(".repeat(30) + "1" + ")".repeat(30) + " + 1"), null);
   assert.equal(calculateArithmeticPrompt("calcola " + "1+".repeat(200) + "1"), null);
+});
+
+test("extracts exact arithmetic before a trailing natural-language instruction", () => {
+  const result = calculateArithmeticChatPrompt("Calcola 4567 × 8912. Dammi solo il risultato esatto, senza approssimazioni.");
+  assert.deepEqual(result, { expression: "4567 * 8912", result: "40701104" });
+  assert.equal(calculateArithmeticChatPrompt("Calcola 120 euro con sconto del 25% e spiegami il procedimento"), null);
 });

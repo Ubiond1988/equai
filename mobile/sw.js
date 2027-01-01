@@ -1,9 +1,10 @@
-const CACHE = "equai-mobile-v3";
+const CACHE = "equai-mobile-v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./math-engine.mjs",
   "./avatar.js",
   "./doctor.js",
   "./avatar-3d.js",

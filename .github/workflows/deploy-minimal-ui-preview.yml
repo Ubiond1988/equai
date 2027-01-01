@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   deploy-preview:
+    environment:
+      name: github-pages
     runs-on: ubuntu-latest
     steps:
       - name: Checkout current published main

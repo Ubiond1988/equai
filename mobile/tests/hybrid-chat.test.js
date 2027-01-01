@@ -5,7 +5,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const appSource = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8")
-  .replace(/^import \\{ calculateArithmeticChatPrompt \\} from ["']\\.\\/math-engine\\.mjs["'];\\s*/m, "");
+  .replace('import { calculateArithmeticChatPrompt } from "./math-engine.mjs";\\n', "");
 
 class Element {
   constructor(value = "") {

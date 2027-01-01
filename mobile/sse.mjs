@@ -1,4 +1,5 @@
 const DEFAULT_MAX_OUTPUT_CHARS = 20_000;
+const MAX_STREAM_BYTES = 2 * 1024 * 1024;
 
 function parseEventData(raw, state, onUpdate, maxOutputChars) {
   const payload = raw.join("\n");
@@ -45,6 +46,7 @@ export async function readOpenAIEventStream(
   let eventData = [];
   let doneMarker = false;
   let streamEnded = false;
+  let totalBytes = 0;
 
   function consumeLine(line) {
     const value = line.endsWith("\r") ? line.slice(0, -1) : line;
@@ -69,6 +71,10 @@ export async function readOpenAIEventStream(
         streamEnded = true;
         pending += decoder.decode();
       } else {
+        totalBytes += chunk.value?.byteLength || 0;
+        if (totalBytes > MAX_STREAM_BYTES) {
+          throw new Error("Lo stream locale supera il limite di sicurezza di 2 MiB.");
+        }
         pending += decoder.decode(chunk.value, { stream: true });
       }
       const lines = pending.split("\n");

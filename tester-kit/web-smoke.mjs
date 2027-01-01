@@ -58,7 +58,11 @@ export async function runWebSmokeChecks({
     execute("App Web pubblica", async () => {
       const url = previewBase + "index.html";
       const { response, text } = await request(fetchImpl, url, {}, timeoutMs);
-      const required = ["id=\"chatInput\"", "id=\"sendChat\"", "id=\"openSettings\"", "id=\"doctorDrawer\"", "id=\"runDoctor\""];
+      const required = [
+        "id=\"chatInput\"", "id=\"sendChat\"", "id=\"openSettings\"",
+        "id=\"doctorDrawer\"", "id=\"runDoctor\"",
+        "id=\"openDeviceHub\"", "id=\"deviceHubDrawer\"", "id=\"mediaToolGrid\""
+      ];
       const found = required.filter((needle) => text.includes(needle)).length;
       return {
         ok: response.status === 200 && found === required.length,
@@ -89,7 +93,7 @@ export async function runWebSmokeChecks({
       const assets = [
         "app.js", "core.mjs", "styles.css", "doctor.js",
         "avatar-3d.js", "avatar.js", "native-voice.js",
-        "project-manager.js", "project-manager.css", "sw.js", "manifest.webmanifest"
+        "project-manager.js", "project-manager.css", "device-hub.mjs", "sw.js", "manifest.webmanifest"
       ];
       const results = await Promise.all(assets.map(async (asset) => {
         const url = previewBase + asset;

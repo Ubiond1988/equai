@@ -5,7 +5,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const appSource = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8")
-  .replace('import { calculateArithmeticChatPrompt } from "./math-engine.mjs";\\n', "");
+  .replace('import { calculateArithmeticChatPrompt } from "./math-engine.mjs";\n', "");
 
 class Element {
   constructor(value = "") {
@@ -330,7 +330,7 @@ test("calculates a large arithmetic prompt locally without calling Ollama or Gat
     "2. Il numero di cifre.",
     "3. Il metodo di calcolo.",
     "4. Conferma se hai usato il motore matematico deterministico o il modello linguistico."
-  ].join("\\n");
+  ].join("\n");
   const harness = createHarness({
     localUrl: "",
     gatewayUrl: "",

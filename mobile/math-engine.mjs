@@ -128,7 +128,7 @@ function prepareExpression(value) {
         if (expressionLines.length) break;
         continue;
       }
-      if (!/^[\\d\\s.,()+\\-*/%×÷:·✕xX−–]+$/.test(candidate)) break;
+      if (!/^[\d\s.,()+\-*\/%×÷:·✕xX−–]+$/.test(candidate)) break;
       expressionLines.push(candidate);
     }
     if (!expressionLines.length) return null;

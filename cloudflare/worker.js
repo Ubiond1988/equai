@@ -509,22 +509,20 @@ async function searchWithGoogleNewsRss(query, limit, currentNews = false) {
 async function collectWebResearch(rawQuery, env, selection = null) {
   const requestText = String(rawQuery || "").trim().slice(0, MAX_SEARCH_QUERY_CHARS);
   const query = buildSearchQuery(requestText, selection);
-  const attempts = [
-    ["DuckDuckGo", () => searchWithDuckDuckGo(query, MAX_RESEARCH_RESULTS)],
-    ["Bing", () => searchWithBingRss(query, MAX_RESEARCH_RESULTS)]
-  ];
-  if (isNewsResearchRequest(requestText)) {
-    // Google News RSS is a no-key fallback for news-specific requests.
-    attempts.push(["Google News", () => searchWithGoogleNewsRss(
-      query,
-      MAX_RESEARCH_RESULTS,
-      isCurrentNewsRequest(requestText)
-    )]);
-  }
-  if (env.BRAVE_SEARCH_API_KEY) {
+  const newsRequest = isNewsResearchRequest(requestText);
+  const currentNews = isCurrentNewsRequest(requestText);
+  const attempts = newsRequest
+    ? [
+        ["Google News", () => searchWithGoogleNewsRss(query, MAX_RESEARCH_RESULTS, currentNews)],
+        ["Bing News", () => searchWithBingNewsRss(query, MAX_RESEARCH_RESULTS, currentNews)]
+      ]
+    : [
+        ["DuckDuckGo", () => searchWithDuckDuckGo(query, MAX_RESEARCH_RESULTS)],
+        ["Bing", () => searchWithBingRss(query, MAX_RESEARCH_RESULTS)]
+      ];
+  if (!newsRequest && env.BRAVE_SEARCH_API_KEY) {
     attempts.unshift(["Brave Search", () => searchWithBrave(query, env, MAX_RESEARCH_RESULTS)]);
   }
-
   const settled = await Promise.allSettled(attempts.map(([, run]) => run()));
   const merged = [];
   const seen = new Set();

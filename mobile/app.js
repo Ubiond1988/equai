@@ -510,7 +510,7 @@ import { extractLocalWebSearchQuery, getLocalWebSearchType, isLocalWebSearchRequ
           credentials: "omit",
           cache: "no-store",
           signal: controller.signal,
-          body: JSON.stringify({ query: localSearchQuery, type: localSearchType, limit: 5 })
+          body: JSON.stringify({ query: localSearchQuery, type: localSearchType, limit: localSearchType === "news" ? 3 : 5 })
         });
         const searchData = await searchResponse.json().catch(() => ({}));
         if (!searchResponse.ok) throw new Error(searchData?.error?.message || ("Ricerca web non riuscita (HTTP " + searchResponse.status + ")."));

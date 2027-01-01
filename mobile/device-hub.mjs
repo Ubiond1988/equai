@@ -292,6 +292,77 @@ function initHub() {
   if (!drawer) return;
   const support = detectDeviceApis(navigator, window);
   const feedback = document.getElementById("deviceHubFeedback");
+  const capabilityFeedback = document.getElementById("capabilityFeedback");
+  const settingsDrawer = document.getElementById("settingsDrawer");
+  const videoPreview = document.getElementById("capabilityVideoPreview");
+  const previewSlot = document.getElementById("deviceHubPreviewSlot");
+  const stopMediaButton = document.getElementById("stopCapabilityMedia");
+  const stopNfcButton = document.getElementById("stopNfc");
+  const stopMotionButton = document.getElementById("stopMotion");
+  const originalVideoParent = videoPreview?.parentNode || null;
+  const originalVideoNextSibling = videoPreview?.nextSibling || null;
+
+  // Capability controls are shared with Settings. Mirror their status while
+  // the Hub is open so a result is never written only into a hidden drawer.
+  if (capabilityFeedback && feedback && typeof MutationObserver !== "undefined") {
+    const feedbackObserver = new MutationObserver(() => {
+      feedback.textContent = capabilityFeedback.textContent || feedback.textContent;
+    });
+    feedbackObserver.observe(capabilityFeedback, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
+
+  // Reuse the single camera/screen stream element instead of creating a
+  // second stream. Move it into the visible drawer and restore it to Settings
+  // when the user changes drawers. Close active captures when both drawers
+  // are closed.
+  const restoreVideoPreview = () => {
+    if (!videoPreview || !originalVideoParent) return;
+    const before = originalVideoNextSibling?.parentNode === originalVideoParent
+      ? originalVideoNextSibling
+      : null;
+    if (videoPreview.parentNode !== originalVideoParent) {
+      originalVideoParent.insertBefore(videoPreview, before);
+    }
+  };
+  const syncPreviewLocation = () => {
+    const hubOpen = drawer.classList.contains("open");
+    const settingsOpen = !!settingsDrawer?.classList.contains("open");
+    if (hubOpen && previewSlot && videoPreview && videoPreview.parentNode !== previewSlot) {
+      previewSlot.append(videoPreview);
+      return;
+    }
+    if (!hubOpen) {
+      if (!settingsOpen) {
+        if (videoPreview?.srcObject) stopMediaButton?.click();
+        const nfcStatus = document.getElementById("requestNfcStatus")?.textContent || "";
+        if (/scansione attiva/i.test(nfcStatus)) stopNfcButton?.click();
+      }
+      restoreVideoPreview();
+    }
+  };
+  if (typeof MutationObserver !== "undefined") {
+    const drawerObserver = new MutationObserver(syncPreviewLocation);
+    drawerObserver.observe(drawer, { attributes: true, attributeFilter: ["class"] });
+    if (settingsDrawer) drawerObserver.observe(settingsDrawer, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  document.getElementById("deviceHubStopMedia")?.addEventListener("click", () => {
+    if (stopMediaButton && !stopMediaButton.disabled) stopMediaButton.click();
+    else feedback.textContent = "Nessuna fotocamera o condivisione schermo è attiva.";
+  });
+  document.getElementById("deviceHubStopNfc")?.addEventListener("click", () => {
+    if (stopNfcButton) stopNfcButton.click();
+    else feedback.textContent = "Controllo NFC non disponibile.";
+  });
+  document.getElementById("deviceHubStopMotion")?.addEventListener("click", () => {
+    if (stopMotionButton) stopMotionButton.click();
+    else feedback.textContent = "Controllo dei sensori di movimento non disponibile.";
+  });
+
   renderCards(document.getElementById("deviceSensorCards"), SENSOR_CATALOG, (item) => makeSensorCard(item, support, feedback));
   renderCards(document.getElementById("mediaToolGrid"), getMediaTools(), (item) => {
     const article = document.createElement("article");

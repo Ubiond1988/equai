@@ -916,8 +916,13 @@ export default {
           },
           query,
           type: searchType,
+          search_status: "unavailable",
+          provider_status: "unavailable",
+          providers: [],
           providers_tried: attempts.map(([name]) => name),
           results: [],
+          count: 0,
+          page_read: false,
           search_page_url: "https://www.google.com/search?q=" + encodeURIComponent(query)
         }, 502, origin);
       }
@@ -951,6 +956,9 @@ export default {
       return json({
         query,
         type: searchType,
+        search_status: finalResults.length ? "results_found" : "no_results",
+        provider_status: "responded",
+        providers: [...providers],
         provider: providers.join(" + ") || "Motori disponibili, nessun risultato",
         providers_tried: attempts.map(([name]) => name),
         results: finalResults,

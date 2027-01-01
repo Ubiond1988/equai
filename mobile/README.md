@@ -86,3 +86,16 @@ La PWA include una prima prova di messaggistica peer-to-peer, separata dalla cha
 8. Scambiate un messaggio di prova e poi premete **Disconnetti** per chiudere la sessione e cancellare i dati temporanei.
 
 Non usare contenuti sensibili durante questa prova alpha. La compatibilità WebRTC dipende dal browser e dalla rete; il mancato collegamento attraverso reti differenti non significa che la chat AI o il Gateway siano guasti.
+
+
+## Centro dispositivi e multimedia
+
+La PWA include un Centro dispositivi e multimedia, apribile dal pulsante **Hub** nella barra superiore.
+
+- **Profilo locale:** mostra solo le informazioni esposte dal browser (thread CPU logici, stima RAM, dimensioni schermo, rete, punti touch, stato batteria se disponibile e quota storage del sito). Non identifica il modello esatto, IMEI, seriali o componenti nascosti.
+- **Test hardware espliciti:** posizione, fotocamera, microfono, audio, vibrazione, accelerometro, orientamento/giroscopio, magnetometro, luce ambientale, pressione, Bluetooth LE, NFC, rete, condivisione schermo e periferiche WebUSB/WebSerial/WebHID/WebMIDI quando il browser le supporta. Ogni test parte da un pulsante e i flussi temporanei vengono chiusi al termine.
+- **Limiti Android/Web:** prossimità, Hall, LiDAR/ToF, biometria grezza, NPU/GPU identificative, temperatura interna, SIM/eSIM, bande modem, UWB, trasmettitore IR e SOS satellitare sono funzioni controllate da Android o non esposte da una PWA standard. Per accedervi serve un modulo Android/Capacitor dedicato, hardware compatibile e permessi specifici; il centro non presume che un componente sia assente solo perché il browser non lo espone.
+- **Strumenti multimediali:** link esterni a Gemini/Nano Banana, Adobe Firefly, Leonardo AI, Canva, Google Flow/Veo, ElevenLabs, Whisper, whisper.cpp, NotebookLM e YouTube. Non sono integrazioni API: aprono i rispettivi servizi/sorgenti e possono richiedere account o quote.
+- **PDF locale:** il selettore apre il documento nel browser usando un URL temporaneo locale; non carica il file su EquaAI o su un servizio esterno.
+
+Il codice non interroga sensori all'avvio, non attiva radio o periferiche in background e non invia al Gateway i dati hardware o le letture dei sensori. L'esecuzione di una prova è sempre un'azione esplicita dell'utente.

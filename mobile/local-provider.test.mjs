@@ -4,7 +4,10 @@ import {
   DEFAULT_LOCAL_API_URL,
   normalizeLocalApiUrl,
   getLocalModelId,
-  getLocalModelLabel
+  getLocalModelLabel,
+  LOCAL_STATUS_CACHE_MS,
+  LOCAL_FAILURE_CACHE_MS,
+  shouldReuseLocalProviderCheck
 } from "./local-provider.mjs";
 
 test("local API defaults to the Android loopback llama.cpp endpoint", () => {
@@ -28,4 +31,24 @@ test("model discovery reads the llama.cpp OpenAI-compatible models list", () => 
   assert.equal(getLocalModelId({ data: [{ object: "model" }] }), "");
   assert.equal(getLocalModelId({ models: [{ id: "qwen" }] }), "");
   assert.equal(getLocalModelLabel("/data/models/qwen2.5-instruct.gguf"), "qwen2.5-instruct.gguf");
+});
+
+
+test("successful local discovery is cached briefly and expires deterministically", () => {
+  const state = { available: true, checkedAt: 1000 };
+  assert.equal(shouldReuseLocalProviderCheck(state, 1000 + LOCAL_STATUS_CACHE_MS - 1), true);
+  assert.equal(shouldReuseLocalProviderCheck(state, 1000 + LOCAL_STATUS_CACHE_MS), false);
+  assert.equal(shouldReuseLocalProviderCheck(state, 999), false);
+});
+
+test("failed local discovery uses a shorter retry cache", () => {
+  const state = { available: false, checkedAt: 1000 };
+  assert.equal(shouldReuseLocalProviderCheck(state, 1000 + LOCAL_FAILURE_CACHE_MS - 1), true);
+  assert.equal(shouldReuseLocalProviderCheck(state, 1000 + LOCAL_FAILURE_CACHE_MS), false);
+});
+
+test("unknown or malformed discovery state is never trusted as cached", () => {
+  for (const state of [null, {}, { available: true, checkedAt: 0 }, { available: true, checkedAt: NaN }]) {
+    assert.equal(shouldReuseLocalProviderCheck(state, 2000), false);
+  }
 });

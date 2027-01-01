@@ -99,3 +99,17 @@ La PWA include un Centro dispositivi e multimedia, apribile dal pulsante **Hub**
 - **PDF locale:** il selettore apre il documento nel browser usando un URL temporaneo locale; non carica il file su EquaAI o su un servizio esterno.
 
 Il codice non interroga sensori all'avvio, non attiva radio o periferiche in background e non invia al Gateway i dati hardware o le letture dei sensori. L'esecuzione di una prova è sempre un'azione esplicita dell'utente.
+
+
+## Streaming e cache del modello locale
+
+La PWA può leggere progressivamente le risposte SSE del server llama.cpp locale. Il testo in arrivo viene mostrato come testo semplice (mai interpretato come HTML) e poi formattato con il renderer sicuro esistente. Se il server non restituisce `text/event-stream`, il client mantiene il percorso JSON precedente.
+
+- Discovery del modello locale: cache positiva 15 secondi; esito negativo 2,5 secondi. Il refresh manuale/di rete forza una nuova verifica.
+- Risposte locali: massimo 320 token per richieste normali; 512 token per richieste esplicitamente dettagliate.
+- Metriche locali: primo token e tempo totale, quando lo stream è disponibile.
+- Stream con risposta massima di 20.000 caratteri; eventi incompleti, JSON malformato o stream vuoti producono un errore visibile, senza mostrare contenuti non verificati.
+- Il cloud continua a usare il percorso JSON esistente. Nessun cambiamento al consenso remoto, nessuna nuova API esterna e nessuna chiamata a pagamento.
+- Il service worker precarica il parser SSE e usa una nuova versione cache per aggiornare i dispositivi già installati.
+
+I test simulano stream frammentati, CRLF, eventi multipli, marker `[DONE]`, payload malformati, stream vuoti e superamento del limite. Le misure di latenza effettive vanno verificate sul telefono e dipendono da modello, runtime, contesto e temperatura del dispositivo.

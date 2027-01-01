@@ -27,3 +27,16 @@ export function getLocalModelLabel(modelId) {
   const parts = value.split(/[\\/]/);
   return parts[parts.length - 1] || value;
 }
+
+export const LOCAL_STATUS_CACHE_MS = 15_000;
+export const LOCAL_FAILURE_CACHE_MS = 2_500;
+
+export function shouldReuseLocalProviderCheck(state, now = Date.now()) {
+  if (!state || !Number.isFinite(state.checkedAt) || state.checkedAt <= 0 || !Number.isFinite(now)) {
+    return false;
+  }
+  const age = now - state.checkedAt;
+  if (age < 0) return false;
+  const ttl = state.available === true ? LOCAL_STATUS_CACHE_MS : LOCAL_FAILURE_CACHE_MS;
+  return age < ttl;
+}

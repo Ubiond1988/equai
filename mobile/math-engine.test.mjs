@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  calculateArithmeticPrompt,
+  evaluateArithmeticExpression
+} from "./math-engine.mjs";
+
+test("calculates large integer products exactly beyond Number.MAX_SAFE_INTEGER", () => {
+  assert.equal(
+    calculateArithmeticPrompt("Calcola 123456789 × 987654321").result,
+    "121932631112635269"
+  );
+  assert.equal(
+    calculateArithmeticPrompt("Calcola 999999999 × 999999999").result,
+    "999999998000000001"
+  );
+});
+
+test("supports Italian thousands separators and exact stress-test arithmetic", () => {
+  assert.equal(
+    calculateArithmeticPrompt("Calcola 98.765 × 4.321").result,
+    "426763565"
+  );
+  assert.equal(
+    calculateArithmeticPrompt("Calcola 4567 × 8912").result,
+    "40701104"
+  );
+  assert.equal(
+    calculateArithmeticPrompt("Calcola 4567 × 8913").result,
+    "40705671"
+  );
+});
+
+test("handles parentheses, operation precedence and multi-step arithmetic", () => {
+  assert.equal(
+    calculateArithmeticPrompt("Calcola (123456 + 789012) × 345").result,
+    "314801460"
+  );
+  assert.equal(evaluateArithmeticExpression("12 * (3 + 2)"), "60");
+  assert.equal(evaluateArithmeticExpression("10 / 4"), "2.5");
+});
+
+test("handles percentages with exact decimal and integer arithmetic", () => {
+  assert.equal(calculateArithmeticPrompt("Calcola 25% di 840").result, "210");
+  assert.equal(calculateArithmeticPrompt("Calcola 840 × 1,25 × 0,75").result, "787.5");
+  assert.equal(calculateArithmeticPrompt("Calcola 120 euro con sconto del 25%"), null);
+});
+
+test("keeps recurring decimal results exact as fractions", () => {
+  assert.equal(calculateArithmeticPrompt("Calcola 1 / 3").result, "1/3");
+});
+
+test("rejects division by zero, ambiguous prose and unsafe expressions", () => {
+  assert.equal(calculateArithmeticPrompt("Calcola 2 / 0"), null);
+  assert.equal(calculateArithmeticPrompt("spiegami 2 + 2"), null);
+  assert.equal(calculateArithmeticPrompt("2 ** 8"), null);
+  assert.equal(calculateArithmeticPrompt("calcola 1 / (2 - 2)"), null);
+  assert.equal(calculateArithmeticPrompt("calcola 2 + globalThis.process.exit()"), null);
+});
+
+test("enforces expression, number and parser bounds", () => {
+  assert.equal(calculateArithmeticPrompt("calcola " + "9".repeat(220) + " * 9"), null);
+  assert.equal(calculateArithmeticPrompt("calcola " + "(".repeat(30) + "1" + ")".repeat(30) + " + 1"), null);
+  assert.equal(calculateArithmeticPrompt("calcola " + "1+".repeat(200) + "1"), null);
+});

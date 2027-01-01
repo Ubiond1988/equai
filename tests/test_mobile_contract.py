@@ -29,6 +29,7 @@ class MobileContractTests(unittest.TestCase):
         paths = re.findall(r"""["'](\./[^"']+)["']""", match.group(1))
         self.assertTrue(paths, "APP_SHELL is empty")
         self.assertIn("./web-search.mjs", paths, "Imported local web-search module must be available offline")
+        self.assertIn("./web-search-outcome.mjs", paths, "Imported search-outcome module must be available offline")
         missing = [item for item in paths if not (MOBILE / urlsplit(item).path.removeprefix("./")).is_file()]
         self.assertEqual([], missing, "Service worker precaches missing files")
 

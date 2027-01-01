@@ -4,17 +4,16 @@ const SEARCH_SCOPE_TERMS = /\b(?:web|internet|online|notizi[ae]|news|fonti|aggio
 // Mentioning the web is not a request to search it. Explicit opt-outs always win,
 // including evaluation prompts that discuss or prohibit web research.
 const EXPLICIT_WEB_SEARCH_OPTOUT = /\b(?:nessuna|nessun[ao]?|senza|non|mai)\s+(?:(?:effettuare|eseguire|avviare|fare|usare|attivare|abilitare|lanciare|interrogare|consultare)\s+)?(?:ricerc[ae]|ricercare|cercare|ricerche?\s+esterne)(?:\s+(?:sul\s+)?(?:web|internet|online|motori\s+esterni))?\b|\b(?:non\s+(?:effettuare|eseguire|avviare|fare|usare|attivare|abilitare|lanciare|interrogare|consultare)\s+(?:alcuna\s+)?(?:ricerca|ricerche)\s+(?:sul\s+)?(?:web|internet|online|motori\s+esterni))\b|\b(?:ricerca|ricerche)\s+(?:web|internet)\s+(?:non\s+attiva|disattivata|non\s+richiesta|vietata)\b|\b(?:no|disable|do\s+not|don't|never|without)\s+(?:web\s+)?search(?:ing)?\b/i;
-const AFFIRMATIVE_SEARCH_ACTION = /\b(?:cerc\w*|ricerc\w*|trov\w*|consult\w*|verific\w*|controll\w*|dimmi|dammi|mostrami|fornisci)\b/i;
+const AFFIRMATIVE_SEARCH_REQUEST = /(?:^|[.!?]\s*)(?:(?:per\s+favore|per\s+piacere|puoi|potresti|mi\s+puoi|mi\s+potresti)\s+)*(?:cerca(?:mi|re)?|ricerca(?:mi|re)?|trova(?:mi|re)?|consulta(?:mi|re)?|verifica(?:re)?|controlla(?:re)?|dimmi|dammi|mostrami|fornisci)\b/i;
 
 export function isLocalWebSearchRequest(value) {
   const text = String(value || "").trim();
   if (!text || EXPLICIT_WEB_SEARCH_OPTOUT.test(text)) return false;
-
-  // Require an affirmative action (or an unambiguous "latest news" request).
-  // Do not trigger on words such as "web", "ricerca" or "notizie" in isolation.
+  if (/\b(?:ricerca|ricerche)\s+(?:web|internet)\s+(?:non\s+(?:sia\s+)?(?:attiva|attivo|disponibile)|disattivata|non\s+richiesta|vietata)\b/i.test(text)) return false;
+  if (/\bnon\s+(?:ho|abbiamo)\s+(?:effettuato|effettuata|effettuate|fatto|fatta|fatte|usato|usata|usate|consultato|consultata|consultate)\b[^.!?]{0,80}\b(?:ricerc[ae]|web|internet|fonti)\b/i.test(text)) return false;
   return (
-    (AFFIRMATIVE_SEARCH_ACTION.test(text) && SEARCH_SCOPE_TERMS.test(text)) ||
-    /\b(?:ultime|ultim[ei]|recenti)\s+(?:notizi[ae]|news|aggiornamenti)\b/i.test(text)
+    (AFFIRMATIVE_SEARCH_REQUEST.test(text) && SEARCH_SCOPE_TERMS.test(text)) ||
+    /(?:^|[.!?]\s*)(?:(?:per\s+favore|puoi|potresti|dimmi|dammi|mostrami)\s+)*(?:le\s+)?(?:ultime|ultim[ei]|recenti)\s+(?:notizi[ae]|news|aggiornamenti)\b/i.test(text)
   );
 }
 

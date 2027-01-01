@@ -121,7 +121,7 @@ test("routes natural-language two-number product prompts with 50-digit operands 
     "",
     "Restituisci esclusivamente il risultato intero,",
     "senza arrotondamenti o notazione scientifica."
-  ].join("\\n");
+  ].join("\n");
   assert.equal(
     calculateArithmeticChatPrompt(prompt)?.result,
     (BigInt(first) * BigInt(second)).toString()

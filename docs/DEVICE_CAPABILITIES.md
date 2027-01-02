@@ -21,12 +21,20 @@ The browser Permissions API can inspect some permission states, but a general pr
 | Notifications | Requests browser notification permission | Does not send a notification during the permission test |
 | Screen capture | User chooses a display/window for a preview | Capture stops when ended by the user or from Settings |
 | USB, Serial, HID, MIDI | Explicit browser chooser or permission action when supported | Selection only; no data is read or written by the test |
+| GPU / WebGL / WebGPU | Detects whether browser graphics APIs are exposed | Does not reveal a reliable GPU model, memory size or utilization |
+| WebNN / AI runtime | Detects the WebNN API when exposed | Does not prove that inference uses a physical NPU |
+| Screen orientation / Wake Lock | Reads current orientation; briefly tests a screen wake lock on click | Does not force rotation; wake lock is automatically released |
+| Clipboard / system share | Detects clipboard and operating-system share APIs | Does not read or overwrite clipboard data or share content during detection |
+| Audio output / QR detection | Detects audio output selection and Barcode Detection APIs | Does not enumerate private device names or start the camera during detection |
+| Camera torch | Offers a short, user-triggered test through camera track constraints | Requests camera permission only after the user presses the test; stops the stream afterwards |
 
-## More capabilities that can be added
+## Further capabilities and native-only integrations
 
-The broader device capability catalogue includes microphone and audio output, camera/photo library, GPS and geofencing, Bluetooth Classic/BLE, NFC, Wi-Fi Direct and local-network devices, accelerometer, gyroscope, magnetometer, proximity and ambient-light sensors, barometer, screen orientation, haptics/vibration, battery/charging state, clipboard, notifications, screen capture, wake lock, USB, serial/COM, HID peripherals, MIDI instruments, barcode/QR scanning, biometric/passkey authentication, file storage, and operating-system sharing.
+The PWA can add or improve browser-mediated use of geolocation, camera/photo selection, microphone, audio output, supported motion and environmental sensors, Bluetooth LE, NFC, notifications, screen capture, USB, serial, HID, MIDI, battery status, storage estimates, clipboard, operating-system sharing, screen orientation, wake lock, barcode detection, WebGL/WebGPU and (where implemented) WebNN.
 
-Availability is not uniform. Some are exposed by web APIs; others require native Capacitor/Android plugins, manifest declarations and platform-specific consent screens. Wi-Fi scanning/SSID and background location are not implemented by this PWA.
+Availability is not uniform and API detection is not proof that the underlying hardware is present or usable. Some operations need a separate user action and permission, and some APIs are experimental, unavailable in embedded WebViews, or disabled by the browser. GPU/WebNN detection does not reveal the exact GPU/NPU model or utilization.
+
+A separate native Capacitor/Android phase is needed for additional platform capabilities such as supported proximity/Hall sensors, richer camera/flash control, native geofencing, selected device-management APIs, and platform-specific sensor access. Each integration needs a maintained plugin or a narrowly scoped native bridge, minimum manifest declarations, runtime consent, lifecycle cleanup, and real-device tests. Wi-Fi scanning/SSID, SIM/radio details, exact SoC temperature, arbitrary physical-button interception, raw biometric data, and satellite SOS are restricted or system-owned and must not be presented as universally accessible EquaAI features.
 
 ## Native Android phase
 

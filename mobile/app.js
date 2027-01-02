@@ -1,3 +1,5 @@
+import { calculateArithmeticChatPrompt } from "./math-engine.mjs";
+
 (() => {
   const braille = {
     a:"⠁",b:"⠃",c:"⠉",d:"⠙",e:"⠑",f:"⠋",g:"⠛",h:"⠓",i:"⠊",j:"⠚",
@@ -78,6 +80,35 @@
 
   sendButton.addEventListener("click", async () => {
     const text = chatInput.value.trim();
+    if (!text || sendButton.disabled) return;
+    if (text.length > 8000) {
+      chatStatus.textContent = "Messaggio troppo lungo: massimo 8.000 caratteri. Dividilo in più messaggi.";
+      return;
+    }
+
+    // Exact arithmetic must run before provider selection. It works even when providers are not configured.
+    // Ollama/Gateway are unconfigured and never sends the expression to a model.
+    const arithmetic = calculateArithmeticChatPrompt(text);
+    if (arithmetic) {
+      const digitCount = (arithmetic.result.match(/\d/g) || []).length;
+      const answer = [
+        "Risultato esatto: " + arithmetic.result,
+        "Numero di cifre: " + digitCount,
+        "Metodo: parser aritmetico locale e aritmetica esatta BigInt, senza virgola mobile.",
+        "Motore: deterministico locale; Qwen e gli altri modelli linguistici non sono stati utilizzati."
+      ].join("\n");
+      conversation.push({ role: "user", content: text });
+      conversation.push({ role: "assistant", content: answer });
+      if (conversation.length > 30) conversation.splice(0, conversation.length - 30);
+      addMessage("user", text);
+      addMessage("assistant", answer,
+        "Calcolo esatto locale · motore BigInt · " + digitCount +
+        " cifre · 0 Neurons Cloudflare · Qwen non chiamato.");
+      chatInput.value = "";
+      chatStatus.textContent = "Calcolo completato sul dispositivo. Nessuna richiesta a Qwen o al cloud.";
+      return;
+    }
+
     let localBase = "", base = "";
     try {
       localBase = normalizeEndpoint((document.getElementById("ollamaUrl")?.value || "").trim(), "Ollama");

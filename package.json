@@ -4,7 +4,8 @@
   "private": true,
   "description": "EquaAI Android wrapper around the mobile PWA",
   "scripts": {
-    "build:web": "mkdir -p www && cp -R mobile/. www/"
+    "build:web": "mkdir -p www && cp -R mobile/. www/",
+    "test:mobile": "node --test mobile/math-engine.test.mjs mobile/tests/hybrid-chat.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",

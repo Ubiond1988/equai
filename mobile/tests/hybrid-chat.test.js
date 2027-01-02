@@ -4,7 +4,8 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-const appSource = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const appSource = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8")
+  .replace('import { calculateArithmeticChatPrompt } from "./math-engine.mjs";\n', "");
 
 class Element {
   constructor(value = "") {
@@ -36,14 +37,16 @@ function createHarness({
   consent = true,
   localFirst = true,
   fetch,
-  timers = []
+  timers = [],
+  chatPrompt = " hello ",
+  calculateArithmeticChatPrompt = () => null
 } = {}) {
   const ids = {
     brailleInput: new Element(),
     brailleOutput: new Element(),
     brailleNote: new Element(),
     hapticStatus: new Element(),
-    chatInput: new Element(" hello "),
+    chatInput: new Element(chatPrompt),
     chatMessages: new Element(),
     chatStatus: new Element(),
     sendChat: new Element(),
@@ -82,7 +85,8 @@ function createHarness({
       timer.cleared = true;
     },
     getComputedStyle: () => ({ fontSize: "16px" }),
-    console
+    console,
+    calculateArithmeticChatPrompt
   };
   vm.runInNewContext(appSource, context, { filename: "mobile/app.js" });
   return {
@@ -313,3 +317,40 @@ test("malformed JSON from local endpoint triggers only an explicitly consented c
   assert.equal(harness.ids.chatStatus.textContent, "Risposta ricevuta tramite Gateway cloud.");
 });
 
+
+
+test("calculates a large arithmetic prompt locally without calling Ollama or Gateway", async () => {
+  const { calculateArithmeticChatPrompt } = await import("../math-engine.mjs");
+  const requests = [];
+  const prompt = [
+    "12345678901234567890 × 98765432109876543210",
+    "",
+    "Restituisci:",
+    "1. Il risultato esatto.",
+    "2. Il numero di cifre.",
+    "3. Il metodo di calcolo.",
+    "4. Conferma se hai usato il motore matematico deterministico o il modello linguistico."
+  ].join("\n");
+  const harness = createHarness({
+    localUrl: "",
+    gatewayUrl: "",
+    consent: false,
+    chatPrompt: prompt,
+    calculateArithmeticChatPrompt,
+    fetch: async (url) => { requests.push(url); throw new Error("unexpected network call"); }
+  });
+
+  await harness.send();
+
+  assert.deepEqual(requests, []);
+  assert.equal(harness.ids.chatMessages.children.length, 2);
+  const reply = harness.ids.chatMessages.children[1].children[1].textContent;
+  const meta = harness.ids.chatMessages.children[1].children[2].textContent;
+  assert.match(reply, /1219326311370217952237463801111263526900/);
+  assert.match(reply, /Numero di cifre: 40/);
+  assert.match(reply, /aritmetica esatta BigInt/);
+  assert.match(reply, /Motore: deterministico locale/);
+  assert.match(meta, /0 Neurons Cloudflare/);
+  assert.match(meta, /Qwen non chiamato/);
+  assert.match(harness.ids.chatStatus.textContent, /Nessuna richiesta a Qwen o al cloud/);
+});

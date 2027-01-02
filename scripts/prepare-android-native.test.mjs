@@ -66,7 +66,7 @@ test("preparation copies the plugin and patches the generated Android project", 
     await writeFile(path.join(android, "app/src/main/AndroidManifest.xml"), '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application /></manifest>', "utf8");
     await writeFile(path.join(javaDir, "MainActivity.java"), "package org.equai.mobile;\nimport com.getcapacitor.BridgeActivity;\npublic class MainActivity extends BridgeActivity {}\n", "utf8");
     const result = await prepareAndroidProject({ repoRoot: root, androidRoot: android });
-    assert.match(await readFile(result.plugin, "utf8"), /EquaAIDevicePlugin/);
+    assert.equal(await readFile(result.plugin, "utf8"), "package org.equai.mobile.plugins;\\n");
     assert.match(await readFile(result.manifest, "utf8"), /android.permission.BLUETOOTH_SCAN/);
     assert.match(await readFile(result.activity, "utf8"), /registerPlugin\(EquaAIDevicePlugin.class\)/);
   } finally {

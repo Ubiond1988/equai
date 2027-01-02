@@ -558,6 +558,7 @@ function initHub() {
         { label: "Dispositivo", value: [profile.manufacturer, profile.model].filter(Boolean).join(" ") || "Modello non esposto" },
         { label: "Permesso fotocamera", value: permissionStatus.camera || "non richiesto" },
         { label: "Permesso Bluetooth LE", value: permissionStatus.bleScan || "non richiesto" },
+        { label: "Permesso attività fisica", value: permissionStatus.activityRecognition || "non richiesto" },
         { label: "Posizione autorizzata", value: permissionStatus.locationPrecision || "non richiesta" },
         { label: "Sistema Android", value: (profile.androidRelease || "n/d") + " · API " + capabilities.sdkInt },
         { label: "Runtime nativo", value: "Capacitor Android" },

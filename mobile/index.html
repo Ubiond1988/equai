@@ -194,7 +194,11 @@
 
   <aside class="drawer device-hub-drawer" id="deviceHubDrawer" role="dialog" aria-modal="true" aria-labelledby="deviceHubTitle" aria-label="Centro dispositivi e multimedia" aria-hidden="true" inert>
     <div class="drawer-head"><div><p class="eyebrow">EQUAAI · CONTROLLO LOCALE</p><h2 id="deviceHubTitle">Centro dispositivi e multimedia</h2></div><button class="close-drawer" type="button" data-close-drawer aria-label="Chiudi">×</button></div>
-    <p class="hub-intro">Apri le funzioni del telefono e i collegamenti multimediali da un unico punto. Ogni prova hardware parte soltanto quando la selezioni.</p>
+    <p class="hub-intro">Scegli cosa vuoi fare: EquaAI distingue gli strumenti integrati, gli adattatori del dispositivo, i collegamenti esterni e le funzioni ancora in sviluppo. La chat è facoltativa.</p>
+    <section class="activity-launcher" aria-label="Avvia attività">
+      <div class="activity-launcher-head"><h3>Da dove vuoi iniziare?</h3><p>Apri direttamente un’attività. Le funzioni non ancora disponibili sono indicate chiaramente.</p></div>
+      <div id="activityCards" class="hub-card-grid activity-card-grid" role="list" aria-live="polite"></div>
+    </section>
     <div class="hub-nav" role="group" aria-label="Sezioni del centro">
       <button class="hub-tab" type="button" data-hub-tab="sensors" aria-pressed="true">Sensori e hardware</button>
       <button class="hub-tab" type="button" data-hub-tab="media" aria-pressed="false">Multimedia e strumenti</button>
@@ -237,7 +241,7 @@
   </aside>
 
   <footer>EquaAI · Anteprima pubblica in evoluzione · Privacy e controllo nelle tue mani.</footer>
-  <script type="module" src="analytics.js"></script><script type="module" src="avatar-3d.js"></script><script type="module" src="app.js"></script><script type="module" src="avatar.js"></script><script type="module" src="device-capabilities.mjs?v=device-capabilities-1"></script><script type="module" src="native-device.mjs?v=android-native-1"></script><script type="module" src="device-hub.mjs?v=device-media-hub-4"></script><script src="doctor.js" defer></script>
+  <script type="module" src="analytics.js"></script><script type="module" src="avatar-3d.js"></script><script type="module" src="app.js"></script><script type="module" src="avatar.js"></script><script type="module" src="device-capabilities.mjs?v=device-capabilities-1"></script><script type="module" src="native-device.mjs?v=android-native-1"></script><script type="module" src="device-hub.mjs?v=device-media-hub-4"></script><script type="module" src="activity-hub.mjs?v=activity-hub-1"></script><script src="doctor.js" defer></script>
   <script src="project-manager.js" defer></script>
   <script type="module" src="p2p.mjs"></script>
   <script>

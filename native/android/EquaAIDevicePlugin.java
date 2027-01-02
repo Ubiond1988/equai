@@ -2,14 +2,6 @@ package org.equai.mobile.plugins;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.KeyguardManager;
-import android.app.PendingIntent;
-import android.app.Dialog;
-import android.app.DialogInterface;
-import android.app.admin.DevicePolicyManager;
-import android.app.NotificationManager;
-import android.app.ActivityManager;
-import android.app.admin.DevicePolicyManager;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.le.BluetoothLeScanner;
@@ -21,7 +13,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ConfigurationInfo;
-import android.content.res.Configuration;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -31,14 +22,16 @@ import android.hardware.camera2.CameraManager;
 import android.hardware.ConsumerIrManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.hardware.fingerprint.FingerprintManager;
-import android.hardware.display.DisplayManager;
-import android.hardware.usb.UsbManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.nfc.NfcAdapter;
 import android.nfc.Tag;
 import android.nfc.tech.Ndef;
+import android.hardware.usb.UsbManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.CancellationSignal;
@@ -46,10 +39,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.StatFs;
-import android.os.SystemClock;
-import android.telephony.TelephonyManager;
 import android.util.DisplayMetrics;
-import android.view.Surface;
 import android.view.WindowManager;
 
 import com.getcapacitor.JSArray;
@@ -70,6 +60,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 /**
  * Local-only Android capability bridge.
@@ -83,7 +74,10 @@ import java.util.concurrent.Executor;
     permissions = {
         @Permission(alias = "camera", strings = { Manifest.permission.CAMERA }),
         @Permission(alias = "bleScan", strings = { Manifest.permission.BLUETOOTH_SCAN }),
-        @Permission(alias = "legacyLocation", strings = { Manifest.permission.ACCESS_FINE_LOCATION })
+        @Permission(alias = "location", strings = {
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        })
     }
 )
 public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallback {
@@ -95,11 +89,16 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
     private ScanCallback activeBleCallback;
     private PluginCall activeBleCall;
     private Runnable activeBleTimeout;
-    private final Set<String> activeBleAddresses = new HashSet<>();
+    private final Set<Integer> activeBleDeviceHashes = new HashSet<>();
 
     private String activeTorchCameraId;
     private PluginCall activeTorchCall;
     private Runnable activeTorchTimeout;
+
+    private PluginCall activeLocationCall;
+    private LocationListener activeLocationListener;
+    private CancellationSignal activeLocationCancellation;
+    private Runnable activeLocationTimeout;
 
     private final Set<SensorSession> sensorSessions = new HashSet<>();
 
@@ -125,7 +124,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
             }
 
             JSObject permissions = new JSObject();
-            for (String alias : Arrays.asList("camera", "bleScan", "legacyLocation")) {
+            for (String alias : Arrays.asList("camera", "bleScan", "location")) {
                 PermissionState state = getPermissionState(alias);
                 permissions.put(alias, state == null ? "unknown" : state.toString().toLowerCase(Locale.ROOT));
             }
@@ -147,7 +146,17 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
                 .put("usbHost", pm.hasSystemFeature(PackageManager.FEATURE_USB_HOST))
                 .put("telephonyHardware", pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY))
                 .put("touchscreen", pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN))
-                .put("biometricPrompt", Build.VERSION.SDK_INT >= Build.VERSION_CODES.P));
+                .put("biometricPrompt", Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+                .put("usbAttachedDeviceCount", getUsbDeviceCount(context)));
+            ConsumerIrManager irManager = (ConsumerIrManager) context.getSystemService(Context.CONSUMER_IR_SERVICE);
+            if (irManager != null && irManager.hasIrEmitter()) {
+                JSArray carrierRanges = new JSArray();
+                for (ConsumerIrManager.CarrierFrequencyRange range : irManager.getCarrierFrequencies()) {
+                    carrierRanges.put(new JSObject().put("minHz", range.getMinFrequency())
+                        .put("maxHz", range.getMaxFrequency()));
+                }
+                result.put("infraredCarrierRanges", carrierRanges);
+            }
             call.resolve(result);
         } catch (Exception ex) {
             call.reject("Native capability inventory failed: " + ex.getMessage(), "NATIVE_CAPABILITY_ERROR", ex);
@@ -252,6 +261,110 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
     }
 
     @PluginMethod
+    public void getCurrentLocation(PluginCall call) {
+        if (getPermissionState("location") != PermissionState.GRANTED) {
+            requestPermissionForAlias("location", call, "locationPermissionCallback");
+            return;
+        }
+        startOneShotLocation(call);
+    }
+
+    @PermissionCallback
+    private void locationPermissionCallback(PluginCall call) {
+        if (getPermissionState("location") == PermissionState.GRANTED) {
+            startOneShotLocation(call);
+        } else {
+            call.reject("Location permission was denied. No location was read.", "PERMISSION_DENIED");
+        }
+    }
+
+    private void startOneShotLocation(PluginCall call) {
+        if (activeLocationCall != null) {
+            call.reject("A one-shot location request is already active.", "LOCATION_REQUEST_ACTIVE");
+            return;
+        }
+        LocationManager manager = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+        if (manager == null) {
+            call.reject("Android location service is unavailable.", "LOCATION_UNAVAILABLE");
+            return;
+        }
+        String provider = null;
+        try {
+            if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) provider = LocationManager.GPS_PROVIDER;
+            else if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) provider = LocationManager.NETWORK_PROVIDER;
+        } catch (SecurityException ex) {
+            call.reject("Android denied access to location providers.", "PERMISSION_DENIED", ex);
+            return;
+        }
+        if (provider == null) {
+            call.reject("No location provider is currently enabled.", "LOCATION_DISABLED");
+            return;
+        }
+
+        activeLocationCall = call;
+        call.setKeepAlive(true);
+        activeLocationTimeout = () -> finishLocation(null, "Location fix timed out after 15 seconds.", "LOCATION_TIMEOUT");
+        mainHandler.postDelayed(activeLocationTimeout, 15000);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                activeLocationCancellation = new CancellationSignal();
+                Executor executor = getActivity() != null ? getActivity().getMainExecutor() : mainHandler::post;
+                manager.getCurrentLocation(provider, activeLocationCancellation, executor,
+                    location -> finishLocation(location, location == null ? "Android did not return a location fix." : null,
+                        location == null ? "LOCATION_UNAVAILABLE" : null));
+            } else {
+                activeLocationListener = new LocationListener() {
+                    @Override public void onLocationChanged(Location location) {
+                        finishLocation(location, location == null ? "Android did not return a location fix." : null,
+                            location == null ? "LOCATION_UNAVAILABLE" : null);
+                    }
+                    @Override public void onProviderEnabled(String name) {}
+                    @Override public void onProviderDisabled(String name) {}
+                    @Override public void onStatusChanged(String providerName, int status, android.os.Bundle extras) {}
+                };
+                manager.requestSingleUpdate(provider, activeLocationListener, mainHandler.getLooper());
+            }
+        } catch (SecurityException ex) {
+            finishLocation(null, "Android denied location access: " + ex.getMessage(), "PERMISSION_DENIED");
+        } catch (Exception ex) {
+            finishLocation(null, "One-shot location failed: " + ex.getMessage(), "LOCATION_ERROR");
+        }
+    }
+
+    private void finishLocation(Location location, String message, String code) {
+        PluginCall call = activeLocationCall;
+        if (call == null) return;
+        activeLocationCall = null;
+        if (activeLocationTimeout != null) mainHandler.removeCallbacks(activeLocationTimeout);
+        activeLocationTimeout = null;
+        if (activeLocationCancellation != null) activeLocationCancellation.cancel();
+        activeLocationCancellation = null;
+        if (activeLocationListener != null) {
+            try {
+                LocationManager manager = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+                if (manager != null) manager.removeUpdates(activeLocationListener);
+            } catch (Exception ignored) {}
+        }
+        activeLocationListener = null;
+        call.setKeepAlive(false);
+        if (location != null) {
+            call.resolve(new JSObject().put("latitude", location.getLatitude())
+                .put("longitude", location.getLongitude())
+                .put("accuracyMeters", location.getAccuracy())
+                .put("timestampMs", location.getTime())
+                .put("oneShot", true)
+                .put("notUploaded", true));
+        } else {
+            call.reject(message == null ? "Location was unavailable." : message, code == null ? "LOCATION_UNAVAILABLE" : code);
+        }
+    }
+
+    private int getUsbDeviceCount(Context context) {
+        UsbManager usbManager = (UsbManager) context.getSystemService(Context.USB_SERVICE);
+        return usbManager == null ? 0 : usbManager.getDeviceList().size();
+    }
+
+    @PluginMethod
     public void testTorch(PluginCall call) {
         if (getPermissionState("camera") != PermissionState.GRANTED) {
             requestPermissionForAlias("camera", call, "cameraPermissionCallback");
@@ -339,8 +452,8 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
                 requestPermissionForAlias("bleScan", call, "bleScanPermissionCallback");
                 return;
             }
-        } else if (getPermissionState("legacyLocation") != PermissionState.GRANTED) {
-            requestPermissionForAlias("legacyLocation", call, "legacyLocationPermissionCallback");
+        } else if (getPermissionState("location") != PermissionState.GRANTED) {
+            requestPermissionForAlias("location", call, "legacyBleLocationPermissionCallback");
             return;
         }
         startBleScanInternal(call);
@@ -353,7 +466,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
     }
 
     @PermissionCallback
-    private void legacyLocationPermissionCallback(PluginCall call) {
+    private void legacyBleLocationPermissionCallback(PluginCall call) {
         if (getPermissionState("legacyLocation") == PermissionState.GRANTED) startBleScanInternal(call);
         else call.reject("Location permission is required for BLE scanning on this Android version.", "PERMISSION_DENIED");
     }
@@ -367,22 +480,20 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
                 call.reject("Bluetooth LE scanner is unavailable or Bluetooth is off.", "BLE_UNAVAILABLE");
                 return;
             }
-            activeBleAddresses.clear();
+            activeBleDeviceHashes.clear();
             activeBleScanner = scanner;
             activeBleCall = call;
             call.setKeepAlive(true);
             activeBleCallback = new ScanCallback() {
                 @Override public void onScanResult(int callbackType, ScanResult result) {
                     if (result != null && result.getDevice() != null) {
-                        String address = result.getDevice().getAddress();
-                        if (address != null) activeBleAddresses.add(address);
+                        activeBleDeviceHashes.add(result.getDevice().hashCode());
                     }
                 }
                 @Override public void onBatchScanResults(List<ScanResult> results) {
                     for (ScanResult result : results) {
                         if (result != null && result.getDevice() != null) {
-                            String address = result.getDevice().getAddress();
-                            if (address != null) activeBleAddresses.add(address);
+                            activeBleDeviceHashes.add(result.getDevice().hashCode());
                         }
                     }
                 }
@@ -413,7 +524,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
 
     private void finishBleScan(String reason) {
         PluginCall original = activeBleCall;
-        int found = activeBleAddresses.size();
+        int found = activeBleDeviceHashes.size();
         if (activeBleTimeout != null) mainHandler.removeCallbacks(activeBleTimeout);
         try {
             if (activeBleScanner != null && activeBleCallback != null) {
@@ -425,7 +536,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
             original.setKeepAlive(false);
             original.resolve(new JSObject().put("uniqueDevicesSeen", found)
                 .put("durationMs", 8000).put("reason", reason)
-                .put("addressesDiscarded", true));
+                .put("scanIdentifiersDiscarded", true));
         }
     }
 
@@ -434,7 +545,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         activeBleScanner = null;
         activeBleCallback = null;
         activeBleTimeout = null;
-        activeBleAddresses.clear();
+        activeBleDeviceHashes.clear();
     }
 
     @PluginMethod
@@ -641,6 +752,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         stopNfcReader();
         finishBleScan("app-paused");
         stopTorch("app-paused");
+        finishLocation(null, "Location request stopped because EquaAI left the foreground.", "APP_PAUSED");
         for (SensorSession session : new ArrayList<>(sensorSessions)) {
             session.fail("Sensor sample stopped because EquaAI left the foreground.", "APP_PAUSED");
         }
@@ -651,6 +763,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         stopNfcReader();
         finishBleScan("app-destroyed");
         stopTorch("app-destroyed");
+        finishLocation(null, "Location request stopped because EquaAI was closed.", "APP_DESTROYED");
         for (SensorSession session : new ArrayList<>(sensorSessions)) {
             session.fail("Sensor sample stopped because EquaAI was closed.", "APP_DESTROYED");
         }

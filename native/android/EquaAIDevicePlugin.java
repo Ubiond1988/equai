@@ -39,6 +39,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.StatFs;
+import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.view.WindowManager;
 
@@ -90,6 +91,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
     private PluginCall activeBleCall;
     private Runnable activeBleTimeout;
     private final Set<Integer> activeBleDeviceHashes = new HashSet<>();
+    private long activeBleStartedAt = 0L;
 
     private String activeTorchCameraId;
     private PluginCall activeTorchCall;
@@ -147,6 +149,8 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
                 .put("telephonyHardware", pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY))
                 .put("touchscreen", pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN))
                 .put("biometricPrompt", Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+                .put("locationGps", pm.hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS))
+                .put("locationNetwork", pm.hasSystemFeature(PackageManager.FEATURE_LOCATION_NETWORK))
                 .put("usbAttachedDeviceCount", getUsbDeviceCount(context)));
             ConsumerIrManager irManager = (ConsumerIrManager) context.getSystemService(Context.CONSUMER_IR_SERVICE);
             if (irManager != null && irManager.hasIrEmitter()) {
@@ -467,7 +471,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
 
     @PermissionCallback
     private void legacyBleLocationPermissionCallback(PluginCall call) {
-        if (getPermissionState("legacyLocation") == PermissionState.GRANTED) startBleScanInternal(call);
+        if (getPermissionState("location") == PermissionState.GRANTED) startBleScanInternal(call);
         else call.reject("Location permission is required for BLE scanning on this Android version.", "PERMISSION_DENIED");
     }
 
@@ -481,6 +485,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
                 return;
             }
             activeBleDeviceHashes.clear();
+            activeBleStartedAt = SystemClock.elapsedRealtime();
             activeBleScanner = scanner;
             activeBleCall = call;
             call.setKeepAlive(true);
@@ -535,7 +540,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         if (original != null) {
             original.setKeepAlive(false);
             original.resolve(new JSObject().put("uniqueDevicesSeen", found)
-                .put("durationMs", 8000).put("reason", reason)
+                .put("durationMs", Math.max(0L, SystemClock.elapsedRealtime() - activeBleStartedAt)).put("reason", reason)
                 .put("scanIdentifiersDiscarded", true));
         }
     }
@@ -546,6 +551,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         activeBleCallback = null;
         activeBleTimeout = null;
         activeBleDeviceHashes.clear();
+        activeBleStartedAt = 0L;
     }
 
     @PluginMethod

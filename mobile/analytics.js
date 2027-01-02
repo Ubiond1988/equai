@@ -7,6 +7,18 @@ const API_HOST = "https://eu.i.posthog.com";
 const CONSENT_KEY = "equai.analyticsConsent";
 let loading = null;
 
+const ALLOWED_EVENTS = new Set([
+  "chat_sent",
+  "chat_response",
+  "chat_error",
+  "local_chat_sent",
+  "local_command",
+  "local_exact_arithmetic",
+  "voice_start",
+  "voice_stop",
+  "gateway_check"
+]);
+
 function consentEnabled() {
   try { return localStorage.getItem(CONSENT_KEY) === "yes"; }
   catch { return false; }
@@ -85,8 +97,7 @@ async function startIfConsented() {
 window.EquaAIMetrics = {
   capture(event) {
     if (!consentEnabled()) return;
-    const allowed = ["chat_sent", "chat_response", "chat_error", "local_command", "voice_start", "voice_stop", "gateway_check"];
-    if (!allowed.includes(event)) return;
+    if (!ALLOWED_EVENTS.has(event)) return;
     void loadPostHog().then(client => {
       if (client && consentEnabled()) client.capture("equai_" + event, { app_area: "mobile_pwa" });
     });

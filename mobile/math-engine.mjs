@@ -296,7 +296,7 @@ export function calculateArithmeticChatPrompt(prompt) {
     const tail = value.slice(exactPrefix[0].length);
     const candidate = tail.match(/^[\d\s.,()+\-*\/%×÷:·✕xX−–]+/);
     if (candidate) {
-      const exact = calculateArithmeticPrompt(candidate[0].trim().replace(/(?<=\\d)\\s+(?=\\d)/g, ""));
+      const exact = calculateArithmeticPrompt(candidate[0].trim().replace(/(?<=\d)\s+(?=\d)/g, ""));
       if (exact) return exact;
     }
     return { error: "unsupported_exact_calculation" };
@@ -316,7 +316,7 @@ export function calculateArithmeticChatPrompt(prompt) {
       /\\b(?:restituisci|fornisci|dammi|riporta)\\b|\\bsenza\\s+(?:arrotondamenti|notazione\\s+scientifica)\\b/i
     );
     const candidate = (instructionStart >= 0 ? value.slice(0, instructionStart) : value)
-      .replace(/(?<=\\d)\\s+(?=\\d)/g, "")
+      .replace(/(?<=\d)\s+(?=\d)/g, "")
       .trim();
     const exact = calculateArithmeticPrompt(candidate);
     return exact || { error: "unsupported_exact_calculation" };

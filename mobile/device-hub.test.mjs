@@ -20,6 +20,11 @@ test("detects available browser hardware APIs without requesting permissions", (
     vibrate() {},
     share() {},
     storage: { estimate() {} },
+    wakeLock: { request() {} },
+    clipboard: { writeText() {} },
+    permissions: { query() {} },
+    gpu: { requestAdapter() {} },
+    ml: {},
     maxTouchPoints: 5
   };
   const win = {
@@ -29,7 +34,13 @@ test("detects available browser hardware APIs without requesting permissions", (
     PressureSensor: function PressureSensor() {},
     NDEFReader: undefined,
     Notification: function Notification() {},
-    speechSynthesis: {}
+    speechSynthesis: {},
+    SpeechSynthesisUtterance: function SpeechSynthesisUtterance() {},
+    BarcodeDetector: function BarcodeDetector() {},
+    WebGLRenderingContext: function WebGLRenderingContext() {},
+    MediaStreamTrack: { prototype: { getCapabilities() {}, applyConstraints() {} } },
+    HTMLMediaElement: { prototype: { setSinkId() {} } },
+    screen: { width: 1080, height: 2400, orientation: { type: "portrait-primary" } }
   };
   const result = detectDeviceApis(nav, win);
   assert.equal(result.location, true);
@@ -44,6 +55,19 @@ test("detects available browser hardware APIs without requesting permissions", (
   assert.equal(result.share, true);
   assert.equal(result.touch, true);
   assert.equal(result.nfc, false);
+  assert.equal(result.screenCapture, true);
+  assert.equal(result.screenInfo, true);
+  assert.equal(result.gpu, true);
+  assert.equal(result.webgpu, true);
+  assert.equal(result.webnn, true);
+  assert.equal(result.audioOutput, true);
+  assert.equal(result.audioOutputSelection, true);
+  assert.equal(result.barcode, true);
+  assert.equal(result.wakeLock, true);
+  assert.equal(result.orientation, true);
+  assert.equal(result.clipboard, true);
+  assert.equal(result.torchApi, true);
+  assert.equal(result.permissions, true);
 });
 
 test("reports protected or unexposed hardware as unsupported instead of assuming it exists", () => {
@@ -55,6 +79,16 @@ test("reports protected or unexposed hardware as unsupported instead of assuming
   assert.equal(result.depth, false);
   assert.equal(result.biometricPrompt, false);
   assert.equal(result.networkInfo, false);
+  assert.equal(result.screenCapture, false);
+  assert.equal(result.screenInfo, false);
+  assert.equal(result.gpu, false);
+  assert.equal(result.webgpu, false);
+  assert.equal(result.webnn, false);
+  assert.equal(result.audioOutput, false);
+  assert.equal(result.barcode, false);
+  assert.equal(result.wakeLock, false);
+  assert.equal(result.orientation, false);
+  assert.equal(result.clipboard, false);
 });
 
 test("device profile labels RAM as an estimate and avoids claiming an exact device model", () => {
@@ -93,7 +127,8 @@ test("sensor catalogue covers the requested phone sensor and connectivity famili
   for (const expected of [
     "accelerometer", "gyroscope", "magnetometer", "proximity", "ambientLight",
     "pressure", "depth", "hall", "biometricPrompt", "gps", "bluetooth", "nfc",
-    "wifi", "cellular", "uwb", "infrared", "satellite", "usb", "vibration"
+    "wifi", "cellular", "uwb", "infrared", "satellite", "usb", "vibration",
+    "orientation", "audioOutputSelection", "wakeLock", "clipboard", "share", "barcode"
   ]) assert.ok(ids.includes(expected), expected);
 });
 
@@ -111,6 +146,6 @@ test("Hub exposes visible preview and stop controls for active device access", (
     assert.ok(mobileHtml.includes('id="' + id + '"'), "missing Hub control: " + id);
   }
   assert.ok(mobileHtml.includes('id="capabilityVideoPreview"'));
-  assert.ok(mobileHtml.includes("device-hub.mjs?v=device-media-hub-2"));
+  assert.ok(mobileHtml.includes("device-hub.mjs?v=device-media-hub-3"));
   assert.ok(mobileHtml.includes("styles.css?v=device-media-hub-2"));
 });

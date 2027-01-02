@@ -9,10 +9,14 @@ export function isSafeExternalUrl(value) {
 
 export function detectDeviceApis(nav = {}, win = {}) {
   const connection = nav.connection || nav.mozConnection || nav.webkitConnection;
+  const hasWebGL = typeof win.WebGLRenderingContext === "function" ||
+    typeof win.WebGL2RenderingContext === "function";
+  const mediaDevices = nav.mediaDevices || {};
+  const screenOrientation = win.screen?.orientation;
   return {
     location: typeof nav.geolocation?.getCurrentPosition === "function",
-    camera: typeof nav.mediaDevices?.getUserMedia === "function",
-    microphone: typeof nav.mediaDevices?.getUserMedia === "function",
+    camera: typeof mediaDevices.getUserMedia === "function",
+    microphone: typeof mediaDevices.getUserMedia === "function",
     bluetooth: typeof nav.bluetooth?.requestDevice === "function",
     nfc: typeof win.NDEFReader === "function",
     motion: typeof win.DeviceMotionEvent !== "undefined" || typeof win.DeviceOrientationEvent !== "undefined",
@@ -25,7 +29,8 @@ export function detectDeviceApis(nav = {}, win = {}) {
     depth: !!nav.xr,
     biometricPrompt: typeof win.PublicKeyCredential !== "undefined",
     notifications: typeof win.Notification !== "undefined",
-    screen: typeof nav.mediaDevices?.getDisplayMedia === "function",
+    screenCapture: typeof mediaDevices.getDisplayMedia === "function",
+    screenInfo: Number(win.screen?.width) > 0 && Number(win.screen?.height) > 0,
     usb: typeof nav.usb?.requestDevice === "function",
     serial: typeof nav.serial?.requestPort === "function",
     hid: typeof nav.hid?.requestDevice === "function",
@@ -33,18 +38,28 @@ export function detectDeviceApis(nav = {}, win = {}) {
     battery: typeof nav.getBattery === "function",
     vibration: typeof nav.vibrate === "function",
     share: typeof nav.share === "function",
-    clipboard: !!nav.clipboard,
+    clipboard: typeof nav.clipboard?.writeText === "function" || typeof nav.clipboard?.readText === "function",
     networkInfo: !!connection || typeof nav.onLine === "boolean",
-    speechOutput: !!win.speechSynthesis,
+    speechOutput: !!win.speechSynthesis && typeof win.SpeechSynthesisUtterance === "function",
     speechInput: !!(win.SpeechRecognition || win.webkitSpeechRecognition),
+    audioOutput: !!win.speechSynthesis && typeof win.SpeechSynthesisUtterance === "function",
+    audioOutputSelection: typeof mediaDevices.selectAudioOutput === "function" ||
+      typeof win.HTMLMediaElement?.prototype?.setSinkId === "function",
     touch: Number(nav.maxTouchPoints || 0) > 0,
     hardwareConcurrency: Number(nav.hardwareConcurrency) > 0,
     deviceMemory: Number(nav.deviceMemory) > 0,
     storage: typeof nav.storage?.estimate === "function",
-    screen: Number(win.screen?.width) > 0 && Number(win.screen?.height) > 0
+    gpu: hasWebGL || !!nav.gpu,
+    webgpu: !!nav.gpu,
+    webnn: !!nav.ml,
+    barcode: typeof win.BarcodeDetector === "function",
+    wakeLock: typeof nav.wakeLock?.request === "function",
+    orientation: !!screenOrientation && typeof screenOrientation.type === "string",
+    torchApi: typeof win.MediaStreamTrack?.prototype?.getCapabilities === "function" &&
+      typeof win.MediaStreamTrack?.prototype?.applyConstraints === "function",
+    permissions: typeof nav.permissions?.query === "function"
   };
 }
-
 export function getMediaTools() {
   return [
     { category: "Immagini e grafica", name: "Gemini · Nano Banana", description: "Generazione e modifica di immagini con Gemini. Disponibilità e quote dipendono da paese e account.", url: "https://gemini.google.com/app", access: "Web · accesso/account Google" },
@@ -62,19 +77,21 @@ export function getMediaTools() {
 
 const SENSOR_CATALOG = [
   { id: "cpu", group: "Hardware", name: "CPU / SoC", description: "Il browser può mostrare i thread logici dichiarati, non il modello esatto del SoC.", api: "hardwareConcurrency", action: null },
-  { id: "gpu", group: "Hardware", name: "GPU", description: "Il browser non espone in modo affidabile il modello o l'uso dettagliato della GPU.", api: null },
-  { id: "npu", group: "Hardware", name: "NPU / acceleratore AI", description: "Il modello, la memoria e i carichi NPU sono gestiti da Android/driver e non sono leggibili dalla PWA.", api: null },
+  { id: "gpu", group: "Hardware", name: "GPU", description: "API grafiche WebGL/WebGPU rilevate quando disponibili; il browser non rivela in modo affidabile modello, memoria o carico della GPU.", api: "gpu" },
+  { id: "npu", group: "Hardware", name: "NPU / acceleratore AI", description: "WebNN può esporre un runtime di inferenza, ma non conferma che il calcolo usi una NPU fisica né ne mostra modello o carico.", api: "webnn" },
   { id: "memory", group: "Hardware", name: "RAM", description: "Il valore browser è una stima arrotondata, non la memoria fisica completa.", api: "deviceMemory", action: null },
   { id: "storage", group: "Hardware", name: "Memoria e archivio", description: "Il browser può stimare lo spazio usato e la quota disponibile per il sito, non leggere i file privati.", api: "storage", action: null },
   { id: "battery", group: "Energia", name: "Batteria e ricarica", description: "Livello e stato di ricarica solo se il browser espone Battery Status API.", api: "battery", action: null },
   { id: "thermal", group: "Energia", name: "Temperatura SoC e raffreddamento", description: "Temperatura interna, camera di vapore e fogli di grafite non sono esposti alla PWA; evita stress test termici prolungati.", api: null },
-  { id: "screen", group: "Input e output", name: "Schermo e touchscreen", description: "Dimensioni, densità pixel e numero di punti touch esposti dal browser.", api: "screen", action: null },
+  { id: "screen", group: "Input e output", name: "Schermo e touchscreen", description: "Dimensioni, densità pixel e numero di punti touch esposti dal browser.", api: "screenInfo", action: null },
   { id: "camera", group: "Input e output", name: "Fotocamera", description: "Anteprima temporanea; l'accesso viene richiesto soltanto quando premi il pulsante.", api: "camera", action: "requestCamera" },
-  { id: "flash", group: "Input e output", name: "Flash LED / torcia", description: "Controllo torcia indipendente non esposto in modo standard alla PWA; il flash può essere disponibile solo tramite una traccia camera compatibile.", api: null },
+  { id: "flash", group: "Input e output", name: "Flash LED / torcia", description: "La torcia può essere provata tramite i controlli video della fotocamera, se il browser e il sensore la supportano. Richiede un tuo clic e il permesso fotocamera.", api: null, action: "torchTest" },
   { id: "physicalKeys", group: "Input e output", name: "Tasti fisici e porte audio", description: "Tasto accensione, volume e jack cuffie sono gestiti dal sistema operativo; il browser non può intercettarli liberamente.", api: null },
   { id: "microphone", group: "Input e output", name: "Microfono", description: "Test di autorizzazione: apre il microfono per un istante e chiude subito il flusso. Non registra né salva audio.", api: "microphone", action: "microphoneTest" },
-  { id: "speaker", group: "Input e output", name: "Altoparlanti e audio", description: "Riproduce una breve frase di prova tramite la sintesi vocale locale del browser.", api: "speechOutput", action: "speakerTest" },
+  { id: "speaker", group: "Input e output", name: "Altoparlanti e audio", description: "Riproduce una breve frase di prova tramite la sintesi vocale locale. La selezione di una specifica uscita audio dipende dal browser.", api: "audioOutput", action: "speakerTest" },
   { id: "vibration", group: "Input e output", name: "Motore aptico / vibrazione", description: "Test breve e volontario; alcuni browser o modalità silenziose possono bloccarlo.", api: "vibration", action: "vibration" },
+  { id: "orientation", group: "Input e output", name: "Orientamento schermo", description: "Legge l'orientamento attuale. EquaAI non forza la rotazione dello schermo.", api: "orientation", action: "orientationTest" },
+  { id: "audioOutputSelection", group: "Input e output", name: "Selezione uscita audio", description: "Rileva se il browser permette di selezionare un'uscita audio. Non elenca i dispositivi né cambia l'uscita automaticamente.", api: "audioOutputSelection" },
   { id: "gps", group: "Posizione e movimento", name: "GPS / GNSS / posizione", description: "Richiede una singola posizione con il permesso del browser; non avvia il tracciamento continuo.", api: "location", action: "requestLocation" },
   { id: "accelerometer", group: "Posizione e movimento", name: "Accelerometro", description: "Lettura breve dell'accelerazione tramite API movimento. Non viene salvata o trasmessa.", api: "accelerometer", action: "requestMotion" },
   { id: "gyroscope", group: "Posizione e movimento", name: "Giroscopio / orientamento", description: "Test breve dei dati angolari tramite Gyroscope o DeviceOrientation, se il browser li espone.", api: "gyroscope", action: "gyroscopeTest" },
@@ -93,11 +110,15 @@ const SENSOR_CATALOG = [
   { id: "infrared", group: "Connettività", name: "Infrarossi / telecomando", description: "Il trasmettitore IR e il relativo controllo non sono esposti dalle API web standard.", api: null },
   { id: "satellite", group: "Connettività", name: "SOS satellitare", description: "Funzione di sistema/operatore: EquaAI non può avviarla né verificarla dalla PWA.", api: null },
   { id: "notifications", group: "Sistema e accessori", name: "Notifiche", description: "Richiede l'autorizzazione; il test non invia notifiche.", api: "notifications", action: "requestNotifications" },
-  { id: "screenCapture", group: "Sistema e accessori", name: "Condivisione schermo", description: "Selezioni tu schermo o finestra; puoi interrompere in qualsiasi momento.", api: "screen", action: "requestScreen" },
+  { id: "screenCapture", group: "Sistema e accessori", name: "Condivisione schermo", description: "Selezioni tu schermo o finestra; puoi interrompere in qualsiasi momento.", api: "screenCapture", action: "requestScreen" },
   { id: "usb", group: "Sistema e accessori", name: "USB-C / OTG", description: "Selezione periferica solo su browser compatibili; OTG e porte di sistema richiedono supporto Android.", api: "usb", action: "requestUsb" },
   { id: "serial", group: "Sistema e accessori", name: "Porta seriale", description: "Selezione manuale della porta su browser compatibili.", api: "serial", action: "requestSerial" },
   { id: "hid", group: "Sistema e accessori", name: "Tastiere, controller e HID", description: "Selezione periferica; non viene letto alcun input senza un'ulteriore azione.", api: "hid", action: "requestHid" },
-  { id: "midi", group: "Sistema e accessori", name: "Dispositivi MIDI", description: "Richiede il permesso Web MIDI sui browser compatibili.", api: "midi", action: "requestMidi" }
+  { id: "midi", group: "Sistema e accessori", name: "Dispositivi MIDI", description: "Richiede il permesso Web MIDI sui browser compatibili.", api: "midi", action: "requestMidi" },
+  { id: "wakeLock", group: "Sistema e accessori", name: "Blocco temporaneo schermo", description: "Mantiene lo schermo acceso per pochi secondi durante una prova e rilascia subito il blocco.", api: "wakeLock", action: "wakeLockTest" },
+  { id: "clipboard", group: "Sistema e accessori", name: "Appunti / clipboard", description: "API disponibile; EquaAI non legge né sovrascrive gli appunti durante il rilevamento per proteggere i dati copiati.", api: "clipboard" },
+  { id: "share", group: "Sistema e accessori", name: "Condivisione del sistema", description: "Rileva il foglio di condivisione Android. Nessun contenuto viene condiviso senza una tua azione esplicita.", api: "share" },
+  { id: "barcode", group: "Sistema e accessori", name: "Lettura QR e codici a barre", description: "Rileva Barcode Detection API, quando disponibile. Non avvia la fotocamera automaticamente.", api: "barcode", action: "barcodeFormats" }
 ];
 
 export function getSensorCatalog() {
@@ -133,14 +154,26 @@ function makeSensorCard(item, support, feedback) {
   heading.textContent = item.name;
   const description = document.createElement("p");
   description.textContent = item.description;
-  const available = !!item.api && !!support[item.api];
+  const available = item.id === "flash" ? !!support.camera : !!item.api && !!support[item.api];
   const status = document.createElement("span");
   status.className = "hub-status " + (available ? "is-available" : "is-limited");
   status.textContent = item.id === "depth" && available
     ? "WebXR presente · sensore di profondità non confermato"
     : item.id === "biometricPrompt" && available
-      ? "API di autenticazione · biometria gestita da Android"
-      : available ? "API rilevata nel browser" : "Non esposto / limitato nel browser";
+      ? "WebAuthn disponibile · biometria gestita dal sistema"
+      : item.id === "gpu" && available
+        ? "API grafica rilevata · modello GPU non identificato"
+        : item.id === "npu" && available
+          ? "WebNN rilevata · NPU fisica non confermata"
+          : item.id === "flash" && available
+            ? "Verifica torcia possibile dopo consenso fotocamera"
+            : item.id === "clipboard" && available
+              ? "API rilevata · appunti non letti"
+              : item.id === "share" && available
+                ? "API rilevata · nessuna condivisione eseguita"
+                : item.id === "audioOutputSelection" && available
+                  ? "Selezione audio supportata · nessun dispositivo elencato"
+                  : available ? "API rilevata nel browser" : "Non esposto / limitato nel browser";
   article.append(heading, description, status);
   if (item.sensorType || item.action) {
     const button = document.createElement("button");
@@ -159,6 +192,64 @@ function makeSensorCard(item, support, feedback) {
       button.addEventListener("click", () => runGenericSensor(item.sensorType, feedback));
     } else if (item.action && available) {
       button.addEventListener("click", async () => {
+        if (item.action === "torchTest") {
+          let stream = null;
+          let track = null;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: "environment" } },
+              audio: false
+            });
+            track = stream.getVideoTracks()[0];
+            const capabilities = track?.getCapabilities?.() || {};
+            const supported = capabilities.torch === true ||
+              track?.getSupportedConstraints?.().torch === true;
+            if (!supported || typeof track?.applyConstraints !== "function") {
+              feedback.textContent = "La fotocamera è disponibile, ma questa combinazione di telefono e browser non espone il controllo torcia.";
+              return;
+            }
+            await track.applyConstraints({ advanced: [{ torch: true }] });
+            feedback.textContent = "Torcia attivata per una prova breve. Verrà disattivata automaticamente.";
+            await new Promise((resolve) => window.setTimeout(resolve, 1200));
+            await track.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+            feedback.textContent = "Prova torcia terminata; fotocamera e torcia sono state disattivate.";
+          } catch (error) {
+            feedback.textContent = "Prova torcia non riuscita: " + String(error?.message || error) + ".";
+          } finally {
+            stream?.getTracks?.().forEach((mediaTrack) => mediaTrack.stop());
+          }
+          return;
+        }
+        if (item.action === "wakeLockTest") {
+          try {
+            const sentinel = await navigator.wakeLock.request("screen");
+            feedback.textContent = "Schermo mantenuto attivo per 3 secondi. Il blocco sarà rilasciato automaticamente.";
+            window.setTimeout(() => {
+              sentinel.release().then(() => {
+                feedback.textContent = "Blocco temporaneo rilasciato. Lo schermo torna alla gestione normale di Android.";
+              }).catch(() => {});
+            }, 3000);
+          } catch (error) {
+            feedback.textContent = "Blocco temporaneo non disponibile: " + String(error?.message || error) + ".";
+          }
+          return;
+        }
+        if (item.action === "orientationTest") {
+          const orientation = window.screen?.orientation?.type || "orientamento non esposto";
+          feedback.textContent = "Orientamento attuale: " + orientation + ". Nessuna rotazione o blocco è stato imposto.";
+          return;
+        }
+        if (item.action === "barcodeFormats") {
+          try {
+            const formats = await window.BarcodeDetector.getSupportedFormats();
+            feedback.textContent = formats.length
+              ? "Formati QR/barcode supportati: " + formats.join(", ") + ". Nessuna fotocamera è stata avviata."
+              : "API rilevata, ma nessun formato QR/barcode è disponibile.";
+          } catch (error) {
+            feedback.textContent = "Impossibile leggere i formati QR/barcode: " + String(error?.message || error) + ".";
+          }
+          return;
+        }
         if (item.action === "vibration") {
           const ok = navigator.vibrate([80, 60, 80]);
           feedback.textContent = ok ? "Test aptico inviato al dispositivo." : "Vibrazione non disponibile o bloccata dal sistema.";

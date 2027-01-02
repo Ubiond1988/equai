@@ -579,7 +579,7 @@ function initHub() {
       await installNativeListeners();
 
       const permissionValues = Object.values(permissionStatus).map(value => String(value).toLowerCase());
-      if (permissionValues.some(value => value === "denied" || value === "prompt" || value === "never_ask_again")) {
+      if (permissionValues.some(value => value === "denied" || value === "never_ask_again")) {
         addNativeActionCard(
           "Gestione permessi Android",
           "Apri la schermata di sistema di EquaAI per rivedere o ripristinare i permessi negati. EquaAI non può concederli al posto tuo.",

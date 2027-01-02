@@ -227,7 +227,7 @@ test("routes hard-wrapped long operands with an exact-output instruction through
 
 test("fails closed for unsupported expressions that explicitly demand an exact integer result", () => {
   assert.deepEqual(
-    calculateArithmeticChatPrompt("2 ^ 10\\nRestituisci esclusivamente il risultato intero, senza arrotondamenti o notazione scientifica."),
+    calculateArithmeticChatPrompt("2 ^ 10\nRestituisci esclusivamente il risultato intero, senza arrotondamenti o notazione scientifica."),
     { error: "unsupported_exact_calculation" }
   );
 });

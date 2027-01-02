@@ -296,7 +296,12 @@ export function calculateArithmeticChatPrompt(prompt) {
     const tail = value.slice(exactPrefix[0].length);
     const candidate = tail.match(/^[\d\s.,()+\-*\/%×÷:·✕xX−–]+/);
     if (candidate) {
-      const exact = calculateArithmeticPrompt(candidate[0].trim().replace(/(?<=\d)\s+(?=\d)/g, ""));
+      const normalizedCandidate = candidate[0]
+        .trim()
+        // Join hard-wrapped digits, then normalize isolated operators and line breaks.
+        .replace(/(?<=\d)\s+(?=\d)/g, "")
+        .replace(/\s+/g, " ");
+      const exact = calculateArithmeticPrompt(normalizedCandidate);
       if (exact) return exact;
     }
     return { error: "unsupported_exact_calculation" };

@@ -616,6 +616,29 @@ function initHub() {
         );
       }
 
+      if (features.locationGps || features.locationNetwork) {
+        addNativeActionCard(
+          "Posizione Android · lettura singola",
+          "Richiede il permesso posizione solo adesso. Puoi concedere la posizione approssimativa; non viene attivato il tracciamento in background.",
+          "Richiedi posizione una volta",
+          async () => {
+            const result = await nativeBridge.getCurrentLocation();
+            feedback.textContent = "Posizione ottenuta · accuratezza circa " +
+              (Number.isFinite(result.accuracyMeters) ? Math.round(result.accuracyMeters) + " m" : "non disponibile") +
+              ". Coordinate mostrate solo localmente; nessun invio al Gateway.";
+            const locationCard = nativeActions.querySelector("[data-native-location-result]");
+            if (locationCard) locationCard.textContent = Number(result.latitude).toFixed(5) + ", " + Number(result.longitude).toFixed(5);
+          }
+        );
+        const lastCard = nativeActions.lastElementChild;
+        if (lastCard) {
+          const result = document.createElement("small");
+          result.dataset.nativeLocationResult = "true";
+          result.textContent = "Nessuna posizione richiesta in questa sessione.";
+          lastCard.append(result);
+        }
+      }
+
       if (features.bluetoothLe) {
         addNativeActionCard(
           "Bluetooth Low Energy",
@@ -673,11 +696,17 @@ function initHub() {
         );
       }
 
+      const irRanges = Array.isArray(capabilities.infraredCarrierRanges) ? capabilities.infraredCarrierRanges.length : 0;
+      const usbCount = Number.isFinite(features.usbAttachedDeviceCount) ? features.usbAttachedDeviceCount : 0;
       const restricted = [
-        ["Infrarossi", features.infrared ? "Emettitore IR rilevato. Nessun comando è stato trasmesso." : "Nessun emettitore IR dichiarato dal sistema."],
-        ["UWB", features.uwb ? "Hardware UWB dichiarato. Il ranging richiede un peer compatibile e sessione autorizzata." : "Hardware UWB non dichiarato."],
-        ["USB host", features.usbHost ? "Supporto USB host presente. Periferiche collegate: conteggio non identificante non ancora esposto." : "USB host non dichiarato."],
-        ["Telefonia", features.telephonyHardware ? "Hardware cellulare presente. SIM, IMEI e dati radio riservati non vengono letti." : "Hardware telefonico non dichiarato."]
+        ["Infrarossi", features.infrared
+          ? "Emettitore IR rilevato · " + irRanges + " intervalli portanti disponibili. Nessun comando viene trasmesso automaticamente."
+          : "Nessun emettitore IR dichiarato dal sistema."],
+        ["UWB", features.uwb ? "Hardware UWB dichiarato. Il ranging richiede un peer compatibile e una sessione autorizzata." : "Hardware UWB non dichiarato."],
+        ["USB host", features.usbHost
+          ? "Host USB presente · periferiche attualmente collegate: " + usbCount + ". Nessun dispositivo è stato aperto o letto."
+          : "USB host non dichiarato."],
+        ["Telefonia", features.telephonyHardware ? "Hardware cellulare presente. La rete attiva è mostrata in forma aggregata; SIM, IMEI e dati radio riservati non vengono letti." : "Hardware telefonico non dichiarato."]
       ];
       for (const [label, detail] of restricted) {
         const card = document.createElement("article");

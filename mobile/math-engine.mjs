@@ -290,10 +290,10 @@ export function calculateArithmeticChatPrompt(prompt) {
   // Treat an explicit "calculate exactly" command as deterministic arithmetic,
   // even when its trailing formatting instruction shares the expression line.
   // Only the leading numeric/operator sequence is passed to the strict parser.
-  const exactPrefix = value.match(/^calcola\\s+esattamente\\s*:\\s*/i);
+  const exactPrefix = value.match(/^calcola\s+esattamente\s*:\s*/i);
   if (exactPrefix) {
     const tail = value.slice(exactPrefix[0].length);
-    const candidate = tail.match(/^[\\d\\s.,()+\\-*\\/%×÷:·✕xX−–]+/);
+    const candidate = tail.match(/^[\d\s.,()+\-*\/%×÷:·✕xX−–]+/);
     if (candidate) {
       const exact = calculateArithmeticPrompt(candidate[0].trim());
       if (exact) return exact;

@@ -33,6 +33,8 @@ Persistent user identity and per-user quotas, distributed abuse protection, mana
 
 See [Gateway README](cloudflare/README.md), [FastAPI Gateway README](backend/README.md), [development Gateway README](gateway/README.md), and [Universal Gateway Architecture](docs/UNIVERSAL_AI_GATEWAY.md).
 
+The intended product direction is broader than chat: the [Universal Activity Hub architecture](docs/UNIVERSAL_ACTIVITY_HUB_ARCHITECTURE.md) defines task workspaces, built-in tools, AI/service connectors, optional authentication and cross-platform device adapters. It is an architecture/roadmap, not a claim that every listed activity is already implemented.
+
 ## Open the published mobile preview
 
 Canonical preview: https://ubiond1988.github.io/equai/preview/mobile/index.html

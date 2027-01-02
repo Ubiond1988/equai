@@ -124,7 +124,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
             }
 
             JSObject permissions = new JSObject();
-            for (String alias : Arrays.asList("camera", "bleScan", "locationCoarse", "locationFine")) {
+            for (String alias : Arrays.asList("camera", "bleScan", "locationCoarse", "locationFine", "activityRecognition")) {
                 PermissionState state = getPermissionState(alias);
                 if ("locationCoarse".equals(alias) || "locationFine".equals(alias)) {
                     permissions.put(alias, state == null ? "unknown" : state.toString().toLowerCase(Locale.ROOT));

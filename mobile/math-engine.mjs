@@ -315,7 +315,27 @@ export function calculateArithmeticChatPrompt(prompt) {
     const instructionStart = value.search(
       /\b(?:restituisci|fornisci|dammi|riporta)\b|\bsenza\s+(?:arrotondamenti|notazione\s+scientifica)\b/i
     );
-    const candidate = (instructionStart >= 0 ? value.slice(0, instructionStart) : value)
+    const arithmeticRequest = instructionStart >= 0 ? value.slice(0, instructionStart) : value;
+
+    // Natural-language product prompts may put each operand on its own line.
+    // Keep this narrow: require an explicit product request and exactly two
+    // standalone integer operands; never infer operands from surrounding prose.
+    const asksForTwoNumberProduct =
+      /\bprodotto\b|\bmoltiplic(?:a|azione|are)\b/i.test(arithmeticRequest) &&
+      /\bdue\s+numeri\b/i.test(arithmeticRequest);
+    if (asksForTwoNumberProduct) {
+      const operands = arithmeticRequest
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(line => /^\d{1,512}$/.test(line));
+      if (operands.length === 2) {
+        return calculateArithmeticPrompt(operands[0] + " * " + operands[1]) ||
+          { error: "unsupported_exact_calculation" };
+      }
+      return { error: "unsupported_exact_calculation" };
+    }
+
+    const candidate = arithmeticRequest
       .replace(/(?<=\d)\s+(?=\d)/g, "")
       .trim();
     const exact = calculateArithmeticPrompt(candidate);
@@ -348,7 +368,7 @@ export function calculateArithmeticChatPrompt(prompt) {
     const operands = value
       .split(/\r?\n/)
       .map(line => line.trim())
-      .filter(line => /^\d{1,180}$/.test(line));
+      .filter(line => /^\d{1,512}$/.test(line));
     if (operands.length === 2) {
       return calculateArithmeticPrompt(operands[0] + " * " + operands[1]);
     }

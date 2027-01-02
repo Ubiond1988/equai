@@ -554,7 +554,9 @@ function initHub() {
       nativeStatus.textContent = "Bridge Android attivo · API " + capabilities.sdkInt +
         " · " + (capabilities.sensorCount || 0) + " tipi di sensore rilevati. I dati restano sul dispositivo.";
       const summaryItems = [
-        { label: "Runtime nativo", value: "Android API " + capabilities.sdkInt },
+        { label: "Dispositivo", value: [profile.manufacturer, profile.model].filter(Boolean).join(" ") || "Modello non esposto" },
+        { label: "Sistema Android", value: (profile.androidRelease || "n/d") + " · API " + capabilities.sdkInt },
+        { label: "Runtime nativo", value: "Capacitor Android" },
         { label: "CPU", value: String(profile.cpuCores || "n/d") + " core logici · ABI " + ((profile.supportedAbis || []).slice(0, 2).join(", ") || "non esposta") },
         { label: "RAM fisica", value: Number.isFinite(profile.totalRamBytes) ? (profile.totalRamBytes / 1073741824).toFixed(1) + " GiB" : "Non disponibile" },
         { label: "RAM disponibile", value: Number.isFinite(profile.availableRamBytes) ? (profile.availableRamBytes / 1073741824).toFixed(1) + " GiB" : "Non disponibile" },
@@ -562,6 +564,8 @@ function initHub() {
         { label: "Temperatura batteria", value: Number.isFinite(profile.batteryTemperatureC) ? profile.batteryTemperatureC.toFixed(1) + " °C · batteria, non SoC" : "Non esposta" },
         { label: "Stato termico", value: profile.thermalStatus || "Non esposto su questa versione Android" },
         { label: "Grafica", value: profile.openGlesVersion ? "OpenGL ES " + profile.openGlesVersion + " · modello GPU non esposto" : "Versione OpenGL non disponibile" },
+        { label: "Audio in uscita", value: (profile.audioOutputTypes || []).join(", ") || "Uscita audio predefinita" },
+        { label: "Vibrazione", value: profile.hasVibrator ? "Motore aptico presente" : "Non rilevato" },
         { label: "Rete Android", value: (profile.connectivity?.transports || []).join(", ") || "Nessun trasporto rilevato" },
         { label: "Storage app", value: Number.isFinite(profile.appStorageAvailableBytes) ? Math.round(profile.appStorageAvailableBytes / 1048576) + " MB liberi nell'area EquaAI" : "Non disponibile" }
       ];
@@ -578,13 +582,21 @@ function initHub() {
         ["ambient-light", "Luce ambientale"],
         ["barometer", "Barometro"],
         ["rotation-vector", "Vettore di rotazione"],
-        ["gravity", "Gravità"]
+        ["gravity", "Gravità"],
+        ["linear-acceleration", "Accelerazione lineare"],
+        ["step-counter", "Contapassi"],
+        ["step-detector", "Rilevatore passi"],
+        ["humidity", "Umidità relativa"],
+        ["ambient-temperature", "Temperatura ambientale"]
       ];
       const typeToSample = {
         accelerometer: "accelerometer", gyroscope: "gyroscope",
         magnetometer: "magnetometer", proximity: "proximity",
         "ambient-light": "light", barometer: "pressure",
-        "rotation-vector": "rotation", gravity: "gravity"
+        "rotation-vector": "rotation", gravity: "gravity",
+        "linear-acceleration": "linear-acceleration",
+        "step-counter": "step-counter", "step-detector": "step-detector",
+        humidity: "humidity", "ambient-temperature": "ambient-temperature"
       };
       for (const [sensorId, label] of sampleable) {
         if (!nativeSensors.some(item => item.name === sensorId)) continue;
@@ -598,6 +610,20 @@ function initHub() {
               Number.isFinite(value) ? Number(value).toFixed(3) : "n/d"
             ).join(" / ") : "lettura ricevuta";
             feedback.textContent = label + " · valori: " + values + ". Campione terminato.";
+          }
+        );
+      }
+
+      if (profile.hasVibrator) {
+        addNativeActionCard(
+          "Motore aptico Android",
+          "Invia una singola vibrazione breve di 90 ms. Nessun servizio o vibrazione continua viene avviato.",
+          "Prova vibrazione",
+          async () => {
+            const result = await nativeBridge.testVibration();
+            feedback.textContent = result?.played
+              ? "Test aptico completato · " + result.durationMs + " ms."
+              : "Il dispositivo non ha restituito una vibrazione disponibile.";
           }
         );
       }

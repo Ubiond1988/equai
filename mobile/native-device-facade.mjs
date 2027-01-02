@@ -4,6 +4,7 @@ const METHODS = [
   "sampleSensor",
   "getCurrentLocation",
   "testTorch",
+  "testVibration",
   "scanBluetoothLe",
   "stopBluetoothLeScan",
   "startNfcScan",

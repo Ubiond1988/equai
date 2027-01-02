@@ -128,7 +128,14 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
             JSObject permissions = new JSObject();
             for (String alias : Arrays.asList("camera", "bleScan", "location")) {
                 PermissionState state = getPermissionState(alias);
-                permissions.put(alias, state == null ? "unknown" : state.toString().toLowerCase(Locale.ROOT));
+                if ("location".equals(alias)) {
+                    permissions.put(alias, hasLocationPermission() ? "granted" :
+                        (state == null ? "prompt" : state.toString().toLowerCase(Locale.ROOT)));
+                    permissions.put("locationPrecision", hasFineLocationPermission() ? "fine" :
+                        (hasLocationPermission() ? "coarse" : "not-granted"));
+                } else {
+                    permissions.put(alias, state == null ? "unknown" : state.toString().toLowerCase(Locale.ROOT));
+                }
             }
 
             JSObject result = new JSObject();
@@ -264,9 +271,18 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         }
     }
 
+    private boolean hasLocationPermission() {
+        return getContext().checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            hasFineLocationPermission();
+    }
+
+    private boolean hasFineLocationPermission() {
+        return getContext().checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
     @PluginMethod
     public void getCurrentLocation(PluginCall call) {
-        if (getPermissionState("location") != PermissionState.GRANTED) {
+        if (!hasLocationPermission()) {
             requestPermissionForAlias("location", call, "locationPermissionCallback");
             return;
         }
@@ -275,7 +291,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
 
     @PermissionCallback
     private void locationPermissionCallback(PluginCall call) {
-        if (getPermissionState("location") == PermissionState.GRANTED) {
+        if (hasLocationPermission()) {
             startOneShotLocation(call);
         } else {
             call.reject("Location permission was denied. No location was read.", "PERMISSION_DENIED");
@@ -456,7 +472,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
                 requestPermissionForAlias("bleScan", call, "bleScanPermissionCallback");
                 return;
             }
-        } else if (getPermissionState("location") != PermissionState.GRANTED) {
+        } else if (!hasFineLocationPermission()) {
             requestPermissionForAlias("location", call, "legacyBleLocationPermissionCallback");
             return;
         }
@@ -471,7 +487,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
 
     @PermissionCallback
     private void legacyBleLocationPermissionCallback(PluginCall call) {
-        if (getPermissionState("location") == PermissionState.GRANTED) startBleScanInternal(call);
+        if (hasFineLocationPermission()) startBleScanInternal(call);
         else call.reject("Location permission is required for BLE scanning on this Android version.", "PERMISSION_DENIED");
     }
 

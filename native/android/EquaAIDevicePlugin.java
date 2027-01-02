@@ -20,6 +20,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.content.pm.ConfigurationInfo;
 import android.content.res.Configuration;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -198,7 +199,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
             }
 
             result.put("connectivity", getConnectivitySnapshot(context));
-            ActivityManager.ConfigurationInfo config = activityManager == null
+            ConfigurationInfo config = activityManager == null
                 ? null : activityManager.getDeviceConfigurationInfo();
             if (config != null) result.put("openGlesVersion", String.format(Locale.ROOT, "%d.%d",
                 (config.reqGlEsVersion >> 16) & 0xffff, config.reqGlEsVersion & 0xffff));

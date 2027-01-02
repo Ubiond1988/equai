@@ -1,9 +1,9 @@
-const MAX_EXPRESSION_LENGTH = 512;
+const MAX_EXPRESSION_LENGTH = 1200;
 const MAX_TOKENS = 160;
 const MAX_OPERATIONS = 100;
 const MAX_DEPTH = 24;
-const MAX_NUMBER_DIGITS = 180;
-const MAX_RESULT_DIGITS = 360;
+const MAX_NUMBER_DIGITS = 512;
+const MAX_RESULT_DIGITS = 1024;
 const MAX_DECIMAL_PLACES = 100;
 
 function gcd(left, right) {
@@ -296,13 +296,51 @@ export function calculateArithmeticChatPrompt(prompt) {
     const tail = value.slice(exactPrefix[0].length);
     const candidate = tail.match(/^[\d\s.,()+\-*\/%×÷:·✕xX−–]+/);
     if (candidate) {
-      const exact = calculateArithmeticPrompt(candidate[0].trim());
+      const exact = calculateArithmeticPrompt(candidate[0].trim().replace(/(?<=\d)\s+(?=\d)/g, ""));
       if (exact) return exact;
     }
     return { error: "unsupported_exact_calculation" };
   }
 
-  if (value.length > 2000) return null;
+  // A strong exact-output instruction is a contract: never send its arithmetic
+  // request to a language model when local parsing or numeric bounds reject it.
+  // This also accepts hard-wrapped operands pasted from mobile screens.
+  const exactOutputRequest =
+    /\b(?:restituisci|fornisci|dammi|riporta)\s+(?:esclusivamente\s+)?(?:il\s+)?risultato\s+intero\b/i.test(value) ||
+    /\bsenza\s+(?:arrotondamenti|notazione\s+scientifica)\b/i.test(value);
+  if (value.length > 2000) {
+    return exactOutputRequest ? { error: "unsupported_exact_calculation" } : null;
+  }
+  if (exactOutputRequest) {
+    const instructionStart = value.search(
+      /\b(?:restituisci|fornisci|dammi|riporta)\b|\bsenza\s+(?:arrotondamenti|notazione\s+scientifica)\b/i
+    );
+    const arithmeticRequest = instructionStart >= 0 ? value.slice(0, instructionStart) : value;
+
+    // Natural-language product prompts may put each operand on its own line.
+    // Keep this narrow: require an explicit product request and exactly two
+    // standalone integer operands; never infer operands from surrounding prose.
+    const asksForTwoNumberProduct =
+      /\bprodotto\b|\bmoltiplic(?:a|azione|are)\b/i.test(arithmeticRequest) &&
+      /\bdue\s+numeri\b/i.test(arithmeticRequest);
+    if (asksForTwoNumberProduct) {
+      const operands = arithmeticRequest
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(line => /^\d{1,512}$/.test(line));
+      if (operands.length === 2) {
+        return calculateArithmeticPrompt(operands[0] + " * " + operands[1]) ||
+          { error: "unsupported_exact_calculation" };
+      }
+      return { error: "unsupported_exact_calculation" };
+    }
+
+    const candidate = arithmeticRequest
+      .replace(/(?<=\d)\s+(?=\d)/g, "")
+      .trim();
+    const exact = calculateArithmeticPrompt(candidate);
+    return exact || { error: "unsupported_exact_calculation" };
+  }
 
   // Mobile chat often sends an arithmetic expression on its own line followed
   // by a natural-language instruction (for example: "return only the integer").
@@ -330,7 +368,7 @@ export function calculateArithmeticChatPrompt(prompt) {
     const operands = value
       .split(/\r?\n/)
       .map(line => line.trim())
-      .filter(line => /^\d{1,180}$/.test(line));
+      .filter(line => /^\d{1,512}$/.test(line));
     if (operands.length === 2) {
       return calculateArithmeticPrompt(operands[0] + " * " + operands[1]);
     }

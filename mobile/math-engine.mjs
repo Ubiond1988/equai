@@ -287,6 +287,19 @@ export function calculateArithmeticChatPrompt(prompt) {
   const value = prompt.trim();
   if (!value) return null;
 
+  // Treat an explicit "calculate exactly" command as deterministic arithmetic,
+  // even when its trailing formatting instruction shares the expression line.
+  // Only the leading numeric/operator sequence is passed to the strict parser.
+  const exactPrefix = value.match(/^calcola\s+esattamente\s*:\s*/i);
+  if (exactPrefix) {
+    const tail = value.slice(exactPrefix[0].length);
+    const candidate = tail.match(/^[\d\s.,()+\-*\/%×÷:·✕xX−–]+/);
+    if (candidate) {
+      const exact = calculateArithmeticPrompt(candidate[0].trim());
+      if (exact) return exact;
+    }
+  }
+
   // Mobile chat often sends an arithmetic expression on its own line followed
   // by a natural-language instruction (for example: "return only the integer").
   // Route only a standalone, syntactically restricted expression line to BigInt.

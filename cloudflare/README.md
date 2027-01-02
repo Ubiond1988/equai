@@ -1,55 +1,71 @@
-# EquaAI Cloudflare Gateway — private preview
+# EquaAI Cloudflare Gateway — public demo preview
 
-This Worker is an initial, private-preview adapter for the mobile client. It is not yet a public multi-user service.
+La PWA è pubblicata separatamente su GitHub Pages: https://ubiond1988.github.io/equai/preview/mobile/index.html. Questo Worker è il solo endpoint API; non aprire il dominio del Gateway come interfaccia web.
+
+This Worker uses Cloudflare Workers AI directly. Groq and third-party API keys are not required.
+
+## Cloudflare Workers configuration
+
+Deploy the Worker named `equai-mobile-gateway`:
+
+- Production branch: `main` (after merging this pull request)
+- Root directory: `cloudflare`
+- Build command: leave empty
+- Deploy command: `npx wrangler deploy`
+
+The Wrangler configuration declares the Workers AI binding as `AI`. After deployment, verify that the binding is present under the Worker Settings → Bindings. If Cloudflare's dashboard does not apply the Wrangler binding automatically, add a Workers AI binding named `AI` manually.
 
 ## Routes
-- `GET /health`: health response without secrets.
-- `GET /v1/providers`: reports whether the configured provider is ready.
+
+- `GET /health`: health response.
+- `GET /v1/models`: returns the configured Cloudflare Workers AI model.
+- `GET /v1/providers`: checks whether the AI binding exists.
 - `POST /v1/chat/completions`: OpenAI-compatible chat endpoint.
+- `POST /v1/search`: web search results with safe external URLs; DuckDuckGo is the no-key default, and Brave Search is used when `BRAVE_SEARCH_API_KEY` is configured. Direct searches containing detected personal contact details, labelled identifiers or credential-like values are rejected before any external provider is contacted.
 
-## Workers Builds dashboard configuration
+## Required configuration
 
-Keep the production branch set to `main`. Enable Preview Builds so commits from feature/fix branches create isolated Worker Previews rather than production deployments.
+- `EQUAAI_GATEWAY_TOKEN`: not required in this temporary public demo mode.
+- Workers AI binding named `AI`: required for inference.
+- `GROQ_API_KEY`: no longer required.
+- `GROQ_MODEL`: no longer used.
+- `BRAVE_SEARCH_API_KEY`: optional Cloudflare Worker secret for Brave's structured web-search API. Without it, search uses DuckDuckGo and requires no key or paid account.
 
-Use these separate commands in **Workers & Pages → equai-mobile-gateway → Settings → Builds**:
+Default model: `@cf/openai/gpt-oss-20b`.
 
-- **Build command:** leave empty (this Worker has no compilation step).
-- **Deploy command:** `npx wrangler deploy` (production branch only).
-- **Preview command:** `npx wrangler preview` (non-production branches only).
-- **Root directory:** `cloudflare`.
+## Free allocation and safeguards
 
-Do not put `wrangler preview` in the Deploy command field. Cloudflare runs Deploy command for the production branch; Preview command is used for non-production branches. The repository pins Wrangler to `4.135.0`, the minimum version required by Worker Previews.
+Cloudflare documents a free allocation of 10,000 Neurons per day for Workers AI. On the Workers Free plan, requests stop when the daily allocation is exhausted; usage beyond it requires a Workers Paid plan. This is a limited free allowance, not unlimited inference. Check current Cloudflare pricing and model availability before launch.
 
-## Preview configuration and secrets
+The Gateway owns the web-research pipeline for chat clients: it searches public web indexes (DuckDuckGo and Bing; optional Brave when configured), then attempts to read up to two public result pages and passes bounded page text to the model as untrusted context. The response exposes the providers, sources, and whether each page was actually read. The mobile app displays those same source records, avoiding a separate client-side search. Direct public HTTP(S) URLs are read through the same bounded reader.
 
-Worker Previews do not inherit production variables, secrets, or bindings. The Wrangler configuration includes an empty `[previews]` block because this Worker currently needs no separate resource bindings. Secrets still must be configured in Cloudflare.
+This is broad public-web access, not unrestricted access to every website. EquaAI cannot bypass logins, paywalls, CAPTCHAs, robots or upstream blocks; pages that require client-side JavaScript, unsupported formats such as PDFs, very large pages, private/local hosts, or unavailable domains may not be readable. Redirects are manually revalidated and private destinations are rejected. Search providers can rate-limit or change their response formats, so live research remains best-effort and must report when sources could not be verified.
 
-In **Settings → Variables and Secrets**, switch the environment selector to **Previews Base** and add:
+The Gateway does not require a bearer token in this temporary public demo mode. It keeps request-size limits, message limits, a CORS allowlist (GitHub Pages and Hoppscotch), and a temporary in-memory per-IP limiter (12 requests/minute per Worker isolate). The in-memory limiter is best-effort and can be bypassed across isolates; anyone who discovers the endpoint can use the Cloudflare Workers AI allocation. Use only for a short, monitored demo, then restore authentication or add Cloudflare Rate Limiting/WAF controls before public launch.
 
-- `EQUAAI_GATEWAY_TOKEN`: a long, random access token (encrypted secret).
-- `GROQ_API_KEY`: Groq API key (encrypted secret).
-- `GROQ_MODEL`: a non-secret variable containing a model currently available to the account.
+## Deployment and verification
 
-If you also intend to deploy the production Worker, configure the same required names under **Production** separately. Secrets are not stored in `wrangler.toml`, Git, or this README. Never paste secrets into chat or commit them. Verify the selected model and the provider's free-tier terms before enabling chat.
+After merging and deploying, open `/health`, then `/v1/models` and `/v1/providers`. Confirm that `equai.provider` is `cloudflare-workers-ai` and `ready` is true. Then send a short test message without an Authorization header.
 
-## Free-only safeguards
-- This configuration does not add paid bindings or paid products.
-- Keep the Cloudflare account on the Free plan. Do not select an upgrade or paid add-on.
-- Provider use is subject to Groq's own free-tier quotas and terms; it is not unlimited.
-- The Worker never returns provider keys.
-- Only the EquaAI GitHub Pages preview origin is allowed for browser CORS.
-- Request size, message count, and message length are bounded.
-- A small in-memory per-IP limiter is included as a temporary preview safeguard. It is not persistent or globally consistent and is NOT sufficient for a public launch.
+Do not put the gateway token in the public repository or send it in chat.
 
-## Important limitations before public release
-This is a single-owner/private-preview bridge, not the final anonymous public Gateway. Before opening it to everyone, add durable abuse controls, anonymous session issuance, stronger quotas, provider failover, privacy review, and automated security tests. Do not put the Gateway token in source code or a public page. Do not share it in chat.
+## Project Manager: draft PR endpoint
 
-## Deploy using the Cloudflare dashboard
-1. Confirm the production branch is `main`, Preview Builds are enabled, and the three command/root-directory fields above are correct.
-2. Confirm the account remains on the Free plan; do not enable paid add-ons.
-3. Configure the encrypted secrets and model variable under **Previews Base**.
-4. Push to a non-production branch and confirm Cloudflare creates a Preview URL.
-5. Test `/health` and `/v1/providers` before connecting the mobile client.
-6. Keep the Worker private-preview until authentication and abuse controls are improved.
+Il Gateway può creare una PR draft tramite `POST /v1/project-manager/draft-pr`. Per abilitarlo configurare i secrets `EQUAAI_PM_TOKEN`, `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID` e `GITHUB_APP_PRIVATE_KEY` sul Worker. Installare la GitHub App esclusivamente sul repository EquaAI con permessi Contents (read/write) e Pull requests (read/write). Non abilitare permessi amministrativi, Actions o Secrets.
 
-No Worker is deployed by this repository change. Deployment requires an explicit action in the user's Cloudflare account.
+L'endpoint accetta solo modifiche a file sotto `mobile/`, `docs/` e `cloudflare/`; crea branch `pm/*` e PR draft verso `main`. Nessun merge o deploy viene eseguito. Senza configurazione completa risponde 503.
+
+
+## Privacy, prompt safety e limiti delle richieste
+
+Il Gateway aggiunge una politica di sicurezza server-side alle istruzioni del client. Le richieste esplicite di re-identificazione, estrazione di dati personali/sanitari e divulgazione di segreti vengono trasformate in risposte sicure. Per le richieste di anonimizzazione, un filtro supplementare rimuove alcune corrispondenze esatte di identificativi presenti nel contesto. Questo filtro a pattern non garantisce anonimizzazione completa e non sostituisce controlli di accesso o una revisione della risposta.
+
+Per evitare risposte troncate o rifiuti generici, il Gateway restituisce limiti espliciti:
+- Corpo HTTP massimo: 256.000 byte.
+- Massimo 30 messaggi.
+- Massimo 8.000 caratteri per messaggio.
+- Massimo 48.000 caratteri complessivi nei contenuti.
+
+Gli errori distinguono i casi (`messages_required`, `too_many_messages`, `invalid_message`, `message_too_large`, `conversation_too_large`) e includono i limiti applicati. Le richieste soggette a controlli privacy non supportano streaming perché il filtro deve verificare la risposta completa prima di restituirla.
+
+Per il registro di evidenze, limitazioni e test da ripetere consultare `docs/SECURITY_PRIVACY_REMEDIATION.md`.

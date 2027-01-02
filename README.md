@@ -2,86 +2,96 @@
 
 **Open AI for everyone — a free, multilingual and community-driven AI project.**
 
-EquaAI aims to make AI tools accessible across languages, devices and abilities. The project is being developed in public, with privacy, user control and community participation as core principles.
+EquaAI aims to make AI tools accessible across languages, devices and abilities. The project is developed in public, with privacy, user control and community participation as core principles.
 
-## Platforms
+## Agreed technical policy
 
-- **Windows desktop:** Python/Tkinter starter client in the repository root.
-- **Mobile:** responsive Progressive Web App (PWA) prototype in `mobile/`. It can be tested in a modern mobile browser and, where supported, installed on the home screen. It is not yet a native App Store / Play Store application.
-- **Future:** native Android and iOS clients, assistive-device integrations and opt-in distributed computing, subject to security and community review.
+- **Free-first:** local models and verified free-tier services are preferred. Paid calls are never made automatically.
+- **Local-first privacy:** requests stay on the user's device/local network whenever possible. Remote processing requires explicit configuration and user awareness.
+- **Hybrid infrastructure:** local inference first, optional remote providers, and a future opt-in community compute network.
+- **All platforms:** one provider-neutral HTTP API is intended to serve Windows, macOS, Linux, Android, iOS and the Web.
 
-## Accessibility by design
+## Current implementation status
 
-The mobile prototype starts work on:
-- Basic Latin-to-Unicode-Braille preview (educational prototype, not a certified Italian Braille translator).
-- User-triggered haptic feedback where the browser and device support it.
-- Information architecture for LIS (Italian Sign Language), LIST (tactile LIS), Malossi and Lorm.
-- Large text, high contrast, keyboard support, semantic controls and reduced-motion preferences.
+- **Windows desktop:** Python/Tkinter starter client with local Ollama and optional development Gateway / OpenAI-compatible remote modes. It is a functional development client, not a packaged release.
+- **Mobile:** responsive PWA in `mobile/` with chat, the public Cloudflare demo Gateway, web research/source metadata, optional Italian speech, local commands, an optional avatar, basic Braille preview, haptics, and opt-in browser device-capability tools.
+- **P2P:** voluntary WebRTC messaging alpha (protocol v2) with STUN discovery, signed signaling and message packets, manual fingerprint confirmation and replay checks. TURN and real two-device acceptance testing remain outstanding.
+- **Media and device capabilities:** images/videos can be previewed locally; the current AI Gateway remains text-only. Browser capability support varies by device and browser.
+- **Automated quality:** GitHub Actions checks Python, the mobile modules and web bundle; separate workflows cover Cloudflare Worker tests and live, read-only web smoke checks.
 
-**Important:** LIS is a full natural language, not a word-for-word gesture encoding. EquaAI will not claim automatic LIS interpretation or generate authoritative sign translations without Deaf-community leadership and qualified review. LIST, Malossi and Lorm are distinct communication approaches; tactile mappings must be co-designed and validated with deafblind people and their organizations. Haptic patterns are optional cues, not substitutes for established communication methods.
+### Gateway components — do not confuse the three prototypes
 
-## Run the mobile prototype
+1. **Cloudflare public demo Gateway:** `cloudflare/` serves the published PWA API through Workers AI at `https://equai-mobile-gateway.ubiond1988.workers.dev`. The current temporary demo does not require a personal token. Cloud processing is explicitly consent-gated in the PWA. It is not a production multi-user service.
+2. **FastAPI local-first Gateway:** `backend/` prefers local Ollama and can use a configured remote OpenAI-compatible provider only when its eligibility and per-request consent checks allow it.
+3. **Standard-library development Gateway:** `gateway/server.py` is a separate loopback-only development prototype that requires a Gateway token. It must not be exposed directly to the Internet.
 
-Serve the repository over HTTPS (or localhost for development), then open `mobile/` in a browser. For example, from the repository root:
+These components are not yet one consolidated, production-hardened Gateway contract.
+
+### Not production-complete
+
+Persistent user identity and per-user quotas, distributed abuse protection, managed secret lifecycle, TURN relay, production authentication, native Android/iOS store releases, integrated P2P file transfer, complete Italian Braille transcription, LIS/LIST/Malossi/Lorm translation, community compute and production deployment still require implementation, testing and review.
+
+See [Gateway README](cloudflare/README.md), [FastAPI Gateway README](backend/README.md), [development Gateway README](gateway/README.md), and [Universal Gateway Architecture](docs/UNIVERSAL_AI_GATEWAY.md).
+
+The intended product direction is broader than chat: the [Universal Activity Hub architecture](docs/UNIVERSAL_ACTIVITY_HUB_ARCHITECTURE.md) defines task workspaces, built-in tools, AI/service connectors, optional authentication and cross-platform device adapters. It is an architecture/roadmap, not a claim that every listed activity is already implemented.
+
+## Open the published mobile preview
+
+Canonical preview: https://ubiond1988.github.io/equai/preview/mobile/index.html
+
+The PWA is also available for local development. From the repository root:
 
 ```bash
 python -m http.server 8000
 ```
 
-Open `http://localhost:8000/mobile/` on the same computer. For installation on a phone, deploy the folder to an HTTPS host and use the browser's install/add-to-home-screen command. Service-worker and install support vary by browser.
+Open `http://localhost:8000/mobile/`. Phone installation and browser APIs vary by browser and operating system.
 
 ## Windows desktop
 
-Requirements: Windows 10/11 and Python 3.10+. Start the desktop app with:
+Requirements: Windows 10/11 and Python 3.10+. Start the current starter client:
 
 ```powershell
 py main.py
 ```
 
-For local inference, install Ollama and download a model compatible with your hardware. Large models in the catalogue may need hosted inference or powerful multi-GPU systems. Remote providers may charge fees and apply their own terms.
+For local inference, install Ollama and choose a model compatible with your hardware. The existing `models.json` is informational; verify each model's current availability, hardware requirements and licence.
+
+## Accessibility by design
+
+The mobile prototype includes a basic Latin-to-Unicode-Braille preview (not a certified Italian Braille translator), optional haptic feedback and an information architecture for LIS, LIST, Malossi and Lorm. These communication features require co-design and review by the communities concerned. Haptics are optional cues, not substitutes for established communication methods.
 
 ## Universal AI Gateway (cloud, free-first)
 
-The project now includes the architecture and a **local development prototype** for an automatic, community-key gateway:
-- [Gateway architecture and privacy/security rules](UNIVERSAL_AI_GATEWAY_ARCHITECTURE.md)
-- [Local gateway setup](gateway/README.md)
-- [Gateway server prototype](gateway/server.py)
-
-Community provider keys must remain on a controlled server and must never be embedded in the Windows app, PWA, APK or public repository. The current prototype binds only to loopback, supports OpenAI-compatible endpoints and routes only to administrator-configured models marked free. It is not yet a public multi-user service: authentication identities, persistent per-user quotas, distributed abuse protection, secret management and production deployment still need implementation and security review. Free-tier conditions and limits can change; unlimited availability is not guaranteed.
+EquaAI currently includes multiple Gateway components at different maturity levels; they are described above and must not be treated as interchangeable. Community provider keys must remain on a controlled server and must never be embedded in the Windows app, PWA, APK or public repository. The local development Gateway binds only to loopback. The Cloudflare public demo is deliberately temporary and its isolate-local rate limiting is not a production abuse-control system. Free-tier conditions and limits can change; unlimited availability is not guaranteed.
 
 ## Models and licences
 
-The desktop model catalogue is informational. Open weights do not automatically mean open-source software, and model licences are separate from EquaAI's source licence. Check each model's current terms, provider ID and hardware requirements before use.
+Open weights do not automatically mean open-source software. Each model, dataset, API and provider retains its own licence and terms. A provider appearing in the catalogue does not imply free access. Free quotas, privacy terms and availability can change; EquaAI must show these limits honestly.
+
+## Founding charter, licence and governance
+
+- [Charter](CHARTER.md)
+- [Governance policy](GOVERNANCE.md)
+- [Contributor policy](CONTRIBUTOR_POLICY.md)
+- [GNU AGPL-3.0-only](LICENSE)
+- [Funding transparency policy](FUNDING_TRANSPARENCY.md)
+- [Asset custody policy](ASSET_CUSTODY_POLICY.md)
+- [Italian legal establishment checklist](LEGAL_FOUNDATION_CHECKLIST.md)
+- [Draft statute outline for legal counsel](DRAFT_STATUTE_OUTLINE.md)
+
+The selected governance direction is **mixed**: the community/member assembly decides strategic reserved matters, while independent technical bodies manage day-to-day operations, with ethics/accessibility and financial oversight safeguards. The exact legal form is not yet selected.
+
+**Important legal status:** no entity has yet been incorporated. The repository is currently under an individual GitHub account. These proposed policies do not themselves transfer ownership, create an asset lock, register a trademark, authorize fundraising or confer ETS status. Those steps require professional legal/tax review and formal completion.
+
+**Important licence limitation:** AGPL protects users' freedoms and keeps covered derivatives under copyleft; it does not prohibit selling copies, paid hosting, support or other services. It preserves recipients' licence rights and requires corresponding source in the cases defined by the licence. EquaAI's commitment is that the community source remains available under the same licence and that no one can make the community edition exclusive.
 
 ## Development status
 
-This is an early prototype, not a production-ready accessibility communicator or universal AI service. See:
-- [Roadmap](ROADMAP.md)
-- [Accessibility architecture](ACCESSIBILITY_ARCHITECTURE.md)
-- [Accessibility test plan](ACCESSIBILITY_TEST_PLAN.md)
-- [Community accessibility principles](COMMUNITY_ACCESSIBILITY.md)
-- [Contributing](CONTRIBUTING.md)
+EquaAI is an evolving multi-platform prototype. The public PWA and several backend foundations are implemented, but the project is not a production-ready universal AI service or accessibility communicator. A green CI run does not replace real-device, accessibility, privacy or security acceptance tests. Contributions, testing and community review are welcome.
 
-## Founding charter
+## Development workflow with Superpowers
 
-EquaAI's foundational community rules are published in the [EquaAI Charter](CHARTER.md): everyone may contribute creatively, technically or voluntarily with funds; pseudonymous participation is welcome; and the community version and its improvements must not be appropriated or made exclusive. The charter also explains the legal and licensing steps still required to make these commitments enforceable.
+EquaAI exposes the official [Superpowers coding-agent plugin](https://github.com/obra/superpowers) through the repository's **EquaAI Developer Tools** marketplace. It supports structured feature planning, test-driven development, systematic debugging, parallel work and verification. See [Superpowers development workflow](docs/SUPERPOWERS_DEVELOPMENT_WORKFLOW.md) and the root [AGENTS.md](AGENTS.md) for project-specific rules.
 
-## Principles
-
-1. Open participation and transparent development.
-2. Privacy, security and user control.
-3. Explicit, revocable consent for any resource sharing.
-4. Accessibility work led and tested by the people who use it.
-5. No claims of unlimited free compute, guaranteed income or automatic equal wealth distribution.
-
-
-## Licence and governance
-
-- Software: [GNU AGPL-3.0-only](LICENSE). Network operators who modify covered software must provide users the corresponding source as required by the licence.
-- Community decision-making: [Governance Policy](GOVERNANCE.md).
-- Contributions and copyright: [Contributor Policy](CONTRIBUTOR_POLICY.md).
-- Name and logo: [Brand policy](TRADEMARK_POLICY.md).
-
-**Important limitation:** AGPL protects users' freedoms and keeps covered derivatives under copyleft; it does not prohibit selling copies, paid hosting, support or other services. It prevents recipients from taking away the licence rights or withholding corresponding source when the licence requires it. No open-source licence can guarantee that nobody will charge for a service. EquaAI's commitment is that the community source remains available under the same licence and that no one can make the community edition exclusive.
-
-The repository is currently hosted under an individual GitHub account. The governance policy is interim until an independent legal steward can hold the official repository, domain and brand with multi-person controls. The documents are not a substitute for legal review.
+This is developer tooling only: it is not bundled into the PWA, APK, desktop client or Gateway and does not add runtime dependencies or increase application download size. It improves the development process, not EquaAI's runtime inference speed.

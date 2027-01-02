@@ -10,7 +10,6 @@ import json
 import os
 import secrets
 import time
-import threading
 from datetime import datetime, timezone
 import urllib.error
 import urllib.request
@@ -22,8 +21,6 @@ PORT = int(os.environ.get("EQUAAI_GATEWAY_PORT", "8787"))
 TOKEN = os.environ.get("EQUAAI_GATEWAY_TOKEN", "")
 REQUEST_TIMEOUT = min(max(int(os.environ.get("EQUAAI_PROVIDER_TIMEOUT", "45")), 5), 120)
 MAX_BODY = 1_000_000
-MAX_MESSAGES = 50
-MAX_MESSAGE_CHARS = 12_000
 WINDOW_SECONDS = 60
 MAX_REQUESTS_PER_WINDOW = 20
 ALLOWED_ORIGINS = {
@@ -33,7 +30,6 @@ ALLOWED_ORIGINS = {
     ).split(",") if item.strip()
 }
 _recent: dict[str, list[float]] = {}
-_recent_lock = threading.Lock()
 _STARTED_AT = time.time()
 
 
@@ -106,19 +102,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def authorized(self) -> bool:
         supplied = self.headers.get("Authorization", "")
-        return bool(TOKEN) and secrets.compare_digest(supplied, "Bearer " + TOKEN)
+        # Confronto su byte: compare_digest rifiuta le stringhe non ASCII.
+        return bool(TOKEN) and secrets.compare_digest(
+            supplied.encode("latin-1"), ("Bearer " + TOKEN).encode("utf-8"))
 
     def rate_limited(self) -> bool:
         now = time.time()
         key = self.client_address[0]
-        with _recent_lock:
-            events = [t for t in _recent.get(key, []) if now - t < WINDOW_SECONDS]
-            if len(events) >= MAX_REQUESTS_PER_WINDOW:
-                _recent[key] = events
-                return True
-            events.append(now)
+        events = [t for t in _recent.get(key, []) if now - t < WINDOW_SECONDS]
+        if len(events) >= MAX_REQUESTS_PER_WINDOW:
             _recent[key] = events
-            return False
+            return True
+        events.append(now)
+        _recent[key] = events
+        return False
 
     def do_GET(self) -> None:
         if self.path == "/health":
@@ -156,42 +153,29 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/v1/chat/completions":
             self.send_json(404, {"error": {"message": "Not found"}})
             return
-        if not self.authorized():
-            self.send_json(401, {"error": {"message": "Gateway token missing or invalid"}})
-            return
         if self.rate_limited():
             self.send_json(429, {"error": {"message": "Development rate limit reached"}})
+            return
+        if not self.authorized():
+            self.send_json(401, {"error": {"message": "Gateway token missing or invalid"}})
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > MAX_BODY:
                 self.send_json(413, {"error": {"message": "Request body missing or too large"}})
                 return
-            if "application/json" not in self.headers.get("Content-Type", "").lower():
-                self.send_json(415, {"error": {"message": "Content-Type must be application/json"}})
-                return
             request = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(request, dict):
-                self.send_json(400, {"error": {"message": "Request body must be a JSON object"}})
+                self.send_json(400, {"error": {"message": "A JSON object is required"}})
+                return
+            # Enforce explicit per-request consent on the server, not only in the UI.
+            if request.get("allow_remote") is not True:
+                self.send_json(403, {"error": {"message": "Explicit remote consent is required for this request"}})
                 return
             messages = request.get("messages")
             if not isinstance(messages, list) or not messages:
                 self.send_json(400, {"error": {"message": "A non-empty messages array is required"}})
                 return
-            if len(messages) > MAX_MESSAGES:
-                self.send_json(400, {"error": {"message": "Too many messages in request"}})
-                return
-            for message in messages:
-                if not isinstance(message, dict):
-                    self.send_json(400, {"error": {"message": "Each message must be a JSON object"}})
-                    return
-                if message.get("role") not in {"system", "user", "assistant"}:
-                    self.send_json(400, {"error": {"message": "Unsupported message role"}})
-                    return
-                content = message.get("content")
-                if not isinstance(content, str) or len(content) > MAX_MESSAGE_CHARS:
-                    self.send_json(400, {"error": {"message": "Message content must be text within the size limit"}})
-                    return
             candidates = load_providers()
             if not candidates:
                 self.send_json(503, {"error": {"message": "No verified free provider is configured"}})
@@ -214,8 +198,6 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as response:
                     data = json.loads(response.read().decode("utf-8"))
-                if not isinstance(data, dict):
-                    raise ValueError("Invalid provider response")
                 data["equai_routing"] = {
                     "selection": "automatic", "provider": candidate["provider"],
                     "model": candidate["model"], "pricing_class": "free-configured",

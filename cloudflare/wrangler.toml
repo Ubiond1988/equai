@@ -2,9 +2,25 @@ name = "equai-mobile-gateway"
 main = "worker.js"
 compatibility_date = "2026-12-25"
 
-# No paid bindings, databases, storage, or billing add-ons are configured here.
-# Configure GROQ_API_KEY and EQUAAI_GATEWAY_TOKEN as encrypted Worker secrets.
-# Set GROQ_MODEL only after checking current model availability and free-tier terms.
+# Workers AI binding: no provider API key is required.
+[ai]
+binding = "AI"
 
-# Required by `wrangler preview` for isolated Worker preview deployments.
-[previews]
+# Required by Wrangler preview deployments.
+[previews.observability]
+enabled = false
+head_sampling_rate = 1
+
+[previews.observability.issues]
+enabled = true
+
+[previews.observability.logs]
+enabled = false
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[previews.observability.traces]
+enabled = false
+head_sampling_rate = 1
+persist = true

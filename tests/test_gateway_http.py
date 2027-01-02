@@ -58,6 +58,23 @@ class GatewayHTTPTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, 401)
 
 
+    def test_chat_endpoint_rejects_missing_per_request_consent(self):
+        request = Request(
+            self.base + "/v1/chat/completions",
+            data=b'{"messages":[{"role":"user","content":"hello"}]}',
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer test-token",
+            },
+            method="POST",
+        )
+        with patch.object(server, "TOKEN", "test-token"), \
+             patch.object(server, "load_providers") as provider_loader:
+            with self.assertRaises(HTTPError) as caught:
+                urlopen(request, timeout=2)
+        self.assertEqual(caught.exception.code, 403)
+        provider_loader.assert_not_called()
+
     def test_chat_request_routes_to_mock_provider_and_returns_answer(self):
         """Exercise the full HTTP-to-provider adapter path without a live API."""
         upstream_payload = {
@@ -89,6 +106,7 @@ class GatewayHTTPTests(unittest.TestCase):
         request_body = json.dumps({
             "messages": [{"role": "user", "content": "Ciao"}],
             "model": "automatic",
+            "allow_remote": True,
         }).encode("utf-8")
         request = Request(
             self.base + "/v1/chat/completions",

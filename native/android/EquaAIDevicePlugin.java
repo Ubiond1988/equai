@@ -324,8 +324,11 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         }
         String provider = null;
         try {
-            if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) provider = LocationManager.GPS_PROVIDER;
-            else if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) provider = LocationManager.NETWORK_PROVIDER;
+            if (hasFineLocationPermission() && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                provider = LocationManager.GPS_PROVIDER;
+            } else if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                provider = LocationManager.NETWORK_PROVIDER;
+            }
         } catch (SecurityException ex) {
             call.reject("Android denied access to location providers.", "PERMISSION_DENIED", ex);
             return;
@@ -560,6 +563,9 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
     private void finishBleScan(String reason) {
         PluginCall original = activeBleCall;
         int found = activeBleDeviceHashes.size();
+        long durationMs = activeBleStartedAt > 0L
+            ? Math.max(0L, SystemClock.elapsedRealtime() - activeBleStartedAt)
+            : 0L;
         if (activeBleTimeout != null) mainHandler.removeCallbacks(activeBleTimeout);
         try {
             if (activeBleScanner != null && activeBleCallback != null) {
@@ -570,7 +576,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         if (original != null) {
             original.setKeepAlive(false);
             original.resolve(new JSObject().put("uniqueDevicesSeen", found)
-                .put("durationMs", Math.max(0L, SystemClock.elapsedRealtime() - activeBleStartedAt)).put("reason", reason)
+                .put("durationMs", durationMs).put("reason", reason)
                 .put("scanIdentifiersDiscarded", true));
         }
     }

@@ -74,7 +74,7 @@ test("rejects division by zero, ambiguous prose and unsafe expressions", () => {
 });
 
 test("enforces expression, number and parser bounds", () => {
-  assert.equal(calculateArithmeticPrompt("calcola " + "9".repeat(220) + " * 9"), null);
+  assert.equal(calculateArithmeticPrompt("calcola " + "9".repeat(513) + " * 9"), null);
   assert.equal(calculateArithmeticPrompt("calcola " + "(".repeat(30) + "1" + ")".repeat(30) + " + 1"), null);
   assert.equal(calculateArithmeticPrompt("calcola " + "1+".repeat(200) + "1"), null);
 });
@@ -106,12 +106,12 @@ test("does not intercept natural-language messages containing numbers", () => {
   assert.equal(calculateArithmeticChatPrompt("Perché 2 + 2 fa 4? Spiegamelo"), null);
 });
 
-test("routes natural-language two-number product prompts with 50-digit operands through exact BigInt", () => {
-  const first = "12345678901234567890123456789012345678901234567890";
-  const second = "98765432109876543210987654321098765432109876543210";
+test("routes natural-language two-number product prompts with long operands through exact BigInt", () => {
+  const first = "1234567890".repeat(24);
+  const second = "9876543210".repeat(23);
   const prompt = [
     "Calcola esattamente il prodotto dei seguenti",
-    "due numeri di 50 cifre.",
+    "due numeri.",
     "",
     first,
     "",
@@ -170,7 +170,7 @@ test("routes explicit exactness-prefix multiplication prompts with trailing inst
   const second = "9876543210987654321098765432109876543210";
   const prompt = [
     "Calcola esattamente:",
-    first + " × " + second + ". Restituisci esclusivamente il risultato intero, senza arrotondamenti o notazione scientifica."
+    first + " × " + second + ". Restituisci esclusivamente il risultato intero, senza arrotondamenti, separatori o notazione scientifica."
   ].join("\n");
 
   assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
@@ -179,9 +179,11 @@ test("routes explicit exactness-prefix multiplication prompts with trailing inst
   });
 });
 
-test("exactness-prefixed requests fail closed beyond local limits or for unsupported syntax", () => {
+
+test("exactness-prefixed requests fail closed when input exceeds limits or syntax is unsupported", () => {
+  const oversizedOperand = "9".repeat(513);
   assert.deepEqual(
-    calculateArithmeticChatPrompt("Calcola esattamente: " + "9".repeat(181) + " × 2"),
+    calculateArithmeticChatPrompt("Calcola esattamente: " + oversizedOperand + " × 2"),
     { error: "unsupported_exact_calculation" }
   );
   assert.deepEqual(
@@ -189,15 +191,51 @@ test("exactness-prefixed requests fail closed beyond local limits or for unsuppo
     { error: "unsupported_exact_calculation" }
   );
   assert.deepEqual(
-    calculateArithmeticChatPrompt("Calcola esattamente: 1 + 1 " + "x".repeat(2100)),
+    calculateArithmeticChatPrompt("Calcola esattamente: " + "1 + 1 " + "x".repeat(2100)),
     { error: "unsupported_exact_calculation" }
   );
 });
 
-test("exactness-prefixed arithmetic supports the 180-digit operand boundary", () => {
+test("exactness-prefixed calculation supports the full 180-digit operand boundary", () => {
   const operand = "9".repeat(180);
   assert.deepEqual(
-    calculateArithmeticChatPrompt("Calcola esattamente: " + operand + " × " + operand + ". Solo risultato intero."),
+    calculateArithmeticChatPrompt("Calcola esattamente: " + operand + " × " + operand + ". Restituisci solo il risultato intero."),
+    {
+      expression: operand + " * " + operand,
+      result: (BigInt(operand) * BigInt(operand)).toString()
+    }
+  );
+});
+
+
+test("routes hard-wrapped long operands with an exact-output instruction through BigInt", () => {
+  const first = "1234567890".repeat(24);
+  const second = "9876543210".repeat(23);
+  const prompt = [
+    first.slice(0, 120),
+    first.slice(120) + " × " + second.slice(0, 120),
+    second.slice(120),
+    "",
+    "Restituisci esclusivamente il risultato intero, senza arrotondamenti o notazione scientifica."
+  ].join("\n");
+
+  assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
+    expression: first + " * " + second,
+    result: (BigInt(first) * BigInt(second)).toString()
+  });
+});
+
+test("fails closed for unsupported expressions that explicitly demand an exact integer result", () => {
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("2 ^ 10\nRestituisci esclusivamente il risultato intero, senza arrotondamenti o notazione scientifica."),
+    { error: "unsupported_exact_calculation" }
+  );
+});
+
+test("supports exact 512-digit integer multiplication at the configured boundary", () => {
+  const operand = "9".repeat(512);
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("Calcola esattamente: " + operand + " × " + operand + ". Restituisci solo il risultato intero."),
     {
       expression: operand + " * " + operand,
       result: (BigInt(operand) * BigInt(operand)).toString()

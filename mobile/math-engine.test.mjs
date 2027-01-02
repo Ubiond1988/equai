@@ -178,3 +178,31 @@ test("routes explicit exactness-prefix multiplication prompts with trailing inst
     result: "12193263113702179522618503273386678859448712086533622923332237463801111263526900"
   });
 });
+
+
+test("exactness-prefixed requests fail closed when input exceeds limits or syntax is unsupported", () => {
+  const oversizedOperand = "9".repeat(181);
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("Calcola esattamente: " + oversizedOperand + " × 2"),
+    { error: "unsupported_exact_calculation" }
+  );
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("Calcola esattamente: 2 ^ 10"),
+    { error: "unsupported_exact_calculation" }
+  );
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("Calcola esattamente: " + "1 + 1 " + "x".repeat(2100)),
+    { error: "unsupported_exact_calculation" }
+  );
+});
+
+test("exactness-prefixed calculation supports the full 180-digit operand boundary", () => {
+  const operand = "9".repeat(180);
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("Calcola esattamente: " + operand + " × " + operand + ". Restituisci solo il risultato intero."),
+    {
+      expression: operand + " * " + operand,
+      result: (BigInt(operand) * BigInt(operand)).toString()
+    }
+  );
+});

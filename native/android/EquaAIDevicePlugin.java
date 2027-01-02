@@ -29,6 +29,8 @@ import android.location.LocationManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.Uri;
+import android.provider.Settings;
 import android.nfc.NfcAdapter;
 import android.nfc.Tag;
 import android.nfc.tech.Ndef;
@@ -718,6 +720,19 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
             call.reject("Android denied vibration access.", "VIBRATION_DENIED", ex);
         } catch (Exception ex) {
             call.reject("Vibration test failed: " + ex.getMessage(), "VIBRATION_ERROR", ex);
+        }
+    }
+
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getContext().getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve(new JSObject().put("opened", true));
+        } catch (Exception ex) {
+            call.reject("Could not open EquaAI app settings: " + ex.getMessage(), "SETTINGS_OPEN_FAILED", ex);
         }
     }
 

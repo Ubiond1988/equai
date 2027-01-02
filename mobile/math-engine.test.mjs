@@ -217,7 +217,7 @@ test("routes hard-wrapped long operands with an exact-output instruction through
     second.slice(120),
     "",
     "Restituisci esclusivamente il risultato intero, senza arrotondamenti o notazione scientifica."
-  ].join("\\n");
+  ].join("\n");
 
   assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
     expression: first + " * " + second,

@@ -578,6 +578,19 @@ function initHub() {
       nativeActions.replaceChildren();
       await installNativeListeners();
 
+      const permissionValues = Object.values(permissionStatus).map(value => String(value).toLowerCase());
+      if (permissionValues.some(value => value === "denied" || value === "prompt" || value === "never_ask_again")) {
+        addNativeActionCard(
+          "Gestione permessi Android",
+          "Apri la schermata di sistema di EquaAI per rivedere o ripristinare i permessi negati. EquaAI non può concederli al posto tuo.",
+          "Apri impostazioni app",
+          async () => {
+            await nativeBridge.openAppSettings();
+            feedback.textContent = "Aperte le impostazioni Android di EquaAI. Dopo aver modificato i permessi, torna qui e premi Aggiorna.";
+          }
+        );
+      }
+
       const nativeSensors = Array.isArray(capabilities.sensors) ? capabilities.sensors : [];
       const sampleable = [
         ["accelerometer", "Accelerometro"],

@@ -306,14 +306,14 @@ export function calculateArithmeticChatPrompt(prompt) {
   // request to a language model when local parsing or numeric bounds reject it.
   // This also accepts hard-wrapped operands pasted from mobile screens.
   const exactOutputRequest =
-    /\\b(?:restituisci|fornisci|dammi|riporta)\\s+(?:esclusivamente\\s+)?(?:il\\s+)?risultato\\s+intero\\b/i.test(value) ||
-    /\\bsenza\\s+(?:arrotondamenti|notazione\\s+scientifica)\\b/i.test(value);
+    /\b(?:restituisci|fornisci|dammi|riporta)\s+(?:esclusivamente\s+)?(?:il\s+)?risultato\s+intero\b/i.test(value) ||
+    /\bsenza\s+(?:arrotondamenti|notazione\s+scientifica)\b/i.test(value);
   if (value.length > 2000) {
     return exactOutputRequest ? { error: "unsupported_exact_calculation" } : null;
   }
   if (exactOutputRequest) {
     const instructionStart = value.search(
-      /\\b(?:restituisci|fornisci|dammi|riporta)\\b|\\bsenza\\s+(?:arrotondamenti|notazione\\s+scientifica)\\b/i
+      /\b(?:restituisci|fornisci|dammi|riporta)\b|\bsenza\s+(?:arrotondamenti|notazione\s+scientifica)\b/i
     );
     const candidate = (instructionStart >= 0 ? value.slice(0, instructionStart) : value)
       .replace(/(?<=\d)\s+(?=\d)/g, "")

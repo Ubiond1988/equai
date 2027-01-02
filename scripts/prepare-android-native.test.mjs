@@ -14,6 +14,8 @@ test("manifest adds optional features and just-in-time permission declarations",
   const updated = patchAndroidManifest(original);
   assert.match(updated, /android.permission.CAMERA/);
   assert.match(updated, /android.permission.BLUETOOTH_SCAN/);
+  assert.match(updated, /android.permission.ACTIVITY_RECOGNITION/);
+  assert.match(updated, /android.permission.VIBRATE/);
   assert.match(updated, /neverForLocation/);
   assert.match(updated, /android.hardware.uwb" android:required="false"/);
   assert.match(updated, /android.hardware.nfc" android:required="false"/);

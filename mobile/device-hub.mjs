@@ -553,8 +553,12 @@ function initHub() {
       const features = capabilities.features || {};
       nativeStatus.textContent = "Bridge Android attivo · API " + capabilities.sdkInt +
         " · " + (capabilities.sensorCount || 0) + " tipi di sensore rilevati. I dati restano sul dispositivo.";
+      const permissionStatus = capabilities.permissions || {};
       const summaryItems = [
         { label: "Dispositivo", value: [profile.manufacturer, profile.model].filter(Boolean).join(" ") || "Modello non esposto" },
+        { label: "Permesso fotocamera", value: permissionStatus.camera || "non richiesto" },
+        { label: "Permesso Bluetooth LE", value: permissionStatus.bleScan || "non richiesto" },
+        { label: "Posizione autorizzata", value: permissionStatus.locationPrecision || "non richiesta" },
         { label: "Sistema Android", value: (profile.androidRelease || "n/d") + " · API " + capabilities.sdkInt },
         { label: "Runtime nativo", value: "Capacitor Android" },
         { label: "CPU", value: String(profile.cpuCores || "n/d") + " core logici · ABI " + ((profile.supportedAbis || []).slice(0, 2).join(", ") || "non esposta") },
@@ -600,9 +604,12 @@ function initHub() {
       };
       for (const [sensorId, label] of sampleable) {
         if (!nativeSensors.some(item => item.name === sensorId)) continue;
+        const sensorDescription = ["step-counter", "step-detector"].includes(sensorId)
+          ? "Una lettura singola. Android 10+ può chiedere il permesso Attività fisica al primo utilizzo. Il campione resta locale."
+          : "Una sola lettura nativa, limitata a questa prova. Il campione non viene salvato né inviato.";
         addNativeActionCard(
           label,
-          "Una sola lettura nativa, limitata a questa prova. Il campione non viene salvato né inviato.",
+          sensorDescription,
           "Leggi un campione",
           async () => {
             const result = await nativeBridge.sampleSensor({ sensor: typeToSample[sensorId] });

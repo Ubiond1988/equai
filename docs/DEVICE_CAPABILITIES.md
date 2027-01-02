@@ -44,9 +44,10 @@ Implemented in the native bridge source and APK build workflow:
 
 | Capability | Native Android implementation | Permission / boundary |
 |---|---|---|
-| Device profile | CPU logical cores, supported ABI list, total/available RAM, app-private free storage, display metrics, OpenGL ES version | Local profile only; no serial, advertising ID or exact device fingerprint |
+| Device profile | manufacturer/model and Android version, CPU logical cores, supported ABI list, total/available RAM, app-private free storage, display metrics, OpenGL ES version, output audio types and vibration availability | Local profile only; no serial, advertising ID or exact device fingerprint |
 | Battery and thermals | Battery percentage/charging state, battery-pack temperature, Android thermal severity and power-save mode | Battery temperature is not SoC temperature; thermal API exposes a coarse severity, not each component's exact temperature |
-| Sensors | Sensor inventory and one-shot samples for accelerometer, gyroscope, magnetometer, proximity, light, pressure, rotation vector and gravity | A single read is started by a user action, times out after 3 seconds and is stopped when the app leaves foreground |
+| Haptics and audio routing | Short user-triggered vibration; aggregate output-device type list | No audio content is captured; does not switch routes or expose private device names |
+| Sensors | Inventory and one-shot samples for accelerometer, gyroscope, magnetometer, proximity, light, pressure, rotation vector, gravity, linear acceleration, step counter/detector, humidity and ambient temperature | A single read is started by a user action, times out after 3 seconds and is stopped when the app leaves foreground |
 | Location | One-shot Android location request | Coarse/fine runtime permission requested only on click; no background location or geofencing; result is not uploaded |
 | Camera flash | Time-limited torch test through CameraManager | Camera permission requested only on click; flash is automatically switched off after the short test or when the app pauses |
 | Bluetooth LE | Foreground scan with an 8-second bound and unique-device count | Android 12+ uses BLUETOOTH_SCAN; older versions request fine location; no connection, name, MAC or persistent scan history |

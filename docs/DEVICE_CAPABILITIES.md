@@ -36,6 +36,10 @@ Availability is not uniform and API detection is not proof that the underlying h
 
 A separate native Capacitor/Android phase is needed for additional platform capabilities such as supported proximity/Hall sensors, richer camera/flash control, native geofencing, selected device-management APIs, and platform-specific sensor access. Each integration needs a maintained plugin or a narrowly scoped native bridge, minimum manifest declarations, runtime consent, lifecycle cleanup, and real-device tests. Wi-Fi scanning/SSID, SIM/radio details, exact SoC temperature, arbitrary physical-button interception, raw biometric data, and satellite SOS are restricted or system-owned and must not be presented as universally accessible EquaAI features.
 
+## Position in the wider EquaAI product
+
+The device Hub described here is a **device-capability workspace**, not the whole EquaAI Hub. It is one adapter category in the wider [Universal Activity Hub architecture](UNIVERSAL_ACTIVITY_HUB_ARCHITECTURE.md), alongside creative, productivity, research, communication, development, automation and AI/service workspaces. Device-specific APIs must be exposed through shared capability contracts and separately tested platform adapters; the web/PWA, Android, iOS, Windows, Linux and macOS versions will not have identical hardware access.
+
 ## Native Android bridge (partial implementation)
 
 The Capacitor Android build now includes a local `EquaAIDevice` plugin. It is intentionally an additive adapter: the PWA remains usable without it, and native methods are called only from explicit controls in the device Hub.

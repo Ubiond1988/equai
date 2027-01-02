@@ -10,7 +10,8 @@ const METHODS = [
   "startNfcScan",
   "stopNfcScan",
   "authenticateBiometric",
-  "getBiometricStatus"
+  "getBiometricStatus",
+  "openAppSettings"
 ];
 
 export function createNativeDeviceFacade(capacitor, plugin) {

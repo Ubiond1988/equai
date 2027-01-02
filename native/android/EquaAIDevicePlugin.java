@@ -75,10 +75,8 @@ import java.util.function.Consumer;
     permissions = {
         @Permission(alias = "camera", strings = { Manifest.permission.CAMERA }),
         @Permission(alias = "bleScan", strings = { Manifest.permission.BLUETOOTH_SCAN }),
-        @Permission(alias = "location", strings = {
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        })
+        @Permission(alias = "locationCoarse", strings = { Manifest.permission.ACCESS_COARSE_LOCATION }),
+        @Permission(alias = "locationFine", strings = { Manifest.permission.ACCESS_FINE_LOCATION })
     }
 )
 public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallback {
@@ -126,11 +124,11 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
             }
 
             JSObject permissions = new JSObject();
-            for (String alias : Arrays.asList("camera", "bleScan", "location")) {
+            for (String alias : Arrays.asList("camera", "bleScan", "locationCoarse", "locationFine")) {
                 PermissionState state = getPermissionState(alias);
-                if ("location".equals(alias)) {
-                    permissions.put(alias, hasLocationPermission() ? "granted" :
-                        (state == null ? "prompt" : state.toString().toLowerCase(Locale.ROOT)));
+                if ("locationCoarse".equals(alias) || "locationFine".equals(alias)) {
+                    permissions.put(alias, state == null ? "unknown" : state.toString().toLowerCase(Locale.ROOT));
+                    permissions.put("location", hasLocationPermission() ? "granted" : "not-granted");
                     permissions.put("locationPrecision", hasFineLocationPermission() ? "fine" :
                         (hasLocationPermission() ? "coarse" : "not-granted"));
                 } else {
@@ -142,6 +140,10 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
             result.put("native", true);
             result.put("platform", "android");
             result.put("sdkInt", Build.VERSION.SDK_INT);
+            result.put("androidRelease", Build.VERSION.RELEASE);
+            result.put("manufacturer", Build.MANUFACTURER);
+            result.put("model", Build.MODEL);
+            result.put("deviceCode", Build.DEVICE);
             result.put("sensorCount", seen.size());
             result.put("sensors", sensorArray);
             result.put("permissions", permissions);
@@ -206,6 +208,17 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
                     status == BatteryManager.BATTERY_STATUS_FULL);
                 int tempTenths = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
                 if (tempTenths >= 0) result.put("batteryTemperatureC", tempTenths / 10.0);
+            }
+
+            android.os.Vibrator vibrator = (android.os.Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+            result.put("hasVibrator", vibrator != null && vibrator.hasVibrator());
+            android.media.AudioManager audioManager = (android.media.AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+            if (audioManager != null) {
+                JSArray outputTypes = new JSArray();
+                for (android.media.AudioDeviceInfo device : audioManager.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+                    outputTypes.put(audioOutputType(device.getType()));
+                }
+                result.put("audioOutputTypes", outputTypes);
             }
 
             PowerManager powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
@@ -283,14 +296,14 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
     @PluginMethod
     public void getCurrentLocation(PluginCall call) {
         if (!hasLocationPermission()) {
-            requestPermissionForAlias("location", call, "locationPermissionCallback");
+            requestPermissionForAlias("locationCoarse", call, "locationCoarsePermissionCallback");
             return;
         }
         startOneShotLocation(call);
     }
 
     @PermissionCallback
-    private void locationPermissionCallback(PluginCall call) {
+    private void locationCoarsePermissionCallback(PluginCall call) {
         if (hasLocationPermission()) {
             startOneShotLocation(call);
         } else {
@@ -473,7 +486,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
                 return;
             }
         } else if (!hasFineLocationPermission()) {
-            requestPermissionForAlias("location", call, "legacyBleLocationPermissionCallback");
+            requestPermissionForAlias("locationFine", call, "legacyBleLocationPermissionCallback");
             return;
         }
         startBleScanInternal(call);
@@ -671,6 +684,27 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
     }
 
     @PluginMethod
+    public void testVibration(PluginCall call) {
+        try {
+            android.os.Vibrator vibrator = (android.os.Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+            if (vibrator == null || !vibrator.hasVibrator()) {
+                call.resolve(new JSObject().put("available", false).put("played", false));
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(android.os.VibrationEffect.createOneShot(90, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                vibrator.vibrate(90);
+            }
+            call.resolve(new JSObject().put("available", true).put("played", true).put("durationMs", 90));
+        } catch (SecurityException ex) {
+            call.reject("Android denied vibration access.", "VIBRATION_DENIED", ex);
+        } catch (Exception ex) {
+            call.reject("Vibration test failed: " + ex.getMessage(), "VIBRATION_ERROR", ex);
+        }
+    }
+
+    @PluginMethod
     public void getBiometricStatus(PluginCall call) {
         boolean supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
         boolean enrolled = false;
@@ -723,6 +757,22 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         return result;
     }
 
+    private static String audioOutputType(int type) {
+        switch (type) {
+            case android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER: return "speaker";
+            case android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE: return "earpiece";
+            case android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES: return "wired-headphones";
+            case android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET: return "wired-headset";
+            case android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP: return "bluetooth-a2dp";
+            case android.media.AudioDeviceInfo.TYPE_BLE_HEADSET: return "bluetooth-le-audio";
+            case android.media.AudioDeviceInfo.TYPE_USB_DEVICE:
+            case android.media.AudioDeviceInfo.TYPE_USB_HEADSET: return "usb-audio";
+            case android.media.AudioDeviceInfo.TYPE_HDMI:
+            case android.media.AudioDeviceInfo.TYPE_HDMI_ARC: return "hdmi";
+            default: return "other-output";
+        }
+    }
+
     private static String thermalLabel(int status) {
         switch (status) {
             case PowerManager.THERMAL_STATUS_NONE: return "none";
@@ -746,92 +796,13 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
             case "pressure": return Sensor.TYPE_PRESSURE;
             case "rotation": return Sensor.TYPE_ROTATION_VECTOR;
             case "gravity": return Sensor.TYPE_GRAVITY;
+            case "linear-acceleration": return Sensor.TYPE_LINEAR_ACCELERATION;
+            case "step-counter": return Sensor.TYPE_STEP_COUNTER;
+            case "step-detector": return Sensor.TYPE_STEP_DETECTOR;
+            case "humidity": return Sensor.TYPE_RELATIVE_HUMIDITY;
+            case "ambient-temperature": return Sensor.TYPE_AMBIENT_TEMPERATURE;
             default: return -1;
         }
     }
 
-    private static String sensorLabel(int type) {
-        switch (type) {
-            case Sensor.TYPE_ACCELEROMETER: return "accelerometer";
-            case Sensor.TYPE_GYROSCOPE: return "gyroscope";
-            case Sensor.TYPE_MAGNETIC_FIELD: return "magnetometer";
-            case Sensor.TYPE_PROXIMITY: return "proximity";
-            case Sensor.TYPE_LIGHT: return "ambient-light";
-            case Sensor.TYPE_PRESSURE: return "barometer";
-            case Sensor.TYPE_ROTATION_VECTOR: return "rotation-vector";
-            case Sensor.TYPE_GRAVITY: return "gravity";
-            case Sensor.TYPE_LINEAR_ACCELERATION: return "linear-acceleration";
-            case Sensor.TYPE_STEP_COUNTER: return "step-counter";
-            case Sensor.TYPE_STEP_DETECTOR: return "step-detector";
-            case Sensor.TYPE_RELATIVE_HUMIDITY: return "humidity";
-            case Sensor.TYPE_AMBIENT_TEMPERATURE: return "ambient-temperature";
-            default: return "sensor-type-" + type;
-        }
-    }
 
-    @Override
-    protected void handleOnPause() {
-        stopNfcReader();
-        finishBleScan("app-paused");
-        stopTorch("app-paused");
-        finishLocation(null, "Location request stopped because EquaAI left the foreground.", "APP_PAUSED");
-        for (SensorSession session : new ArrayList<>(sensorSessions)) {
-            session.fail("Sensor sample stopped because EquaAI left the foreground.", "APP_PAUSED");
-        }
-    }
-
-    @Override
-    protected void handleOnDestroy() {
-        stopNfcReader();
-        finishBleScan("app-destroyed");
-        stopTorch("app-destroyed");
-        finishLocation(null, "Location request stopped because EquaAI was closed.", "APP_DESTROYED");
-        for (SensorSession session : new ArrayList<>(sensorSessions)) {
-            session.fail("Sensor sample stopped because EquaAI was closed.", "APP_DESTROYED");
-        }
-    }
-
-    private final class SensorSession implements SensorEventListener {
-        private final SensorManager manager;
-        private final Sensor sensor;
-        private final PluginCall call;
-        private Runnable timeout;
-        private boolean finished = false;
-
-        SensorSession(SensorManager manager, Sensor sensor, PluginCall call) {
-            this.manager = manager;
-            this.sensor = sensor;
-            this.call = call;
-        }
-
-        @Override public void onSensorChanged(SensorEvent event) {
-            if (finished || event == null) return;
-            JSArray values = new JSArray();
-            for (float value : event.values) values.put(value);
-            JSObject result = new JSObject();
-            result.put("sensor", sensorLabel(sensor.getType()));
-            result.put("type", sensor.getType());
-            result.put("values", values);
-            result.put("accuracy", event.accuracy);
-            result.put("timestampNanos", event.timestamp);
-            finish(result, null, null);
-        }
-
-        @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
-
-        void fail(String message, String code) {
-            finish(null, message, code);
-        }
-
-        private void finish(JSObject result, String message, String code) {
-            if (finished) return;
-            finished = true;
-            manager.unregisterListener(this);
-            if (timeout != null) mainHandler.removeCallbacks(timeout);
-            sensorSessions.remove(this);
-            call.setKeepAlive(false);
-            if (message == null) call.resolve(result);
-            else call.reject(message, code);
-        }
-    }
-}

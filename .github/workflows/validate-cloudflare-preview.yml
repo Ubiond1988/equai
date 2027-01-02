@@ -26,8 +26,10 @@ jobs:
           node-version: 22
       - name: Install pinned dependencies
         run: npm install --no-audit --no-fund
+      - name: Run Cloudflare Worker regression tests
+        run: npm test
       - name: Validate Wrangler configuration without deploying
-        run: npm run deploy -- --dry-run
+        run: npx wrangler deploy --dry-run
       - name: Check mobile JavaScript syntax
         working-directory: .
         run: node --check mobile/app.js && node --check mobile/control-center.js && node --check mobile/doctor.js

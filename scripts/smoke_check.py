@@ -53,8 +53,10 @@ if mobile_page.is_file():
         errors.append("Mobile Gateway URL must not have a prefilled default.")
     if "url.username || url.password || url.search || url.hash" not in app_js:
         errors.append("Mobile chat must reject Gateway URLs with credentials, query or fragment.")
-    if "isMobileDevice" not in doctor_js or "remote-http" not in doctor_js:
-        errors.append("Doctor must validate mobile loopback and remote HTTP Gateway endpoints.")
+    if "isMobileDevice" not in doctor_js or 'parsed.protocol === "http:" && !isLoopback' not in doctor_js:
+        errors.append("Doctor must reject mobile loopback and insecure remote HTTP Gateway endpoints.")
+    if "DEFAULT_GATEWAY_URL" in app_js or "https://equai-mobile-gateway.ubiond1988.workers.dev" in app_js:
+        errors.append("Mobile chat must not configure a cloud Gateway implicitly.")
     if "localStorage.removeItem('equai.gatewayUrl')" not in html:
         errors.append("Previously stored unsafe Gateway URL must be removed.")
 

@@ -12,7 +12,6 @@ import { buildLocalWebSearchInstructions, describeLocalWebSearchOutcome, formatL
   const assistantCore = new EquaAICore();
   window.EquaAICore = assistantCore;
 
-  const DEFAULT_GATEWAY_URL = "https://equai-mobile-gateway.ubiond1988.workers.dev";
   const MAX_MESSAGE_CHARS = 8000;
   const REQUEST_TIMEOUT_MS = 60000;
   const CONSENT_KEY = "equai.cloudConsent";
@@ -160,11 +159,11 @@ import { buildLocalWebSearchInstructions, describeLocalWebSearchOutcome, formatL
 
   if (gatewayInput) {
     const savedGateway = safeGatewayUrl(storageGet(GATEWAY_KEY));
-    if (savedGateway === RETIRED_GATEWAY_URL) {
-      gatewayInput.value = DEFAULT_GATEWAY_URL;
-      storageSet(GATEWAY_KEY, DEFAULT_GATEWAY_URL);
+    if (!savedGateway || savedGateway === RETIRED_GATEWAY_URL) {
+      try { window.localStorage.removeItem(GATEWAY_KEY); } catch (_) {}
+      gatewayInput.value = "";
     } else {
-      gatewayInput.value = savedGateway || safeGatewayUrl(gatewayInput.value) || DEFAULT_GATEWAY_URL;
+      gatewayInput.value = savedGateway;
     }
   }
 

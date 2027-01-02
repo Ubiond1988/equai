@@ -55,11 +55,14 @@ jobs:
           test -f mobile/core.mjs
           test -f mobile/device-capabilities.mjs
           test -f mobile/native-voice.js
+          test -f native/android/EquaAIDevicePlugin.java
+          test -f scripts/prepare-android-native.mjs
 
       - name: Install dependencies
         run: |
           npm install --no-audit --no-fund --no-progress
           npm ls --depth=0
+          node --test scripts/prepare-android-native.test.mjs scripts/native-android-contract.test.mjs
 
       - name: Prepare web app
         run: |

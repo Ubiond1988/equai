@@ -163,3 +163,44 @@ test("does not extract an arithmetic-looking line from an ordinary word problem"
     null
   );
 });
+
+
+test("routes explicit exactness-prefix multiplication prompts with trailing instructions through BigInt", () => {
+  const first = "1234567890123456789012345678901234567890";
+  const second = "9876543210987654321098765432109876543210";
+  const prompt = [
+    "Calcola esattamente:",
+    first + " × " + second + ". Restituisci esclusivamente il risultato intero, senza arrotondamenti o notazione scientifica."
+  ].join("\\n");
+
+  assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
+    expression: first + " * " + second,
+    result: "12193263113702179522618503273386678859448712086533622923332237463801111263526900"
+  });
+});
+
+test("exactness-prefixed requests fail closed beyond local limits or for unsupported syntax", () => {
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("Calcola esattamente: " + "9".repeat(181) + " × 2"),
+    { error: "unsupported_exact_calculation" }
+  );
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("Calcola esattamente: 2 ^ 10"),
+    { error: "unsupported_exact_calculation" }
+  );
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("Calcola esattamente: 1 + 1 " + "x".repeat(2100)),
+    { error: "unsupported_exact_calculation" }
+  );
+});
+
+test("exactness-prefixed arithmetic supports the 180-digit operand boundary", () => {
+  const operand = "9".repeat(180);
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("Calcola esattamente: " + operand + " × " + operand + ". Solo risultato intero."),
+    {
+      expression: operand + " * " + operand,
+      result: (BigInt(operand) * BigInt(operand)).toString()
+    }
+  );
+});

@@ -441,6 +441,14 @@ import { buildLocalWebSearchInstructions, describeLocalWebSearchOutcome, formatL
     const arithmetic = calculateArithmeticChatPrompt(text);
     if (arithmetic) {
       addMessage("user", text);
+      if (arithmetic.error) {
+        const answer = "Non posso garantire un risultato esatto: l'espressione supera i limiti del calcolo locale oppure contiene una sintassi non supportata. Per evitare un risultato inventato o approssimato, non l'ho inviata a Qwen né al cloud. Riduci il numero di cifre o usa un'espressione supportata.";
+        addMessage("assistant", answer, "Calcolo esatto non eseguito · 0 Neurons Cloudflare · Nessuna richiesta a Qwen o al cloud.");
+        chatInput.value = "";
+        setStatus("Calcolo esatto non eseguito per limiti o sintassi. Nessun messaggio inviato a Qwen o al cloud.");
+        window.dispatchEvent(new CustomEvent("equai:assistant-response", { detail: { text: answer } }));
+        return;
+      }
       const answer = arithmetic.result;
       addMessage("assistant", answer, "Calcolo esatto locale · motore BigInt · 0 Neurons Cloudflare · Nessuna richiesta a Qwen o al cloud.");
       chatInput.value = "";

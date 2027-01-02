@@ -65,6 +65,7 @@ jobs:
           node --check mobile/native-device.mjs
           node --check mobile/native-device-facade.mjs
           node --check scripts/prepare-android-native.mjs
+          node --test scripts/native-android-contract.test.mjs
           node --check mobile/avatar.js
           node --check mobile/avatar-render-policy.mjs
           node --check mobile/native-voice.js

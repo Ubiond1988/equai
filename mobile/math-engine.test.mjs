@@ -255,7 +255,7 @@ test("routes exact 40-digit multiplication when the operator is isolated on its 
     second,
     "",
     "Restituisci esclusivamente il risultato intero, senza arrotondamenti o notazione scientifica."
-  ].join("\\n");
+  ].join("\n");
   assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
     expression: first + " * " + second,
     result: (BigInt(first) * BigInt(second)).toString()
@@ -271,7 +271,7 @@ test("supports hard-wrapped 512-digit exact operands within the configured input
     first.slice(256) + " × " + second.slice(0, 256),
     second.slice(256),
     "Restituisci esclusivamente il risultato intero."
-  ].join("\\n");
+  ].join("\n");
   assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
     expression: first + " * " + second,
     result: (BigInt(first) * BigInt(second)).toString()

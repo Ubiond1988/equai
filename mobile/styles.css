@@ -656,3 +656,16 @@ footer{color:#8eae9a}
   .hub-stop-actions{display:grid;grid-template-columns:1fr}
   .hub-stop-actions button{width:100%;min-height:44px}
 }
+
+
+/* Universal Activity Hub launcher */
+.activity-launcher{margin:14px 0 20px;padding:13px;border:1px solid #315b3d;border-radius:16px;background:linear-gradient(145deg,#0d1d13,#08120c)}
+.activity-launcher-head h3{margin:0 0 5px;color:var(--green-soft);font-size:1rem}
+.activity-launcher-head p{margin:0;color:var(--muted);font-size:.8rem;line-height:1.45}
+.activity-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0 0}
+.activity-card{height:100%}
+.activity-card .hub-status{white-space:normal;line-height:1.25}
+.activity-state{color:var(--muted);font-size:.72rem;line-height:1.35}
+.activity-card .hub-action{min-height:44px}
+@media(max-width:400px){.activity-card-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.activity-card .hub-action{scroll-behavior:auto}}

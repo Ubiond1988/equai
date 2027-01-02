@@ -50,10 +50,27 @@ jobs:
       - name: Run mobile and exact arithmetic regression tests
         run: npm run test:mobile
         working-directory: source-ui-preview
-      - name: Verify required preview entry points
+      - name: Verify required preview entry points and Hub capabilities
         run: |
           test -s source-ui-preview/mobile/index.html
           test -s source-ui-preview/mobile/math-engine.mjs
+          test -s source-ui-preview/mobile/math-engine.test.mjs
+          test -s source-ui-preview/mobile/activity-hub.mjs
+          test -s source-ui-preview/mobile/activity-registry.mjs
+          test -s source-ui-preview/mobile/device-hub.mjs
+          test -s source-ui-preview/mobile/device-capabilities.mjs
+          test -s source-ui-preview/mobile/project-manager.js
+          test -s source-ui-preview/mobile/p2p.mjs
+          grep -Fq 'id="openDeviceHub"' source-ui-preview/mobile/index.html
+          grep -Fq 'id="openProjectManager"' source-ui-preview/mobile/index.html
+          if grep -Fq 'DEFAULT_GATEWAY_URL' source-ui-preview/mobile/app.js; then
+            echo "Cloud Gateway must not be preconfigured." >&2
+            exit 1
+          fi
+          if grep -Fq 'https://equai-mobile-gateway.ubiond1988.workers.dev' source-ui-preview/mobile/index.html; then
+            echo "Cloud Gateway URL must not be prefilled." >&2
+            exit 1
+          fi
           test -s source-project-manager/mobile/index.html
           test -s source-web-search/mobile/index.html
           test -s source-web-search/mobile/web-search-outcome.mjs

@@ -90,6 +90,19 @@ import { calculateArithmeticChatPrompt } from "./math-engine.mjs";
     // Ollama/Gateway are unconfigured and never sends the expression to a model.
     const arithmetic = calculateArithmeticChatPrompt(text);
     if (arithmetic) {
+      if (arithmetic.error) {
+        const answer = "Non posso garantire un risultato esatto: l'espressione supera i limiti del calcolo locale oppure contiene una sintassi non supportata. Per evitare un risultato inventato o approssimato, non l'ho inviata a Qwen né al cloud. Riduci il numero di cifre o usa un'espressione supportata.";
+        conversation.push({ role: "user", content: text });
+        conversation.push({ role: "assistant", content: answer });
+        if (conversation.length > 30) conversation.splice(0, conversation.length - 30);
+        addMessage("user", text);
+        addMessage("assistant", answer,
+          "Calcolo esatto non eseguito · 0 Neurons Cloudflare · Qwen non chiamato.");
+        chatInput.value = "";
+        chatStatus.textContent = "Calcolo esatto non eseguito per limiti o sintassi. Nessun messaggio inviato a Qwen o al cloud.";
+        return;
+      }
+
       const digitCount = (arithmetic.result.match(/\d/g) || []).length;
       const answer = [
         "Risultato esatto: " + arithmetic.result,

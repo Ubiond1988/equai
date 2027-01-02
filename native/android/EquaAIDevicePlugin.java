@@ -77,7 +77,8 @@ import java.util.function.Consumer;
         @Permission(alias = "camera", strings = { Manifest.permission.CAMERA }),
         @Permission(alias = "bleScan", strings = { Manifest.permission.BLUETOOTH_SCAN }),
         @Permission(alias = "locationCoarse", strings = { Manifest.permission.ACCESS_COARSE_LOCATION }),
-        @Permission(alias = "locationFine", strings = { Manifest.permission.ACCESS_FINE_LOCATION })
+        @Permission(alias = "locationFine", strings = { Manifest.permission.ACCESS_FINE_LOCATION }),
+        @Permission(alias = "activityRecognition", strings = { Manifest.permission.ACTIVITY_RECOGNITION })
     }
 )
 public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallback {
@@ -256,6 +257,25 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
     @PluginMethod
     public void sampleSensor(PluginCall call) {
         String requested = call.getString("sensor", "").toLowerCase(Locale.ROOT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            ("step-counter".equals(requested) || "step-detector".equals(requested)) &&
+            getPermissionState("activityRecognition") != PermissionState.GRANTED) {
+            requestPermissionForAlias("activityRecognition", call, "activityRecognitionPermissionCallback");
+            return;
+        }
+        startSensorSample(call, requested);
+    }
+
+    @PermissionCallback
+    private void activityRecognitionPermissionCallback(PluginCall call) {
+        if (getPermissionState("activityRecognition") == PermissionState.GRANTED) {
+            startSensorSample(call, call.getString("sensor", "").toLowerCase(Locale.ROOT));
+        } else {
+            call.reject("Physical activity permission was denied. Step data was not read.", "PERMISSION_DENIED");
+        }
+    }
+
+    private void startSensorSample(PluginCall call, String requested) {
         int sensorType = sensorTypeFor(requested);
         if (sensorType < 0) {
             call.reject("Unsupported sensor name.", "UNSUPPORTED_SENSOR");

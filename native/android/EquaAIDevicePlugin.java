@@ -649,15 +649,15 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
     @Override
     public void onTagDiscovered(Tag tag) {
         if (!nfcScanning || tag == null) return;
-        JSArray technologies = new JSArray();
+        List<String> technologies = new ArrayList<>();
         for (String tech : tag.getTechList()) {
             int slash = tech.lastIndexOf('.');
-            technologies.put(slash >= 0 ? tech.substring(slash + 1) : tech);
+            technologies.add(slash >= 0 ? tech.substring(slash + 1) : tech);
         }
         boolean ndefSupported = Ndef.get(tag) != null;
         JSObject event = new JSObject();
         event.put("ndefSupported", ndefSupported);
-        event.put("technologies", technologies);
+        event.put("technologies", new JSArray(technologies));
         event.put("tagIdentifierOmitted", true);
         event.put("payloadNotRead", true);
         notifyListeners("nfcTag", event);
@@ -761,7 +761,7 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
             .put("rawBiometricDataAvailable", false));
     }
 
-    private JSObject getConnectivitySnapshot(Context context) {
+    private JSObject getConnectivitySnapshot(Context context) throws org.json.JSONException {
         JSObject result = new JSObject();
         ConnectivityManager manager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
         if (manager == null) return result.put("available", false);
@@ -769,13 +769,13 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         NetworkCapabilities caps = network == null ? null : manager.getNetworkCapabilities(network);
         result.put("available", caps != null);
         if (caps != null) {
-            JSArray transports = new JSArray();
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transports.put("wifi");
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transports.put("cellular");
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) transports.put("ethernet");
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) transports.put("bluetooth");
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) transports.put("vpn");
-            result.put("transports", transports);
+            List<String> transports = new ArrayList<>();
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transports.add("wifi");
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transports.add("cellular");
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) transports.add("ethernet");
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) transports.add("bluetooth");
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) transports.add("vpn");
+            result.put("transports", new JSArray(transports));
             result.put("metered", manager.isActiveNetworkMetered());
             result.put("internet", caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET));
             result.put("validated", caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED));
@@ -890,12 +890,12 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         @Override
         public void onSensorChanged(SensorEvent event) {
             if (finished || event == null) return;
-            JSArray values = new JSArray();
-            for (float value : event.values) values.put(value);
+            List<Float> values = new ArrayList<>();
+            for (float value : event.values) values.add(value);
             JSObject result = new JSObject();
             result.put("sensor", sensorLabel(sensor.getType()));
             result.put("type", sensor.getType());
-            result.put("values", values);
+            result.put("values", new JSArray(values));
             result.put("accuracy", event.accuracy);
             result.put("timestampNanos", event.timestamp);
             finish(result, null, null);

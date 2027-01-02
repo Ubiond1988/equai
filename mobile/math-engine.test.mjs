@@ -171,7 +171,7 @@ test("routes explicit exactness-prefix multiplication prompts with trailing inst
   const prompt = [
     "Calcola esattamente:",
     first + " × " + second + ". Restituisci esclusivamente il risultato intero, senza arrotondamenti o notazione scientifica."
-  ].join("\\n");
+  ].join("\n");
 
   assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
     expression: first + " * " + second,

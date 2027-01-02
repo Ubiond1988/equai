@@ -74,7 +74,7 @@ test("rejects division by zero, ambiguous prose and unsafe expressions", () => {
 });
 
 test("enforces expression, number and parser bounds", () => {
-  assert.equal(calculateArithmeticPrompt("calcola " + "9".repeat(220) + " * 9"), null);
+  assert.equal(calculateArithmeticPrompt("calcola " + "9".repeat(513) + " * 9"), null);
   assert.equal(calculateArithmeticPrompt("calcola " + "(".repeat(30) + "1" + ")".repeat(30) + " + 1"), null);
   assert.equal(calculateArithmeticPrompt("calcola " + "1+".repeat(200) + "1"), null);
 });
@@ -106,12 +106,12 @@ test("does not intercept natural-language messages containing numbers", () => {
   assert.equal(calculateArithmeticChatPrompt("Perché 2 + 2 fa 4? Spiegamelo"), null);
 });
 
-test("routes natural-language two-number product prompts with 50-digit operands through exact BigInt", () => {
-  const first = "12345678901234567890123456789012345678901234567890";
-  const second = "98765432109876543210987654321098765432109876543210";
+test("routes natural-language two-number product prompts with long operands through exact BigInt", () => {
+  const first = "1234567890".repeat(24);
+  const second = "9876543210".repeat(23);
   const prompt = [
     "Calcola esattamente il prodotto dei seguenti",
-    "due numeri di 50 cifre.",
+    "due numeri.",
     "",
     first,
     "",

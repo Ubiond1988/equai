@@ -813,3 +813,93 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
     }
 
 
+    private static String sensorLabel(int type) {
+        switch (type) {
+            case Sensor.TYPE_ACCELEROMETER: return "accelerometer";
+            case Sensor.TYPE_GYROSCOPE: return "gyroscope";
+            case Sensor.TYPE_MAGNETIC_FIELD: return "magnetometer";
+            case Sensor.TYPE_PROXIMITY: return "proximity";
+            case Sensor.TYPE_LIGHT: return "ambient-light";
+            case Sensor.TYPE_PRESSURE: return "barometer";
+            case Sensor.TYPE_ROTATION_VECTOR: return "rotation-vector";
+            case Sensor.TYPE_GRAVITY: return "gravity";
+            case Sensor.TYPE_LINEAR_ACCELERATION: return "linear-acceleration";
+            case Sensor.TYPE_STEP_COUNTER: return "step-counter";
+            case Sensor.TYPE_STEP_DETECTOR: return "step-detector";
+            case Sensor.TYPE_RELATIVE_HUMIDITY: return "humidity";
+            case Sensor.TYPE_AMBIENT_TEMPERATURE: return "ambient-temperature";
+            default: return "sensor-type-" + type;
+        }
+    }
+
+    @Override
+    protected void handleOnPause() {
+        stopNfcReader();
+        finishBleScan("app-paused");
+        stopTorch("app-paused");
+        finishLocation(null, "Location request stopped because EquaAI left the foreground.", "APP_PAUSED");
+        for (SensorSession session : new ArrayList<>(sensorSessions)) {
+            session.fail("Sensor sample stopped because EquaAI left the foreground.", "APP_PAUSED");
+        }
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        stopNfcReader();
+        finishBleScan("app-destroyed");
+        stopTorch("app-destroyed");
+        finishLocation(null, "Location request stopped because EquaAI was closed.", "APP_DESTROYED");
+        for (SensorSession session : new ArrayList<>(sensorSessions)) {
+            session.fail("Sensor sample stopped because EquaAI was closed.", "APP_DESTROYED");
+        }
+    }
+
+    private final class SensorSession implements SensorEventListener {
+        private final SensorManager manager;
+        private final Sensor sensor;
+        private final PluginCall call;
+        private Runnable timeout;
+        private boolean finished = false;
+
+        SensorSession(SensorManager manager, Sensor sensor, PluginCall call) {
+            this.manager = manager;
+            this.sensor = sensor;
+            this.call = call;
+        }
+
+        @Override
+        public void onSensorChanged(SensorEvent event) {
+            if (finished || event == null) return;
+            JSArray values = new JSArray();
+            for (float value : event.values) values.put(value);
+            JSObject result = new JSObject();
+            result.put("sensor", sensorLabel(sensor.getType()));
+            result.put("type", sensor.getType());
+            result.put("values", values);
+            result.put("accuracy", event.accuracy);
+            result.put("timestampNanos", event.timestamp);
+            finish(result, null, null);
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor changedSensor, int accuracy) {}
+
+        void fail(String message, String code) {
+            finish(null, message, code);
+        }
+
+        private void finish(JSObject result, String message, String code) {
+            if (finished) return;
+            finished = true;
+            manager.unregisterListener(this);
+            if (timeout != null) mainHandler.removeCallbacks(timeout);
+            sensorSessions.remove(this);
+            call.setKeepAlive(false);
+            if (message == null) {
+                call.resolve(result);
+            } else {
+                call.reject(message, code);
+            }
+        }
+    }
+}

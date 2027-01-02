@@ -478,17 +478,241 @@ function initHub() {
     return article;
   });
 
+  const nativeStatus = document.getElementById("nativeDeviceStatus");
+  const nativeSummary = document.getElementById("nativeDeviceSummary");
+  const nativeActions = document.getElementById("nativeDeviceActions");
+  const nativeBridge = window.EquaAINativeDevice;
+  let nativeSnapshot = null;
+  let nativeNfcActive = false;
+  let nativeListenersReady = false;
+
+  function addNativeActionCard(titleText, descriptionText, buttonText, handler, disabled = false) {
+    const card = document.createElement("article");
+    card.className = "hub-card";
+    const title = document.createElement("h3");
+    title.textContent = titleText;
+    const description = document.createElement("p");
+    description.textContent = descriptionText;
+    const status = document.createElement("span");
+    status.className = "hub-status is-available";
+    status.textContent = "Bridge Android nativo";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary hub-action";
+    button.textContent = buttonText;
+    button.disabled = disabled;
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await handler(button, status);
+      } catch (error) {
+        feedback.textContent = String(error?.message || error || "Operazione nativa non riuscita.");
+      } finally {
+        button.disabled = false;
+      }
+    });
+    card.append(title, description, status, button);
+    nativeActions?.append(card);
+    return { card, button, status };
+  }
+
+  async function installNativeListeners() {
+    if (nativeListenersReady || !nativeBridge?.isAvailable()) return;
+    nativeListenersReady = true;
+    try {
+      await nativeBridge.addListener("nfcTag", event => {
+        const technologies = Array.isArray(event?.technologies) ? event.technologies.join(", ") : "tecnologia non identificata";
+        feedback.textContent = "Tag NFC rilevato · " + technologies + ". Identificativo e contenuto del tag non sono stati letti.";
+      });
+      await nativeBridge.addListener("nfcStatus", event => {
+        nativeNfcActive = event?.active === true;
+        if (!nativeNfcActive) feedback.textContent = "Lettura NFC fermata perché l'app è passata in background o la scansione è stata interrotta.";
+      });
+    } catch (error) {
+      feedback.textContent = "Eventi nativi non disponibili: " + String(error?.message || error);
+    }
+  }
+
+  async function refreshNativeCapabilities() {
+    if (!nativeStatus || !nativeActions || !nativeSummary) return null;
+    if (!nativeBridge?.isAvailable()) {
+      nativeSnapshot = null;
+      nativeStatus.textContent = "Stai usando la PWA nel browser. I controlli Android nativi si attivano nell'APK EquaAI; la versione web continua a usare le API browser disponibili.";
+      nativeSummary.replaceChildren();
+      nativeActions.replaceChildren();
+      return null;
+    }
+
+    try {
+      const [capabilities, profile, biometric] = await Promise.all([
+        nativeBridge.getCapabilities(),
+        nativeBridge.getDeviceProfile(),
+        nativeBridge.getBiometricStatus().catch(() => ({ supported: false, enrolled: false }))
+      ]);
+      nativeSnapshot = { capabilities, profile, biometric };
+      const features = capabilities.features || {};
+      nativeStatus.textContent = "Bridge Android attivo · API " + capabilities.sdkInt +
+        " · " + (capabilities.sensorCount || 0) + " tipi di sensore rilevati. I dati restano sul dispositivo.";
+      const summaryItems = [
+        { label: "Runtime nativo", value: "Android API " + capabilities.sdkInt },
+        { label: "CPU", value: String(profile.cpuCores || "n/d") + " core logici · ABI " + ((profile.supportedAbis || []).slice(0, 2).join(", ") || "non esposta") },
+        { label: "RAM fisica", value: Number.isFinite(profile.totalRamBytes) ? (profile.totalRamBytes / 1073741824).toFixed(1) + " GiB" : "Non disponibile" },
+        { label: "RAM disponibile", value: Number.isFinite(profile.availableRamBytes) ? (profile.availableRamBytes / 1073741824).toFixed(1) + " GiB" : "Non disponibile" },
+        { label: "Batteria Android", value: Number.isFinite(profile.batteryPercent) ? profile.batteryPercent + "%" + (profile.charging ? " · in carica" : "") : "Non disponibile" },
+        { label: "Temperatura batteria", value: Number.isFinite(profile.batteryTemperatureC) ? profile.batteryTemperatureC.toFixed(1) + " °C · batteria, non SoC" : "Non esposta" },
+        { label: "Stato termico", value: profile.thermalStatus || "Non esposto su questa versione Android" },
+        { label: "Grafica", value: profile.openGlesVersion ? "OpenGL ES " + profile.openGlesVersion + " · modello GPU non esposto" : "Versione OpenGL non disponibile" },
+        { label: "Rete Android", value: (profile.connectivity?.transports || []).join(", ") || "Nessun trasporto rilevato" },
+        { label: "Storage app", value: Number.isFinite(profile.appStorageAvailableBytes) ? Math.round(profile.appStorageAvailableBytes / 1048576) + " MB liberi nell'area EquaAI" : "Non disponibile" }
+      ];
+      renderProfile(nativeSummary, summaryItems);
+      nativeActions.replaceChildren();
+      await installNativeListeners();
+
+      const nativeSensors = Array.isArray(capabilities.sensors) ? capabilities.sensors : [];
+      const sampleable = [
+        ["accelerometer", "Accelerometro"],
+        ["gyroscope", "Giroscopio"],
+        ["magnetometer", "Magnetometro"],
+        ["proximity", "Prossimità"],
+        ["ambient-light", "Luce ambientale"],
+        ["barometer", "Barometro"],
+        ["rotation-vector", "Vettore di rotazione"],
+        ["gravity", "Gravità"]
+      ];
+      const typeToSample = {
+        accelerometer: "accelerometer", gyroscope: "gyroscope",
+        magnetometer: "magnetometer", proximity: "proximity",
+        "ambient-light": "light", barometer: "pressure",
+        "rotation-vector": "rotation", gravity: "gravity"
+      };
+      for (const [sensorId, label] of sampleable) {
+        if (!nativeSensors.some(item => item.name === sensorId)) continue;
+        addNativeActionCard(
+          label,
+          "Una sola lettura nativa, limitata a questa prova. Il campione non viene salvato né inviato.",
+          "Leggi un campione",
+          async () => {
+            const result = await nativeBridge.sampleSensor({ sensor: typeToSample[sensorId] });
+            const values = Array.isArray(result.values) ? result.values.map(value =>
+              Number.isFinite(value) ? Number(value).toFixed(3) : "n/d"
+            ).join(" / ") : "lettura ricevuta";
+            feedback.textContent = label + " · valori: " + values + ". Campione terminato.";
+          }
+        );
+      }
+
+      if (features.cameraFlash) {
+        addNativeActionCard(
+          "Torcia LED nativa",
+          "Richiede il permesso fotocamera soltanto ora; accende il flash per meno di 2 secondi e lo spegne automaticamente.",
+          "Prova torcia",
+          async () => {
+            const result = await nativeBridge.testTorch();
+            feedback.textContent = result?.torchOff
+              ? "Prova torcia terminata: flash spento."
+              : "Test torcia interrotto: " + String(result?.reason || "non completato") + ".";
+          }
+        );
+      }
+
+      if (features.bluetoothLe) {
+        addNativeActionCard(
+          "Bluetooth Low Energy",
+          "Scansione visibile per circa 8 secondi. Chiede il permesso Android al primo utilizzo; non si connette e non conserva indirizzi MAC.",
+          "Scansiona dispositivi",
+          async button => {
+            button.textContent = "Scansione in corso…";
+            try {
+              const result = await nativeBridge.scanBluetoothLe();
+              feedback.textContent = "Scansione BLE terminata · " + result.uniqueDevicesSeen +
+                " dispositivi distinti rilevati. Indirizzi temporanei eliminati.";
+            } finally {
+              button.textContent = "Scansiona dispositivi";
+            }
+          }
+        );
+      }
+
+      if (features.nfc) {
+        const nfcAction = addNativeActionCard(
+          "NFC in primo piano",
+          "Lettura passiva di tecnologie NDEF compatibili mentre EquaAI è aperta. Non legge ID o payload e non apre URL.",
+          "Avvia lettura NFC",
+          async button => {
+            if (nativeNfcActive) {
+              await nativeBridge.stopNfcScan();
+              nativeNfcActive = false;
+              button.textContent = "Avvia lettura NFC";
+              feedback.textContent = "Lettura NFC interrotta.";
+            } else {
+              await nativeBridge.startNfcScan();
+              nativeNfcActive = true;
+              button.textContent = "Ferma lettura NFC";
+              feedback.textContent = "Lettura NFC attiva. Avvicina un tag compatibile; i dati mostrati saranno solo le tecnologie supportate.";
+            }
+          }
+        );
+        if (nativeNfcActive) nfcAction.button.textContent = "Ferma lettura NFC";
+      }
+
+      if (biometric.supported) {
+        addNativeActionCard(
+          "Autenticazione biometrica Android",
+          biometric.enrolled
+            ? "Android segnala un autenticatore registrato. Il test mostra il prompt di sistema; EquaAI riceve soltanto l'esito."
+            : "Prompt di sistema disponibile, ma non risulta un'autenticazione biometrica forte configurata. Verifica le opzioni di sicurezza Android.",
+          "Prova autenticazione",
+          async () => {
+            const result = await nativeBridge.authenticateBiometric();
+            feedback.textContent = result?.authenticated
+              ? "Autenticazione confermata da Android. Nessun dato biometrico è stato ricevuto."
+              : "Autenticazione non completata.";
+          },
+          !biometric.enrolled
+        );
+      }
+
+      const restricted = [
+        ["Infrarossi", features.infrared ? "Emettitore IR rilevato. Nessun comando è stato trasmesso." : "Nessun emettitore IR dichiarato dal sistema."],
+        ["UWB", features.uwb ? "Hardware UWB dichiarato. Il ranging richiede un peer compatibile e sessione autorizzata." : "Hardware UWB non dichiarato."],
+        ["USB host", features.usbHost ? "Supporto USB host presente. Periferiche collegate: conteggio non identificante non ancora esposto." : "USB host non dichiarato."],
+        ["Telefonia", features.telephonyHardware ? "Hardware cellulare presente. SIM, IMEI e dati radio riservati non vengono letti." : "Hardware telefonico non dichiarato."]
+      ];
+      for (const [label, detail] of restricted) {
+        const card = document.createElement("article");
+        card.className = "hub-card";
+        const heading = document.createElement("h3");
+        heading.textContent = label;
+        const description = document.createElement("p");
+        description.textContent = detail;
+        const status = document.createElement("span");
+        status.className = "hub-status " + (detail.includes("presente") || detail.includes("rilevato") || detail.includes("dichiarato") ? "is-available" : "is-limited");
+        status.textContent = "Rilevamento nativo · accesso limitato";
+        card.append(heading, description, status);
+        nativeActions.append(card);
+      }
+      return nativeSnapshot;
+    } catch (error) {
+      nativeSnapshot = null;
+      nativeStatus.textContent = "Bridge Android presente, ma il rilevamento non è riuscito: " + String(error?.message || error);
+      nativeSummary.replaceChildren();
+      nativeActions.replaceChildren();
+      return null;
+    }
+  }
+
   async function refreshProfile() {
     const items = getDeviceProfile(navigator, window, window.screen);
     try {
       if (typeof navigator.getBattery === "function") {
         const battery = await navigator.getBattery();
-        items.push({ label: "Batteria", value: Math.round(battery.level * 100) + "% · " + (battery.charging ? "in carica" : "non in carica") });
+        items.push({ label: "Batteria browser", value: Math.round(battery.level * 100) + "% · " + (battery.charging ? "in carica" : "non in carica") });
       } else {
-        items.push({ label: "Batteria", value: "API non esposta dal browser" });
+        items.push({ label: "Batteria browser", value: "API non esposta" });
       }
     } catch {
-      items.push({ label: "Batteria", value: "Non disponibile / permesso negato" });
+      items.push({ label: "Batteria browser", value: "Non disponibile / permesso negato" });
     }
     try {
       const estimate = await navigator.storage?.estimate?.();
@@ -500,6 +724,12 @@ function initHub() {
       }
     } catch {
       items.push({ label: "Spazio sito", value: "Non disponibile" });
+    }
+    const native = await refreshNativeCapabilities();
+    if (native?.profile) {
+      items.push({ label: "Runtime nativo", value: "Android API " + native.capabilities.sdkInt });
+      items.push({ label: "Sensori Android", value: String(native.capabilities.sensorCount || 0) + " tipi rilevati" });
+      items.push({ label: "Stato termico Android", value: native.profile.thermalStatus || "Non esposto" });
     }
     renderProfile(document.getElementById("deviceProfileCards"), items);
   }

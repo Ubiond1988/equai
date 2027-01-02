@@ -242,3 +242,57 @@ test("supports exact 512-digit integer multiplication at the configured boundary
     }
   );
 });
+
+
+test("routes exact 40-digit multiplication when the operator is isolated on its own line", () => {
+  const first = "1234567890123456789012345678901234567890";
+  const second = "9876543210987654321098765432109876543210";
+  const prompt = [
+    "Calcola esattamente:",
+    "",
+    first,
+    "×",
+    second,
+    "",
+    "Restituisci esclusivamente il risultato intero, senza arrotondamenti o notazione scientifica."
+  ].join("\\n");
+  assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
+    expression: first + " * " + second,
+    result: (BigInt(first) * BigInt(second)).toString()
+  });
+});
+
+test("supports hard-wrapped 512-digit exact operands within the configured input boundary", () => {
+  const first = "9".repeat(512);
+  const second = "8".repeat(512);
+  const prompt = [
+    "Calcola esattamente:",
+    first.slice(0, 256),
+    first.slice(256) + " × " + second.slice(0, 256),
+    second.slice(256),
+    "Restituisci esclusivamente il risultato intero."
+  ].join("\\n");
+  assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
+    expression: first + " * " + second,
+    result: (BigInt(first) * BigInt(second)).toString()
+  });
+});
+
+test("fails closed for exact requests above 512 digits without remote fallback", () => {
+  const oversized = "9".repeat(513);
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("Calcola esattamente: " + oversized + " × 2"),
+    { error: "unsupported_exact_calculation" }
+  );
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("Calcola esattamente: " + "9".repeat(512) + " ^ 2"),
+    { error: "unsupported_exact_calculation" }
+  );
+});
+
+test("keeps exact signed, zero and fractional arithmetic stable after BigInt stress cases", () => {
+  assert.equal(calculateArithmeticChatPrompt("-999999999999999999 × 0")?.result, "0");
+  assert.equal(calculateArithmeticChatPrompt("-999999999999999999 × 9")?.result, "-8999999999999999991");
+  assert.equal(calculateArithmeticChatPrompt("Calcola esattamente: 1 / 8")?.result, "0.125");
+  assert.equal(calculateArithmeticChatPrompt("Calcola esattamente: 2 / 3")?.result, "2/3");
+});

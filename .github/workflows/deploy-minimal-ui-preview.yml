@@ -1,77 +1,43 @@
-name: Deploy EquaAI minimal UI preview
+name: Validate EquaAI minimal UI preview
 
 on:
   push:
     branches:
       - preview/minimal-ui
+    paths:
+      - "mobile/**"
+      - "package.json"
+      - ".github/workflows/deploy-minimal-ui-preview.yml"
+  pull_request:
+    branches:
+      - preview/minimal-ui
+    paths:
+      - "mobile/**"
+      - "package.json"
+      - ".github/workflows/deploy-minimal-ui-preview.yml"
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages-preview"
-  cancel-in-progress: false
+  group: "minimal-ui-preview-validation"
+  cancel-in-progress: true
 
 jobs:
-  deploy-preview:
-    environment:
-      name: equai-preview
+  validate-preview:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout current published main
+      - name: Checkout preview source
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          ref: main
-          path: source-main
-      - name: Checkout minimal UI preview
-        uses: actions/checkout@v4
-        with:
-          ref: preview/minimal-ui
-          path: source-preview
-      - name: Checkout isolated web-search outcome candidate
-        uses: actions/checkout@v4
-        with:
-          ref: preview/web-search-outcome-20270101
-          path: source-web-search
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Prepare site while preserving main
+          node-version: "22"
+      - name: Run mobile and exact arithmetic regression tests
+        run: npm run test:mobile
+      - name: Verify required mobile preview assets
         run: |
-          mkdir -p site/mobile site/preview/mobile site/preview/integrations site/preview/avatar-lab site/preview/web-search-outcome/mobile
-          cp -R source-main/tester-kit/. site/
-          cp -R source-main/mobile/. site/mobile/
-          cp -R source-preview/mobile/. site/preview/mobile/
-          cp -R source-web-search/mobile/. site/preview/web-search-outcome/mobile/
-          test -s site/preview/web-search-outcome/mobile/index.html
-          test -s site/preview/web-search-outcome/mobile/web-search-outcome.mjs
-          cp -R source-preview/avatar-lab/. site/preview/avatar-lab/
-          test -s site/preview/avatar-lab/index.html
-          if [ -d source-preview/integrations ]; then cp -R source-preview/integrations/. site/preview/integrations/; fi
-          test -s site/preview/integrations/catalog.json
-          cat > site/preview/index.html <<'EOF'
-          <!doctype html>
-          <html lang="it">
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>EquaAI - Anteprime isolate</title>
-          </head>
-          <body>
-            <main><h1>Anteprime EquaAI</h1><ul>
-              <li><a href="./mobile/index.html">Anteprima interfaccia</a></li>
-              <li><a href="./web-search-outcome/mobile/index.html">Anteprima correzioni ricerca web</a></li>
-              <li><a href="./avatar-lab/index.html">Avatar Lab</a></li>
-              <li><a href="./integrations/">Catalogo integrazioni</a></li>
-            </ul></main>
-          </body>
-          </html>
-          EOF
-      - name: Upload complete site with isolated preview
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./site
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
+          test -s mobile/index.html
+          test -s mobile/math-engine.mjs
+          test -s mobile/math-engine.test.mjs

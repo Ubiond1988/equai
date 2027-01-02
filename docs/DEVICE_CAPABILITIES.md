@@ -36,9 +36,30 @@ Availability is not uniform and API detection is not proof that the underlying h
 
 A separate native Capacitor/Android phase is needed for additional platform capabilities such as supported proximity/Hall sensors, richer camera/flash control, native geofencing, selected device-management APIs, and platform-specific sensor access. Each integration needs a maintained plugin or a narrowly scoped native bridge, minimum manifest declarations, runtime consent, lifecycle cleanup, and real-device tests. Wi-Fi scanning/SSID, SIM/radio details, exact SoC temperature, arbitrary physical-button interception, raw biometric data, and satellite SOS are restricted or system-owned and must not be presented as universally accessible EquaAI features.
 
-## Native Android phase
+## Native Android bridge (partial implementation)
 
-The repository's current mobile site does not contain a complete native-permission bridge for every listed capability. Before adding native access, implement only the feature needed, add the minimum Android manifest declarations, use runtime permission APIs where Android requires them, describe the purpose in the UI, handle denial and revocation, and add tests on a real device. Do not request broad permissions as a bundle.
+The Capacitor Android build now includes a local `EquaAIDevice` plugin. It is intentionally an additive adapter: the PWA remains usable without it, and native methods are called only from explicit controls in the device Hub.
+
+Implemented in the native bridge source and APK build workflow:
+
+| Capability | Native Android implementation | Permission / boundary |
+|---|---|---|
+| Device profile | CPU logical cores, supported ABI list, total/available RAM, app-private free storage, display metrics, OpenGL ES version | Local profile only; no serial, advertising ID or exact device fingerprint |
+| Battery and thermals | Battery percentage/charging state, battery-pack temperature, Android thermal severity and power-save mode | Battery temperature is not SoC temperature; thermal API exposes a coarse severity, not each component's exact temperature |
+| Sensors | Sensor inventory and one-shot samples for accelerometer, gyroscope, magnetometer, proximity, light, pressure, rotation vector and gravity | A single read is started by a user action, times out after 3 seconds and is stopped when the app leaves foreground |
+| Location | One-shot Android location request | Coarse/fine runtime permission requested only on click; no background location or geofencing; result is not uploaded |
+| Camera flash | Time-limited torch test through CameraManager | Camera permission requested only on click; flash is automatically switched off after the short test or when the app pauses |
+| Bluetooth LE | Foreground scan with an 8-second bound and unique-device count | Android 12+ uses BLUETOOTH_SCAN; older versions request fine location; no connection, name, MAC or persistent scan history |
+| NFC | Foreground read-only reader mode; reports technology types and NDEF support | Stops on pause; does not return tag ID, read raw payload or open URLs |
+| Biometrics | System BiometricPrompt and enrollment status | Returns only authentication success/failure; biometric samples and templates remain with Android |
+| IR, UWB, USB, telephony | Detects hardware feature flags; IR carrier ranges and USB attached-device count where exposed | No IR command transmission, UWB ranging, USB device I/O, SIM contents, IMEI or radio identifiers |
+| Connectivity | Active Wi-Fi/cellular/Ethernet/VPN transport and metered/validated state | SSID, passwords and scan results are not read |
+
+The Android build workflow copies the native plugin into the generated Capacitor project, declares optional hardware features, adds the minimum permission declarations and registers the plugin in `MainActivity`. The PWA uses the browser adapter when opened in Chrome; the native bridge is available only in the Android APK.
+
+These changes still require a successful Android CI build and physical-device validation. Hardware/API support flags are not proof that a sensor is calibrated or that a feature will work on every OEM build. Denied permissions remain denied until the user changes them in Android Settings; EquaAI does not repeatedly prompt or try to bypass the OS.
+
+Do not request broad permissions as a bundle. No background scan, silent capture, always-on GPS, arbitrary system-button interception or privileged API access is added.
 
 For location, the Capacitor Geolocation plugin documents coarse/fine location declarations and an optional GPS hardware feature: https://next.capacitorjs.com/docs/apis/geolocation
 

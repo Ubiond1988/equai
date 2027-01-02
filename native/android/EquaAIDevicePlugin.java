@@ -62,7 +62,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.Executor;
-import java.util.function.Consumer;
 
 /**
  * Local-only Android capability bridge.
@@ -99,7 +98,6 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
 
     private PluginCall activeLocationCall;
     private LocationListener activeLocationListener;
-    private CancellationSignal activeLocationCancellation;
     private Runnable activeLocationTimeout;
 
     private final Set<SensorSession> sensorSessions = new HashSet<>();
@@ -363,24 +361,18 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         activeLocationTimeout = () -> finishLocation(null, "Location fix timed out after 15 seconds.", "LOCATION_TIMEOUT");
         mainHandler.postDelayed(activeLocationTimeout, 15000);
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                activeLocationCancellation = new CancellationSignal();
-                Executor executor = getActivity() != null ? getActivity().getMainExecutor() : mainHandler::post;
-                manager.getCurrentLocation(provider, activeLocationCancellation, executor,
-                    location -> finishLocation(location, location == null ? "Android did not return a location fix." : null,
-                        location == null ? "LOCATION_UNAVAILABLE" : null));
-            } else {
-                activeLocationListener = new LocationListener() {
-                    @Override public void onLocationChanged(Location location) {
-                        finishLocation(location, location == null ? "Android did not return a location fix." : null,
-                            location == null ? "LOCATION_UNAVAILABLE" : null);
-                    }
-                    @Override public void onProviderEnabled(String name) {}
-                    @Override public void onProviderDisabled(String name) {}
-                    @Override public void onStatusChanged(String providerName, int status, android.os.Bundle extras) {}
-                };
-                manager.requestSingleUpdate(provider, activeLocationListener, mainHandler.getLooper());
-            }
+            activeLocationListener = new LocationListener() {
+                @Override public void onLocationChanged(Location location) {
+                    finishLocation(location, location == null ? "Android did not return a location fix." : null,
+                        location == null ? "LOCATION_UNAVAILABLE" : null);
+                }
+                @Override public void onProviderEnabled(String name) {}
+                @Override public void onProviderDisabled(String name) {}
+                @Override public void onStatusChanged(String providerName, int status, android.os.Bundle extras) {}
+            };
+            // requestSingleUpdate is deprecated but remains available on the full Capacitor minSdk range.
+            // It is a one-shot foreground request; the listener is removed on success, timeout or pause.
+            manager.requestSingleUpdate(provider, activeLocationListener, mainHandler.getLooper());
         } catch (SecurityException ex) {
             finishLocation(null, "Android denied location access: " + ex.getMessage(), "PERMISSION_DENIED");
         } catch (Exception ex) {
@@ -394,8 +386,6 @@ public class EquaAIDevicePlugin extends Plugin implements NfcAdapter.ReaderCallb
         activeLocationCall = null;
         if (activeLocationTimeout != null) mainHandler.removeCallbacks(activeLocationTimeout);
         activeLocationTimeout = null;
-        if (activeLocationCancellation != null) activeLocationCancellation.cancel();
-        activeLocationCancellation = null;
         if (activeLocationListener != null) {
             try {
                 LocationManager manager = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);

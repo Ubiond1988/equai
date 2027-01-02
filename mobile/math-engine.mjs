@@ -283,9 +283,26 @@ export function calculateArithmeticPrompt(prompt) {
  * Only the first arithmetic sentence is evaluated; general word problems stay with the AI.
  */
 export function calculateArithmeticChatPrompt(prompt) {
-  if (typeof prompt !== "string" || prompt.length > 2000) return null;
+  if (typeof prompt !== "string") return null;
   const value = prompt.trim();
   if (!value) return null;
+
+  // An explicit exactness request must never fall through to a language model.
+  // If it exceeds the local parser's bounds or uses unsupported syntax, return
+  // a handled error so the chat UI can explain that no approximate answer was made.
+  const exactPrefix = value.match(/^calcola\s+esattamente\s*:\s*/i);
+  if (exactPrefix) {
+    if (value.length > 2000) return { error: "unsupported_exact_calculation" };
+    const tail = value.slice(exactPrefix[0].length);
+    const candidate = tail.match(/^[\d\s.,()+\-*\/%×÷:·✕xX−–]+/);
+    if (candidate) {
+      const exact = calculateArithmeticPrompt(candidate[0].trim());
+      if (exact) return exact;
+    }
+    return { error: "unsupported_exact_calculation" };
+  }
+
+  if (value.length > 2000) return null;
 
   // Mobile chat often sends an arithmetic expression on its own line followed
   // by a natural-language instruction (for example: "return only the integer").

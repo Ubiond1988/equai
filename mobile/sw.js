@@ -1,4 +1,4 @@
-const CACHE = "equai-mobile-v5";
+const CACHE = "equai-mobile-v6";
 const ASSETS = [
   "./",
   "./index.html",

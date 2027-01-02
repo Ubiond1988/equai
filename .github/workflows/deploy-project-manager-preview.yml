@@ -43,6 +43,20 @@ jobs:
         with:
           ref: preview/web-search-outcome-20270101
           path: source-web-search
+      - name: Set up Node.js for preview regression tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run mobile and exact arithmetic regression tests
+        run: npm run test:mobile
+        working-directory: source-ui-preview
+      - name: Verify required preview entry points
+        run: |
+          test -s source-ui-preview/mobile/index.html
+          test -s source-ui-preview/mobile/math-engine.mjs
+          test -s source-project-manager/mobile/index.html
+          test -s source-web-search/mobile/index.html
+          test -s source-web-search/mobile/web-search-outcome.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Prepare site and preserve existing pages
@@ -53,8 +67,6 @@ jobs:
           cp -R source-ui-preview/mobile/. site/preview/mobile/
           cp -R source-project-manager/mobile/. site/preview/project-manager/mobile/
           cp -R source-web-search/mobile/. site/preview/web-search-outcome/mobile/
-          test -s site/preview/web-search-outcome/mobile/index.html
-          test -s site/preview/web-search-outcome/mobile/web-search-outcome.mjs
           cat > site/preview/index.html <<'EOF'
           <!doctype html>
           <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0;url=./mobile/index.html"><title>EquaAI Preview</title></head>

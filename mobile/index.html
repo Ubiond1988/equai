@@ -200,7 +200,7 @@
       <button class="hub-tab" type="button" data-hub-tab="media" aria-pressed="false">Multimedia e strumenti</button>
     </div>
     <section class="hub-panel" id="deviceHubSensors" aria-label="Sensori e hardware">
-      <div class="hub-section-head"><div><h3>Profilo rilevato</h3><p>Solo informazioni che il browser rende disponibili. Nessun identificativo univoco o modello esatto viene raccolto.</p></div><button class="secondary" id="refreshDeviceProfile" type="button">Aggiorna</button></div>
+      <div class="hub-section-head"><div><h3>Profilo rilevato</h3><p>Nel browser usa le API web; nell’APK aggiunge il profilo Android nativo. Nessun IMEI, seriale, MAC o fingerprint hardware viene raccolto.</p></div><button class="secondary" id="refreshDeviceProfile" type="button">Aggiorna</button></div>
       <section id="nativeDevicePanel" class="native-device-panel" aria-label="Estensione Android nativa">
         <h3 class="hub-section-title">Estensione Android nativa</h3>
         <p id="nativeDeviceStatus" class="status" role="status" aria-live="polite">Verifica della disponibilità del bridge Android…</p>
@@ -219,7 +219,7 @@
         <button id="deviceHubStopMotion" class="quiet" type="button">Ferma sensori di movimento</button>
       </div>
       <p id="deviceHubFeedback" class="status hub-feedback" role="status" aria-live="polite">Nessun sensore è attivo. Seleziona una prova: i dati restano sul dispositivo.</p>
-      <p class="note">Per sensori non accessibili dal browser (prossimità, Hall, ToF/LiDAR, biometria, radio SIM/5G, UWB, IR e SOS satellitare) servirà un modulo Android nativo/Capacitor dedicato, con permessi e consenso separati. EquaAI non può sbloccare permessi di sistema al posto tuo.</p>
+      <p class="note">L’APK Android aggiunge letture locali di sensori, posizione singola, torcia, BLE, NFC e BiometricPrompt; UWB, IR, USB e telefonia sono rilevati in modo parziale. Hall, ToF/LiDAR, dati SIM riservati, tasti di sistema e SOS satellitare restano limitati dal dispositivo o dal sistema operativo.</p>
     </section>
     <section class="hub-panel" id="deviceHubMedia" aria-label="Multimedia e strumenti" hidden>
       <h3>Collegamenti multimediali</h3>

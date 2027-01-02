@@ -290,11 +290,11 @@ export function calculateArithmeticChatPrompt(prompt) {
   // An explicit exactness request must never fall through to a language model.
   // If it exceeds the local parser's bounds or uses unsupported syntax, return
   // a handled error so the chat UI can explain that no approximate answer was made.
-  const exactPrefix = value.match(/^calcola\\s+esattamente\\s*:\\s*/i);
+  const exactPrefix = value.match(/^calcola\s+esattamente\s*:\s*/i);
   if (exactPrefix) {
     if (value.length > 2000) return { error: "unsupported_exact_calculation" };
     const tail = value.slice(exactPrefix[0].length);
-    const candidate = tail.match(/^[\\d\\s.,()+\\-*\\/%×÷:·✕xX−–]+/);
+    const candidate = tail.match(/^[\d\s.,()+\-*\/%×÷:·✕xX−–]+/);
     if (candidate) {
       const exact = calculateArithmeticPrompt(candidate[0].trim());
       if (exact) return exact;

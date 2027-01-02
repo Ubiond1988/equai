@@ -17,3 +17,6 @@ You may participate using a public pseudonym. Do not include personal data unles
 
 Before submitting code or other creative work, make sure you have the right to contribute it. The contribution and licensing policy is published in [CONTRIBUTOR_POLICY.md](CONTRIBUTOR_POLICY.md). Contributors retain copyright; accepted code follows the inbound=outbound AGPL-3.0-only terms described there. See [CHARTER.md](CHARTER.md).
 
+## Coding-agent workflow
+
+The repository provides the official Superpowers coding-agent plugin through `.agents/plugins/marketplace.json`. See [Superpowers development workflow](docs/SUPERPOWERS_DEVELOPMENT_WORKFLOW.md) for installation and usage. Follow the project-wide [AGENTS.md](AGENTS.md): work on a branch, use focused tests and review, preserve privacy and accessibility, and never merge or deploy to production without explicit user approval.

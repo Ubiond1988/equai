@@ -62,10 +62,16 @@ jobs:
           node --check mobile/web-search.mjs
           node --check mobile/device-capabilities.mjs
           node --check mobile/device-hub.mjs
+          node --check mobile/native-device.mjs
+          node --check mobile/native-device-facade.mjs
+          node --check scripts/prepare-android-native.mjs
+          node --test scripts/native-android-contract.test.mjs
           node --check mobile/avatar.js
           node --check mobile/avatar-render-policy.mjs
           node --check mobile/native-voice.js
           node --test mobile/math-engine.test.mjs
+          node --test mobile/native-device.test.mjs
+          node --test scripts/prepare-android-native.test.mjs
           node --test mobile/core.test.mjs mobile/local-provider.test.mjs mobile/sse.test.mjs mobile/web-search.test.mjs mobile/analytics.test.mjs mobile/device-capabilities.test.mjs mobile/device-hub.test.mjs mobile/avatar-render-policy.test.mjs
           node --test mobile/p2p.test.mjs mobile/p2p-file-transfer.test.mjs
           node --check mobile/avatar-3d.js
@@ -91,6 +97,8 @@ jobs:
           test -s www/core.mjs
           test -s www/device-capabilities.mjs
           test -s www/device-hub.mjs
+          test -s www/native-device.mjs
+          test -s www/native-device-facade.mjs
           test -s www/avatar-3d.js
           test -s www/native-voice.js
           test -s www/doctor.js

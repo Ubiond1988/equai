@@ -146,6 +146,9 @@ test("Hub exposes visible preview and stop controls for active device access", (
     assert.ok(mobileHtml.includes('id="' + id + '"'), "missing Hub control: " + id);
   }
   assert.ok(mobileHtml.includes('id="capabilityVideoPreview"'));
-  assert.ok(mobileHtml.includes("device-hub.mjs?v=device-media-hub-3"));
+  assert.ok(mobileHtml.includes('id="nativeDevicePanel"'));
+  assert.ok(mobileHtml.includes('id="nativeDeviceStatus"'));
+  assert.ok(mobileHtml.includes('native-device.mjs?v=android-native-1'));
+  assert.ok(mobileHtml.includes("device-hub.mjs?v=device-media-hub-4"));
   assert.ok(mobileHtml.includes("styles.css?v=device-media-hub-2"));
 });

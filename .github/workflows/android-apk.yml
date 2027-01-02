@@ -4,6 +4,20 @@ name: Build EquaAI Android APK
 # build Android only after the web implementation has been approved.
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "native/android/**"
+      - "scripts/prepare-android-native.mjs"
+      - "scripts/prepare-android-native.test.mjs"
+      - "mobile/native-device*.mjs"
+      - "mobile/device-hub.mjs"
+      - "mobile/device-hub.test.mjs"
+      - "mobile/index.html"
+      - "mobile/sw.js"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
@@ -41,11 +55,14 @@ jobs:
           test -f mobile/core.mjs
           test -f mobile/device-capabilities.mjs
           test -f mobile/native-voice.js
+          test -f native/android/EquaAIDevicePlugin.java
+          test -f scripts/prepare-android-native.mjs
 
       - name: Install dependencies
         run: |
           npm install --no-audit --no-fund --no-progress
           npm ls --depth=0
+          node --test scripts/prepare-android-native.test.mjs scripts/native-android-contract.test.mjs
 
       - name: Prepare web app
         run: |
@@ -64,6 +81,12 @@ jobs:
 
       - name: Add Android platform
         run: npx cap add android
+
+      - name: Install EquaAI native Android capability bridge
+        run: |
+          node scripts/prepare-android-native.mjs
+          test -s android/app/src/main/java/org/equai/mobile/plugins/EquaAIDevicePlugin.java
+          grep -q 'registerPlugin(EquaAIDevicePlugin.class)' android/app/src/main/java/org/equai/mobile/MainActivity.java
 
       - name: Sync Capacitor
         run: npx cap sync android

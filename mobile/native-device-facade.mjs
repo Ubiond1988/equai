@@ -2,6 +2,7 @@ const METHODS = [
   "getCapabilities",
   "getDeviceProfile",
   "sampleSensor",
+  "getCurrentLocation",
   "testTorch",
   "scanBluetoothLe",
   "stopBluetoothLeScan",

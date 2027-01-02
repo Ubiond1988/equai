@@ -57,7 +57,9 @@ export function patchMainActivity(source) {
   if (!source.includes(pluginImport)) {
     const bridgeImport = "import com.getcapacitor.BridgeActivity;";
     if (!source.includes(bridgeImport)) throw new Error("BridgeActivity import not found.");
-    source = source.replace(bridgeImport, `${bridgeImport}\n${bundleImport}\n${pluginImport}`);
+    source = source.replace(bridgeImport, source.includes(bundleImport)
+      ? `${bridgeImport}\n${pluginImport}`
+      : `${bridgeImport}\n${bundleImport}\n${pluginImport}`);
   } else if (!source.includes(bundleImport)) {
     source = source.replace(/(package\s+[^;]+;)/, `$1\n${bundleImport}`);
   }

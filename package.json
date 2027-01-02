@@ -6,7 +6,7 @@
   "scripts": {
     "build:web": "mkdir -p www && cp -R mobile/. www/",
     "test:mobile": "node --test mobile/*.test.mjs",
-    "test:core": "node --test mobile/core.test.mjs mobile/local-provider.test.mjs mobile/device-capabilities.test.mjs mobile/avatar-render-policy.test.mjs",
+    "test:core": "node --test mobile/core.test.mjs mobile/local-provider.test.mjs mobile/device-capabilities.test.mjs mobile/avatar-render-policy.test.mjs mobile/activity-registry.test.mjs",
     "test:p2p": "node --test mobile/p2p.test.mjs",
     "prepare:android:native": "node scripts/prepare-android-native.mjs",
     "test:native": "node --test mobile/native-device.test.mjs scripts/prepare-android-native.test.mjs"

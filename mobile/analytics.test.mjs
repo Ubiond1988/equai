@@ -8,7 +8,7 @@ const source = await readFile(new URL("./analytics.js", import.meta.url), "utf8"
 const appSource = await readFile(new URL("./app.js", import.meta.url), "utf8");
 
 function getAllowlistedEvents() {
-  const match = source.match(/const ALLOWED_EVENTS = new Set\\(\\[([\\s\\S]*?)\\]\\);/);
+  const match = source.match(/const ALLOWED_EVENTS = new Set\(\[([\s\S]*?)\]\);/);
   assert.ok(match, "analytics.js must expose a static event allowlist");
   return new Set(JSON.parse("[" + match[1] + "]"));
 }
@@ -124,9 +124,9 @@ function makeBrowser() {
 
 test("every mobile app analytics event is present in the privacy allowlist", () => {
   const allowed = getAllowlistedEvents();
-  const appEvents = [...appSource.matchAll(/EquaAIMetrics(?:\\?\\.|\\.)capture\\(["']([^"']+)["']/g)]
+  const appEvents = [...appSource.matchAll(/EquaAIMetrics(?:\?\.|\.)capture\(["']([^"']+)["']/g)]
     .map(match => match[1]);
-  const analyticsEvents = [...source.matchAll(/EquaAIMetrics\\.capture\\(["']([^"']+)["']/g)]
+  const analyticsEvents = [...source.matchAll(/EquaAIMetrics\.capture\(["']([^"']+)["']/g)]
     .map(match => match[1]);
   const emitted = [...new Set([...appEvents, ...analyticsEvents])];
 

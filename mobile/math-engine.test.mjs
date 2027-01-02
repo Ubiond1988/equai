@@ -212,7 +212,6 @@ test("routes hard-wrapped long operands with an exact-output instruction through
   const first = "1234567890".repeat(24);
   const second = "9876543210".repeat(23);
   const prompt = [
-    "Calcola il prodotto:",
     first.slice(0, 120),
     first.slice(120) + " × " + second.slice(0, 120),
     second.slice(120),

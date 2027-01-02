@@ -110,7 +110,7 @@ const SENSOR_CATALOG = [
   { id: "infrared", group: "Connettività", name: "Infrarossi / telecomando", description: "Il trasmettitore IR e il relativo controllo non sono esposti dalle API web standard.", api: null },
   { id: "satellite", group: "Connettività", name: "SOS satellitare", description: "Funzione di sistema/operatore: EquaAI non può avviarla né verificarla dalla PWA.", api: null },
   { id: "notifications", group: "Sistema e accessori", name: "Notifiche", description: "Richiede l'autorizzazione; il test non invia notifiche.", api: "notifications", action: "requestNotifications" },
-  { id: "screenCapture", group: "Sistema e accessori", name: "Condivisione schermo", description: "Selezioni tu schermo o finestra; puoi interrompere in qualsiasi momento.", api: "screen", action: "requestScreen" },
+  { id: "screenCapture", group: "Sistema e accessori", name: "Condivisione schermo", description: "Selezioni tu schermo o finestra; puoi interrompere in qualsiasi momento.", api: "screenCapture", action: "requestScreen" },
   { id: "usb", group: "Sistema e accessori", name: "USB-C / OTG", description: "Selezione periferica solo su browser compatibili; OTG e porte di sistema richiedono supporto Android.", api: "usb", action: "requestUsb" },
   { id: "serial", group: "Sistema e accessori", name: "Porta seriale", description: "Selezione manuale della porta su browser compatibili.", api: "serial", action: "requestSerial" },
   { id: "hid", group: "Sistema e accessori", name: "Tastiere, controller e HID", description: "Selezione periferica; non viene letto alcun input senza un'ulteriore azione.", api: "hid", action: "requestHid" },

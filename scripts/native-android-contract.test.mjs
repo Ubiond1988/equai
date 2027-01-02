@@ -17,7 +17,7 @@ test("native adapter declares least-privilege, separate permission scopes", () =
 test("native operations remain explicit, short-lived and stop on background lifecycle", () => {
   for (const method of [
     "getCurrentLocation", "sampleSensor", "testTorch", "testVibration",
-    "scanBluetoothLe", "startNfcScan", "authenticateBiometric"
+    "scanBluetoothLe", "startNfcScan", "authenticateBiometric", "openAppSettings"
   ]) assert.match(plugin, new RegExp("public void " + method + "\\(PluginCall call\\)"));
   assert.match(plugin, /postDelayed\(activeLocationTimeout, 15000\)/);
   assert.match(plugin, /postDelayed\(activeBleTimeout, 8000\)/);

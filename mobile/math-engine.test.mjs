@@ -181,7 +181,7 @@ test("routes explicit exactness-prefix multiplication prompts with trailing inst
 
 
 test("exactness-prefixed requests fail closed when input exceeds limits or syntax is unsupported", () => {
-  const oversizedOperand = "9".repeat(181);
+  const oversizedOperand = "9".repeat(513);
   assert.deepEqual(
     calculateArithmeticChatPrompt("Calcola esattamente: " + oversizedOperand + " × 2"),
     { error: "unsupported_exact_calculation" }
@@ -198,6 +198,43 @@ test("exactness-prefixed requests fail closed when input exceeds limits or synta
 
 test("exactness-prefixed calculation supports the full 180-digit operand boundary", () => {
   const operand = "9".repeat(180);
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("Calcola esattamente: " + operand + " × " + operand + ". Restituisci solo il risultato intero."),
+    {
+      expression: operand + " * " + operand,
+      result: (BigInt(operand) * BigInt(operand)).toString()
+    }
+  );
+});
+
+
+test("routes hard-wrapped long operands with an exact-output instruction through BigInt", () => {
+  const first = "1234567890".repeat(24);
+  const second = "9876543210".repeat(23);
+  const prompt = [
+    "Calcola il prodotto:",
+    first.slice(0, 120),
+    first.slice(120) + " × " + second.slice(0, 120),
+    second.slice(120),
+    "",
+    "Restituisci esclusivamente il risultato intero, senza arrotondamenti o notazione scientifica."
+  ].join("\\n");
+
+  assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
+    expression: first + " * " + second,
+    result: (BigInt(first) * BigInt(second)).toString()
+  });
+});
+
+test("fails closed for unsupported expressions that explicitly demand an exact integer result", () => {
+  assert.deepEqual(
+    calculateArithmeticChatPrompt("2 ^ 10\\nRestituisci esclusivamente il risultato intero, senza arrotondamenti o notazione scientifica."),
+    { error: "unsupported_exact_calculation" }
+  );
+});
+
+test("supports exact 512-digit integer multiplication at the configured boundary", () => {
+  const operand = "9".repeat(512);
   assert.deepEqual(
     calculateArithmeticChatPrompt("Calcola esattamente: " + operand + " × " + operand + ". Restituisci solo il risultato intero."),
     {

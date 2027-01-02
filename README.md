@@ -89,3 +89,9 @@ The selected governance direction is **mixed**: the community/member assembly de
 ## Development status
 
 EquaAI is an evolving multi-platform prototype. The public PWA and several backend foundations are implemented, but the project is not a production-ready universal AI service or accessibility communicator. A green CI run does not replace real-device, accessibility, privacy or security acceptance tests. Contributions, testing and community review are welcome.
+
+## Development workflow with Superpowers
+
+EquaAI exposes the official [Superpowers coding-agent plugin](https://github.com/obra/superpowers) through the repository's **EquaAI Developer Tools** marketplace. It supports structured feature planning, test-driven development, systematic debugging, parallel work and verification. See [Superpowers development workflow](docs/SUPERPOWERS_DEVELOPMENT_WORKFLOW.md) and the root [AGENTS.md](AGENTS.md) for project-specific rules.
+
+This is developer tooling only: it is not bundled into the PWA, APK, desktop client or Gateway and does not add runtime dependencies or increase application download size. It improves the development process, not EquaAI's runtime inference speed.

@@ -1,5 +1,5 @@
 name: Deploy EquaAI tester portal
-# Publishes the current mobile app both at /mobile and /preview/mobile.
+# Publishes main at /mobile and preserves the independently tested preview at /preview/mobile.
 
 on:
   push:
@@ -26,18 +26,24 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout current main
         uses: actions/checkout@v4
         with:
           ref: main
+          path: source-main
+      - name: Checkout independent mobile preview
+        uses: actions/checkout@v4
+        with:
+          ref: preview/minimal-ui
+          path: source-preview
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Prepare Pages site
+      - name: Prepare Pages site without overwriting preview
         run: |
           mkdir -p site/mobile site/preview/mobile
-          cp -R tester-kit/. site/
-          cp -R mobile/. site/mobile/
-          cp -R mobile/. site/preview/mobile/
+          cp -R source-main/tester-kit/. site/
+          cp -R source-main/mobile/. site/mobile/
+          cp -R source-preview/mobile/. site/preview/mobile/
           cat > site/preview/index.html <<'EOF'
           <!doctype html>
           <html lang="it">
@@ -50,13 +56,10 @@ jobs:
           <body><p>Anteprima nuova interfaccia EquaAI. <a href="./mobile/index.html">Apri EquaAI</a>.</p></body>
           </html>
           EOF
-      - name: Upload tester portal and mobile app
+      - name: Upload tester portal and separate preview
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./site
-          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
-        with:
-          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}

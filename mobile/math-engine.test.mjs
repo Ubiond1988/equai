@@ -163,3 +163,18 @@ test("does not extract an arithmetic-looking line from an ordinary word problem"
     null
   );
 });
+
+
+test("routes explicit exactness-prefix multiplication prompts with trailing instructions through BigInt", () => {
+  const first = "1234567890123456789012345678901234567890";
+  const second = "9876543210987654321098765432109876543210";
+  const prompt = [
+    "Calcola esattamente:",
+    first + " × " + second + ". Restituisci esclusivamente il risultato intero, senza arrotondamenti, separatori o notazione scientifica."
+  ].join("\\n");
+
+  assert.deepEqual(calculateArithmeticChatPrompt(prompt), {
+    expression: first + " * " + second,
+    result: "12193263113702179522618503273386678859448712086533622923332237463801111263526900"
+  });
+});

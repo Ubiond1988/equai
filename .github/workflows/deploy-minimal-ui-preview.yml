@@ -3,7 +3,7 @@ name: Deploy EquaAI minimal UI preview
 on:
   push:
     branches:
-      - preview/minimal-ui
+      - feat/project-manager-preview
 
 permissions:
   contents: read

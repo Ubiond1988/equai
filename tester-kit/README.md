@@ -78,7 +78,7 @@ Ogni modifica al codice deve essere proposta tramite branch e Pull Request, cos�
 
 ## Limiti attuali da conoscere
 
-- Il Gateway incluso è un prototipo locale, non un servizio cloud pubblico multiutente.
+- Il repository include un Gateway locale di sviluppo; la PWA pubblica di anteprima usa un Worker Cloudflare separato. Quest'ultimo è una demo temporanea pubblica, non un servizio cloud multiutente pronto per la produzione.
 - La selezione free-first dipende dalla configurazione e dai limiti effettivi dei provider; non significa uso illimitato o gratuito garantito.
 - La demo Braille è limitata e non è una trascrizione italiana certificata.
 - LIS, LIST, Malossi e Lorm non sono ancora traduttori automatici implementati.
@@ -86,3 +86,8 @@ Ogni modifica al codice deve essere proposta tramite branch e Pull Request, cos�
 - Il test automatico CI non sostituisce le prove reali sui dispositivi.
 
 Grazie per contribuire a rendere EquaAI più accessibile a tutti.
+
+
+## Anteprima nuova interfaccia
+
+La nuova interfaccia minimal è disponibile in anteprima separata (non sostituisce la versione principale): https://ubiond1988.github.io/equai/preview/mobile/index.html

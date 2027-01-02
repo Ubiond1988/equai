@@ -18,7 +18,7 @@ This document defines the minimum repeatable checks for changes to EquaAI. A gre
 
 ## 2. Automated CI checks
 
-The quality workflow runs on pull requests and pushes to the Android integration branch. It compiles Python modules, runs offline standard-library unit tests, checks mobile JavaScript syntax, builds the web bundle, and does not require provider API keys, paid accounts or live AI services. The Gateway HTTP integration test submits a chat request through the real local HTTP handler and mocks only the upstream provider response; it verifies request forwarding, automatic provider selection metadata and the returned assistant message. This is not a live-provider or production end-to-end test.
+The quality workflow runs on pull requests targeting `main` and pushes to `main`. It compiles Python modules, runs offline standard-library unit tests, checks mobile JavaScript syntax, builds the web bundle, and does not require provider API keys, paid accounts or live AI services. The Gateway HTTP integration test submits a chat request through the real local HTTP handler and mocks only the upstream provider response; it verifies request forwarding, automatic provider selection metadata and the returned assistant message. This is not a live-provider or production end-to-end test.
 
 ## 3. Local commands
 

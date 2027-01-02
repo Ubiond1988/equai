@@ -50,5 +50,11 @@ jobs:
           for file in mobile/*.js avatar-lab/*.js; do
             node --check "$file"
           done
-      - name: Test hybrid chat routing and privacy
-        run: node --test mobile/tests/*.test.js
+      - name: Run current modular mobile regression suites
+        run: |
+          npm run test:mobile
+          npm run test:core
+          npm run test:p2p
+          npm run test:native
+      - name: Check mobile application entrypoint syntax
+        run: node --check mobile/app.js

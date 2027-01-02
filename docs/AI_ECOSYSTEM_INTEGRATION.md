@@ -222,19 +222,21 @@ Never infer that a provider is free because its consumer website is free. If pri
 
 Each must have a separate approval, real-time price/quota metadata, hard usage limits and no silent fallback. The free consumer UI of these brands must not be used as if it were an API.
 
-### Phase 5 — unified user experience
+### Phase 5 — unified activity hub and workspaces
 
-Add an AI & Services panel with tabs or filters:
-- Text & reasoning
-- Web & scientific research
-- Images & video
-- Voice & transcription
-- Translation
-- Documents & meetings
-- Local models
-- Developer tools
+The provider catalogue is one subsystem of the broader [Universal Activity Hub](UNIVERSAL_ACTIVITY_HUB_ARCHITECTURE.md), not the whole product. Users should be able to start an activity without first opening a chat or choosing an AI provider.
 
-Each connector card shows capability, execution location, free/paid status, quota state, last verification, privacy note and an explicit Connect/Disconnect action. Hide unavailable features or explain the missing permission/hardware; do not make users configure every provider.
+The Hub should expose task-oriented workspaces such as:
+- Create: images, video, audio, documents, presentations, spreadsheets and code.
+- Work: projects, tasks, notes, files and reusable workflows.
+- Research and learn: web/scientific research, sources and user-owned notebooks.
+- Communicate and accessibility: voice, transcription, translation and accessible formats.
+- Build: development tools, repository workflows and testing.
+- Automate and connect: user-approved routines, devices, IoT and peer sessions.
+
+Each workspace can use a deterministic tool, local runtime, supported API, account-linked connector or external handoff. The UI must label which one is actually available; opening a website is not a native integration. A chat/copilot remains optional and contextual within the workspace.
+
+Connector cards show capability, execution location, authentication scopes, free/paid status, quota state, last verification, privacy note and explicit Connect/Disconnect actions. Workspaces produce portable artifacts and preserve provenance. Hide unavailable features or explain the missing permission/hardware; do not make users configure every provider.
 
 ## 8. Required tests and acceptance criteria
 

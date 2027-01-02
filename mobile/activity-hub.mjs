@@ -1,9 +1,12 @@
 import {
   listActivities,
+  getActivityCategories,
   getActivityIntegrationLabel,
   getActivityAvailabilityLabel,
   resolveActivity
 } from "./activity-registry.mjs";
+
+const CATEGORY_LABELS = new Map(getActivityCategories().map(item => [item.id, item.label]));
 
 function byId(id) {
   return document.getElementById(id);
@@ -62,10 +65,11 @@ function createActivityCard(activity) {
   const article = document.createElement("article");
   article.className = "hub-card activity-card";
   article.dataset.activityId = activity.id;
+  article.setAttribute("role", "listitem");
 
   const category = document.createElement("span");
   category.className = "hub-kicker";
-  category.textContent = activity.category;
+  category.textContent = CATEGORY_LABELS.get(activity.category) || activity.category;
 
   const title = document.createElement("h3");
   title.textContent = activity.title;
